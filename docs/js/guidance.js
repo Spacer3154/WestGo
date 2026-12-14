@@ -1117,15 +1117,20 @@ class Guidance {
       const { next, atStop, left, n } = this.stopState();
       const here = atStop && next === n - 1;
       m.icon = this.ui.ICON[s.leg.route.type] || '🚌';
-      if (here) {
-        m.title = `Descendez ici : ${s.target.name}`;
-        m.big = 'Descendez';
+      const alight = here || left <= 1;
+      if (alight) {
+        // descente : la consigne en titre, le nom de l'arrêt en grand, une seule fois
+        m.title = here ? 'Descendez ici' : 'Descendez au prochain arrêt';
+        m.big = s.target.name;
+        // bus et cars : arrêt à la demande
+        const t = s.leg.route.type;
+        if (!here && (t === 3 || t === 11 || (t >= 200 && t < 300) || (t >= 700 && t < 800))) m.lines.push([this.h('strong', { class: 'guide-ask' }, '🛑 Demandez l\'arrêt')]);
       } else {
-        m.title = left <= 1 ? `Descendez au prochain arrêt : ${s.target.name}` : `Descente à ${s.target.name}`;
-        m.big = left <= 1 ? 'Prochain arrêt' : `${left} arrêt${left > 1 ? 's' : ''}`;
+        m.title = `Descente à ${s.target.name}`;
+        m.big = `${left} arrêt${left > 1 ? 's' : ''}`;
+        // petite mention au-dessus du nom : « Arrêt en cours » à l'arrêt, « Prochain arrêt » entre deux arrêts
+        m.lines.push(stopTag(this.h, atStop ? 'Arrêt en cours' : 'Prochain arrêt', s.pts[next].name));
       }
-      // petite mention au-dessus du nom : « Arrêt en cours » à l'arrêt, « Prochain arrêt » entre deux arrêts
-      if (!here) m.lines.push(stopTag(this.h, atStop ? 'Arrêt en cours' : 'Prochain arrêt', s.pts[next].name));
       const d = this.rideDelay();
       const eta = fmtTime(this.etaAt(n - 1));
       const measured = this.gpsDelay != null && d === this.gpsDelay;
