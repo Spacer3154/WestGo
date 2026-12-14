@@ -38,6 +38,12 @@ DATEX_V2 = b"""<?xml version="1.0" encoding="UTF-8"?>
     <roadOrCarriagewayOrLaneManagementType>roadClosed</roadOrCarriagewayOrLaneManagementType>
     <groupOfLocations xsi:type="Point"><locationForDisplay><latitude>48.2</latitude><longitude>-1.7</longitude></locationForDisplay></groupOfLocations>
    </situationRecord>
+   <situationRecord id="R6" version="1" xsi:type="RoadOrCarriagewayOrLaneManagement">
+    <validity><validityStatus>active</validityStatus><validityTimeSpecification>
+      <overallStartTime>2025-12-01T00:00:00Z</overallStartTime></validityTimeSpecification></validity>
+    <roadOrCarriagewayOrLaneManagementType>laneClosures</roadOrCarriagewayOrLaneManagementType>
+    <groupOfLocations xsi:type="Point"><locationForDisplay><latitude>48.25</latitude><longitude>-1.75</longitude></locationForDisplay></groupOfLocations>
+   </situationRecord>
   </situation>
   <situation id="S3">
    <situationRecord id="R4" version="1" xsi:type="AbnormalTraffic">
@@ -71,6 +77,8 @@ class TrafficTest(unittest.TestCase):
         self.assertEqual(ev["R2"]["kind"], "travaux")
         self.assertEqual(ev["R2"]["until"], 1766188800)
         self.assertEqual(ev["R3"]["kind"], "fermeture")
+        # une voie neutralisée n'est pas une route fermée
+        self.assertEqual((ev["R6"]["kind"], ev["R6"]["severity"]), ("travaux", 2))
         self.assertEqual(ev["R5"], {**ev["R5"], "kind": "bouchon", "severity": 2})
 
 
