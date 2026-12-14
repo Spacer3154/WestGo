@@ -744,7 +744,8 @@ class Guidance {
     this.alerted.add(key);
     if (backgroundSupported()) { nativeAlert({ text, strong, speak: this.voice, key }); return; }
     if (navigator.vibrate) navigator.vibrate(strong ? [400, 150, 400, 150, 400] : [200]);
-    if (strong) beep(3);
+    // son coupé (🔇) : ni bip ni voix, la vibration seule
+    if (strong && this.voice) beep(3);
     if (this.voice) speak(text);
   }
 
@@ -1056,12 +1057,16 @@ class Guidance {
     setSetting(VOICE_KEY, this.voice).catch(() => {});
     this.updateVoiceBtn();
     if (this.voice) speak('Annonces vocales activées.');
+    else { if (webSpeech()) speechSynthesis.cancel(); nativeSilence(); }
+    // le suivi natif (APK) apprend tout de suite que le son est coupé
+    this.notifAt = 0;
+    this.update();
   }
 
   updateVoiceBtn() {
     const on = this.voice && canSpeak();
     this.voiceBtn.textContent = on ? '🔊' : '🔇';
-    this.voiceBtn.setAttribute('aria-label', on ? 'Couper les annonces vocales' : 'Activer les annonces vocales');
+    this.voiceBtn.setAttribute('aria-label', on ? 'Couper le son (bips et annonces vocales)' : 'Activer le son (bips et annonces vocales)');
     this.voiceBtn.disabled = !canSpeak();
   }
 

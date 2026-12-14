@@ -56,7 +56,8 @@ public class BackgroundGuidancePlugin extends Plugin implements GuidanceService.
         @Override
         public void alert(String text, boolean strong, boolean speak) {
             vibrate(strong);
-            if (strong) beep(3);
+            // son coupé dans l'app : ni bip ni voix, la vibration seule
+            if (strong && speak) beep(3);
             if (speak && text != null && !text.isEmpty()) BackgroundGuidancePlugin.this.speak(text, strong ? 1400 : 0);
         }
 
@@ -307,7 +308,7 @@ public class BackgroundGuidancePlugin extends Plugin implements GuidanceService.
             // alerte déjà donnée par le suivi natif (ou par le JavaScript avant son gel)
             if (key != null && !(CarHub.isDrive() ? CarHub.once(key) : tracker.alerted.add(key))) return;
             if (vibrate) vibrate(strong);
-            if (strong) beep(3);
+            if (strong && speak) beep(3);
             if (speak && text != null && !text.isEmpty()) speak(text, strong ? 1400 : 0);
         });
         call.resolve();
