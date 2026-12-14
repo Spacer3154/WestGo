@@ -11,7 +11,7 @@ import {
 } from './db.js';
 import { nextDepartures } from './schedule.js';
 import { lineData, nextPassages, estimateVehicles, vehicleCoord, hhmm } from './lines.js';
-import { checkForUpdate } from './update.js';
+import { checkForUpdate, appInfo } from './update.js';
 import { loadAlerts, alertsForRoute, hasAlertsSource, closedStops, isStopClosed } from './alerts.js';
 import { liveVehicles, hasLiveVehicles, placeLive, liveDepartures, hasLiveDepartures } from './realtime.js';
 import { presenceSupported, PRESENCE_LEVELS, getPresenceLevel, setPresenceLevel, setBrowsing } from './presence.js';
@@ -2026,7 +2026,32 @@ async function renderSettings() {
     clearBtn,
   );
 
-  view.append(discord, guide, road, weather, data);
+  // Android Auto : état réel de l'installation (diagnostic quand WestGo n'apparaît pas dans la voiture).
+  const auto = h('div.prose', h('h2', 'Android Auto'));
+  appInfo().then((info) => {
+    if (!info) {
+      auto.append(h('p.small.muted', 'Disponible dans l\'application Android.'));
+      return;
+    }
+    const rows = [];
+    if (!info.androidAuto) rows.push(h('p', 'Android Auto n\'est pas installé sur ce téléphone.'));
+    const by = info.installerLabel || 'inconnu (fichier APK)';
+    rows.push(h('p', info.playInstalled
+      ? `✅ Installée « par le Play Store » (${info.installer}) : Android Auto peut afficher WestGo.`
+      : `⚠️ Installée par : ${by}. Les versions récentes d'Android Auto masquent alors WestGo, même avec « Sources inconnues ».`));
+    rows.push(h('p', info.carLastSession
+      ? `Dernière ouverture par la voiture : ${new Date(info.carLastSession).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })}.`
+      : 'La voiture n\'a encore jamais ouvert WestGo.'));
+    if (!info.playInstalled) {
+      rows.push(h('p.small.muted', 'Pour la voir dans la voiture : dans les paramètres d\'Android Auto, touchez 10 fois « Version », '
+        + 'puis menu ⋮ > Paramètres pour les développeurs > cochez « Sources inconnues ». Réinstallez ensuite l\'APK avec '
+        + 'King Installer (méthode « Google installer » ou « Shizuku »), forcez l\'arrêt d\'Android Auto et rebranchez le téléphone. '
+        + 'Les mises à jour de WestGo proposeront alors l\'APK à réinstaller de la même façon.'));
+    }
+    auto.append(...rows);
+  });
+
+  view.append(discord, guide, road, auto, weather, data);
 }
 
 // ---------- Hors-ligne, retour Android ----------

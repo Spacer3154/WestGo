@@ -1,5 +1,6 @@
 package io.github.spacer3154.westgo;
 
+import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import androidx.annotation.NonNull;
 import androidx.car.app.CarAppService;
@@ -27,6 +28,15 @@ public final class CarEntryService extends CarAppService {
     @NonNull
     @Override
     public Session onCreateSession() {
+        // Diagnostic (Paramètres > Android Auto) : la voiture a bien ouvert WestGo à cette date.
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putLong("lastSession", System.currentTimeMillis()).apply();
         return new CarNavSession();
+    }
+
+    static final String PREFS = "westgo-car";
+
+    /** Date (ms) de la dernière ouverture de WestGo par Android Auto, 0 si jamais. */
+    static long lastSession(Context ctx) {
+        return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("lastSession", 0);
     }
 }

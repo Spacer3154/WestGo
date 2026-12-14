@@ -119,5 +119,14 @@ Les alertes natives à clé (`man-<n>-far`, `man-<n>-near`, `zone-<id>`) ne sont
 3. Menu ⋮ → *Paramètres pour les développeurs* → cocher **Sources inconnues**.
 4. Rebrancher le téléphone à la voiture : WestGo apparaît dans le lanceur d'Android Auto (sinon : *Personnaliser le lanceur* dans les paramètres d'Android Auto).
 
+**Android Auto 17.x et plus** : avant d'afficher une appli de navigation, Android Auto demande au Play Store
+qui l'a installée ; une APK installée par l'installeur système est refusée (`CAR.VALIDATOR: Package DENIED`
+dans le logcat), même avec « Sources inconnues ». Contournement constaté par d'autres applis libres : installer
+l'APK avec King Installer (méthode « Google installer » ou « Shizuku »), qui enregistre le Play Store comme
+installeur, puis forcer l'arrêt d'Android Auto. *Paramètres > Android Auto* dans WestGo affiche l'installeur
+et la dernière ouverture par la voiture ; la mise à jour intégrée propose alors l'APK en fichier
+(`Updater.saveApk`) au lieu de l'installer, ce qui annulerait le contournement. L'émulateur DHU ne fait pas
+cette vérification.
+
 Pour tester sans voiture : l'émulateur *Desktop Head Unit* (DHU) du SDK Android, avec une APK de test (non signée en release, tous les hôtes sont acceptés).
 

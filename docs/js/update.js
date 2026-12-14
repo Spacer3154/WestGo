@@ -15,10 +15,29 @@ export function isNewer(remote, local) {
   return false;
 }
 
-export async function checkForUpdate() {
+function getUpdater() {
   const cap = globalThis.Capacitor;
-  if (!cap?.isNativePlatform?.()) return;
-  const Updater = cap.Plugins?.Updater || cap.registerPlugin?.('Updater');
+  if (!cap?.isNativePlatform?.()) return null;
+  return cap.Plugins?.Updater || cap.registerPlugin?.('Updater') || null;
+}
+
+/**
+ * Infos de l'APK installée (null hors application Android) : versionName, installer, installerLabel,
+ * playInstalled (installée « par le Play Store », condition d'Android Auto), androidAuto (installé),
+ * carLastSession (dernière ouverture par Android Auto, ms, 0 si jamais).
+ */
+export async function appInfo() {
+  const Updater = getUpdater();
+  if (!Updater) return null;
+  try {
+    return await Updater.info();
+  } catch {
+    return null;
+  }
+}
+
+export async function checkForUpdate() {
+  const Updater = getUpdater();
   if (!Updater) return;
   let info;
   let release;
@@ -50,9 +69,33 @@ function showDialog(Updater, info, release, asset) {
   document.body.append(dlg);
   go.focus();
   later.onclick = () => dlg.remove();
-
   let listener = null;
-  go.onclick = async () => {
+
+  // Installée « par le Play Store » (King Installer…) : c'est ce qui la rend visible dans Android Auto.
+  // Une installation normale le perdrait, on propose donc d'abord le fichier APK à réinstaller pareil.
+  if (info.playInstalled) {
+    const normal = h('button.btn.btn-ghost', { type: 'button' }, 'Installer quand même');
+    go.lastChild.textContent = 'Télécharger l\'APK';
+    go.after(normal);
+    status.after(h('p.small', 'Pour que WestGo reste visible dans Android Auto, réinstallez l\'APK avec le même outil que la première fois '
+      + '(King Installer, méthode « Google installer » ou « Shizuku »). « Installer quand même » la retire d\'Android Auto.'));
+    normal.onclick = () => { normal.remove(); install(); };
+    go.onclick = async () => {
+      go.disabled = true;
+      status.textContent = 'Téléchargement…';
+      try {
+        const r = await Updater.saveApk({ url: asset.browser_download_url, name: asset.name });
+        status.textContent = `APK enregistrée : ${r?.path || 'Téléchargements'}. Ouvrez-la avec King Installer.`;
+        later.textContent = 'Fermer';
+      } catch (e) {
+        status.textContent = e?.message || 'Téléchargement impossible.';
+        go.disabled = false;
+      }
+    };
+    return;
+  }
+  go.onclick = () => install();
+  async function install() {
     go.disabled = true;
     later.disabled = true;
     bar.hidden = false;
@@ -89,5 +132,5 @@ function showDialog(Updater, info, release, asset) {
     } finally {
       listener?.remove?.();
     }
-  };
+  }
 }
