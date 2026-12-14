@@ -15,7 +15,7 @@ import { setPresence, clearPresence } from './presence.js';
 import { backgroundSupported, startBackground, updateBackground, setNativePlan, nativeAlert, nativeSilence, stopBackground } from './background.js';
 import { whenStyleReady } from './guidance.js';
 import { driveHooks, roadEvents } from './roadhooks.js';
-import { fastestRoute, limitAt, locate, maneuverArrow, maneuverText, cumulative, dist, project, sample } from './carroute.js';
+import { applyEvents, fastestRoute, limitAt, locate, maneuverArrow, maneuverText, cumulative, dist, sample } from './carroute.js';
 
 const VOICE_KEY = 'guide-voice';
 const OFF_ROUTE_M = 50;
@@ -280,10 +280,7 @@ class CarGuidance {
       const pts = sample(r.coords, r.cum, 30);
       const lons = pts.map((p) => p[0]); const lats = pts.map((p) => p[1]);
       const ev = await roadEvents([Math.min(...lons) - 0.03, Math.min(...lats) - 0.03, Math.max(...lons) + 0.03, Math.max(...lats) + 0.03]);
-      const fine = sample(r.coords, r.cum, Math.min(400, Math.max(40, Math.round(r.distM / 150))));
-      const delay = { bouchon: [3, 8, 15], accident: [5, 12, 25], travaux: [2, 5, 10], fermeture: [5, 20, 60] };
-      r.events = ev.filter((e) => fine.some((p, k) => k && project([e.lon, e.lat], fine[k - 1], p).d < 80));
-      for (const e of r.events) r.trafficDurS += ((delay[e.kind] || [1, 3, 6])[Math.min(3, Math.max(1, e.severity | 0 || 1)) - 1]) * 60;
+      applyEvents(r, ev, new Date());
     } catch { /* sans événements */ }
   }
 
@@ -295,7 +292,7 @@ class CarGuidance {
       await this.addEvents(alt);
       if (this.stopped || this.rerouting) return;
       // événements sur notre tracé restant
-      const ours = { coords: this.route.coords.slice(this.segI), distM: this.total - this.along, trafficDurS: 0 };
+      const ours = { coords: this.route.coords.slice(this.segI), distM: this.total - this.along, trafficDurS: 0, durS: this.etaS() };
       ours.cum = cumulative(ours.coords);
       await this.addEvents(ours);
       const closedAhead = (ours.events || []).some((e) => e.kind === 'fermeture' && (e.severity | 0) >= 3);

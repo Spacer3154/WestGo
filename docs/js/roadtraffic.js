@@ -87,7 +87,7 @@ export async function trafficAlong(coords, { maxM = 60 } = {}) {
 }
 
 registerRoadEventsProvider((bbox) => trafficIn(bbox).then((list) => list.map((e) => ({
-  lat: e.lat, lon: e.lon, kind: e.kind, severity: e.severity, label: e.label, until: e.until, line: e.line,
+  lat: e.lat, lon: e.lon, kind: e.kind, severity: e.severity, label: e.label, until: e.until, since: e.since, line: e.line,
 }))));
 
 // ---------------------------------------------------------------- guidage voiture
