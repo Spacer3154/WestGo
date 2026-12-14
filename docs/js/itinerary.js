@@ -817,26 +817,43 @@ class ItineraryView {
       if (Number.isFinite(i)) this.selectCar(i);
     });
     const el = map.getCanvasContainer();
+    // Sur Android (Chrome, WebView), le navigateur reconnaît lui-même l'appui long et envoie
+    // « contextmenu » vers 400-500 ms, avant notre minuterie : il faut alors ajouter l'étape tout
+    // de suite, et non annuler. Un seul ajout par appui, quel que soit le premier des deux.
     let timer = null;
-    let start = null;
+    let start = null; // point de l'appui en cours (null : pas d'appui, ou doigt qui a glissé)
+    let touch = false;
+    let done = false;
     const cancel = () => { clearTimeout(timer); timer = null; };
     const fire = (x, y) => {
-      if (!this.carMapActive) return;
+      cancel();
+      if (done || !this.carMapActive) return;
+      done = true;
       const r = el.getBoundingClientRect();
       const ll = map.unproject([x - r.left, y - r.top]);
       this.carFitNext = false;
       this.addViaAt(ll.lat, ll.lng);
     };
     el.addEventListener('pointerdown', (e) => {
-      if (!this.carMapActive || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      start = [e.clientX, e.clientY];
       cancel();
-      timer = setTimeout(() => { timer = null; fire(start[0], start[1]); }, LONG_PRESS_MS);
+      done = false;
+      start = null;
+      touch = e.pointerType !== 'mouse';
+      if (!this.carMapActive || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      start = [e.clientX, e.clientY];
+      timer = setTimeout(() => fire(start[0], start[1]), LONG_PRESS_MS);
     });
-    el.addEventListener('pointermove', (e) => { if (timer && start && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 10) cancel(); });
-    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, cancel);
-    map.on('movestart', (e) => { if (e.originalEvent && e.originalEvent.touches?.length > 1) cancel(); });
-    el.addEventListener('contextmenu', (e) => { if (this.carMapActive) { e.preventDefault(); if (timer) cancel(); else fire(e.clientX, e.clientY); } });
+    el.addEventListener('pointermove', (e) => {
+      if (timer && start && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 12) { cancel(); start = null; }
+    });
+    for (const ev of ['pointerup', 'pointercancel']) el.addEventListener(ev, cancel);
+    map.on('movestart', (e) => { if (e.originalEvent && e.originalEvent.touches?.length > 1) { cancel(); start = null; } });
+    el.addEventListener('contextmenu', (e) => {
+      if (!this.carMapActive) return;
+      e.preventDefault();
+      if (start) fire(start[0], start[1]); // appui long reconnu par le navigateur (ou Ctrl+clic sur Mac)
+      else if (!touch) fire(e.clientX, e.clientY); // clic droit à la souris
+    });
   }
 
   // Bulles de durée posées sur chaque itinéraire (là où il se sépare des autres)
