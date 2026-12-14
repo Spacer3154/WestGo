@@ -74,6 +74,12 @@ export async function renderMyCar(view, { h, toast, position }) {
     powertrain.value = m[2];
     if (m[3] !== 'elec') fuel.value = m[3];
     suggest();
+    // consommations propres au modèle (petites citadines…), plus justes que la moyenne de la catégorie
+    const own = m[4] || {};
+    if (own.conso != null) conso.value = own.conso;
+    if (own.conso2 != null) conso2.value = own.conso2;
+    if (own.consoElec != null) consoElec.value = own.consoElec;
+    preview();
   });
   for (const el of [category, powertrain, fuel, fuel2]) el.addEventListener('change', suggest);
   for (const el of [conso, conso2, consoElec, elecShare, useFuel2, ...Object.values(priceInputs)]) el.addEventListener('input', () => preview());
