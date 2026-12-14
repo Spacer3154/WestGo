@@ -65,7 +65,7 @@ final class GuidanceTracker {
     long lastJsAt = 0;
     final Set<String> alerted = new HashSet<>();
 
-    private double fixLat, fixLon, fixAcc;
+    private double fixLat, fixLon, fixAcc, fixSpeed;
     private long fixAt = 0;
 
     GuidanceTracker(Out out) {
@@ -142,10 +142,17 @@ final class GuidanceTracker {
                 segColor[k] = BackgroundGuidancePlugin.color(o == null ? null : o.optString("color", null), 0xFF1A5CFF);
             }
         }
-        i = 0;
-        progress = 0;
-        alightAt = 0;
-        alerted.clear();
+        // keep : même trajet, horaires corrigés (le JavaScript a reconnu le véhicule réellement emprunté) ;
+        // on garde l'étape, l'avancement et les alertes déjà données
+        if (p.optBoolean("keep", false)) {
+            i = Math.max(0, Math.min(steps.size() - 1, i));
+            gpsDelay = null;
+        } else {
+            i = 0;
+            progress = 0;
+            alightAt = 0;
+            alerted.clear();
+        }
         lastJsAt = System.currentTimeMillis();
     }
 
@@ -195,6 +202,7 @@ final class GuidanceTracker {
         fixLat = l.getLatitude();
         fixLon = l.getLongitude();
         fixAcc = l.hasAccuracy() ? l.getAccuracy() : 50;
+        fixSpeed = l.hasSpeed() ? l.getSpeed() : 0;
         fixAt = System.currentTimeMillis();
     }
 
@@ -244,7 +252,10 @@ final class GuidanceTracker {
                 if (s.pts.length < 2) return false;
                 double[] r = onPath(s.pts, 0);
                 double away = dist(fixLat, fixLon, s.pts[0].lat, s.pts[0].lon);
-                return now >= Math.min(s.dep, dep) - 2 && r != null && r[1] < 150 && away > 120 && r[0] > 0.3;
+                if (r == null || r[1] >= 150 || away <= 120 || r[0] <= 0.3) return false;
+                if (now >= Math.min(s.dep, dep) - 2) return true;
+                // monté dans un véhicule plus tôt que prévu : on file le long de la ligne, au-delà de l'arrêt suivant
+                return r[0] >= 1 && r[1] < 80 && away > 250 && fixSpeed >= 4;
             }
             case "ride": {
                 int n = s.pts.length;

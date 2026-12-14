@@ -281,6 +281,7 @@ public class BackgroundGuidancePlugin extends Plugin implements GuidanceService.
         f.put("lon", l.getLongitude());
         f.put("accuracy", l.hasAccuracy() ? l.getAccuracy() : 50);
         if (l.hasBearing() && l.hasSpeed() && l.getSpeed() > 0.5f) f.put("heading", l.getBearing());
+        if (l.hasSpeed()) f.put("speed", l.getSpeed());
         f.put("at", l.getTime());
         notifyListeners("location", f);
         // appelé sur le fil principal (écouteur du service)

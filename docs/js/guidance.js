@@ -13,7 +13,7 @@
 //        from / to (lieux { lat, lon, label }), map (MapLibre, optionnel), ui ({ h, badge, ICON, MODE }),
 //        onExit(), onReplan({ lat, lon }).
 
-import { distanceM, walkMinutes, fmtTime, nextDepartureAfter } from './raptor.js';
+import { distanceM, walkMinutes, fmtTime, nextDepartureAfter, isoDate } from './raptor.js';
 import { getSetting, setSetting } from './db.js';
 import { setPresence, clearPresence } from './presence.js';
 import { backgroundSupported, startBackground, updateBackground, setNativePlan, nativeAlert, nativeSilence, stopBackground, setPip } from './background.js';
@@ -29,6 +29,14 @@ const AT_STOP_M = 30;
 const AT_STOP_MAX_M = 45;
 const PASS_M = 35;
 const LIVE_EVERY_MS = 30000;
+// Véhicule réellement emprunté : si la position est en avance / en retard de plus de TRIP_OFF_MIN minutes sur
+// la course prévue et qu'une autre course de la même ligne passe là à TRIP_FIT_MIN minutes près (sur
+// TRIP_VOTES positions de suite), le guidage bascule sur cette course (heures des arrêts recalculées).
+const TRIP_OFF_MIN = 3;
+const TRIP_FIT_MIN = 2;
+const TRIP_VOTES = 3;
+// Montée dans un véhicule avant l'heure prévue : on suit la ligne au-delà de l'arrêt suivant, à cette vitesse.
+const BOARD_SPEED_MS = 4;
 // Couches de position de l'app (app.js) : masquées pendant le guidage, qui dessine sa propre position
 // (sinon deux points : celui de l'app, rafraîchi moins souvent, et celui du guidage).
 const APP_ME_LAYERS = ['me-accuracy', 'me-pulse', 'me-cone', 'me'];
@@ -228,7 +236,7 @@ class Guidance {
     this.startGps();
     this.timer = setInterval(() => this.tick(), 5000);
     this.keepAwake();
-    this.onVisible = () => { if (document.visibilityState === 'visible') { this.keepAwake(); this.tick(); } };
+    this.onVisible = () => { if (document.visibilityState === 'visible') { this.keepAwake(); this.tick(); this.centerSiv(); } };
     document.addEventListener('visibilitychange', this.onVisible);
     this.setupMap();
     this.announce(true);
@@ -262,7 +270,7 @@ class Guidance {
     }
     if ('geolocation' in navigator) {
       this.watchId = navigator.geolocation.watchPosition(
-        (pos) => this.onFix({ lat: pos.coords.latitude, lon: pos.coords.longitude, accuracy: pos.coords.accuracy || 50, heading: pos.coords.heading, at: Date.now() }),
+        (pos) => this.onFix({ lat: pos.coords.latitude, lon: pos.coords.longitude, accuracy: pos.coords.accuracy || 50, heading: pos.coords.heading, speed: pos.coords.speed, at: Date.now() }),
         (err) => { this.gpsError = err.code === 1 ? 'denied' : 'unavailable'; this.update(); },
         { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 }, // positions fraîches, au rythme du GPS
       );
@@ -395,7 +403,7 @@ class Guidance {
     this.updateFollowBtns();
     this.updatePipBar();
     // la carte change de taille avec la fenêtre
-    setTimeout(() => { this.map?.resize?.(); if (on) this.moveCamera(true); }, 150);
+    setTimeout(() => { this.map?.resize?.(); if (on) this.moveCamera(true); else this.centerSiv(); }, 150);
   }
 
   updatePipBar(n = this.notifText()) {
@@ -419,6 +427,7 @@ class Guidance {
     this.pipBar?.remove();
     nativeSilence();
     clearInterval(this.timer);
+    this.sivObs?.disconnect();
     document.removeEventListener('visibilitychange', this.onVisible);
     this.wakeLock?.release?.().catch(() => {});
     this.wakeLock = null;
@@ -460,6 +469,11 @@ class Guidance {
       const d = distanceM(old.lat, old.lon, f.lat, f.lon);
       if (d >= Math.max(4, Math.min((f.accuracy || 0) * 0.3, 8))) this.heading = bearing(old, f);
       if (d < 2) f = { ...f, lat: old.lat, lon: old.lon }; // simple tremblement du GPS
+    }
+    // vitesse : celle du GPS, sinon déduite des deux dernières positions
+    if (!Number.isFinite(f.speed) || f.speed < 0) {
+      const dt = old ? (f.at - old.at) / 1000 : 0;
+      f = { ...f, speed: dt >= 1 && dt <= 30 ? distanceM(old.lat, old.lon, f.lat, f.lon) / dt : (old?.speed ?? null) };
     }
     this.fix = f;
     this.gpsError = null;
@@ -536,7 +550,10 @@ class Guidance {
       // parti : on a quitté l'arrêt en suivant la ligne
       const r = progressOnPath(gps, s.pts, 0);
       const away = distanceM(gps.lat, gps.lon, s.target.lat, s.target.lon);
-      return now >= Math.min(s.leg.dep, this.dep(s.leg)) - 2 && r && r.d < 150 && away > 120 && r.progress > 0.3;
+      if (!r || r.d >= 150 || away <= 120 || r.progress <= 0.3) return false;
+      if (now >= Math.min(s.leg.dep, this.dep(s.leg)) - 2) return true;
+      // monté dans un véhicule plus tôt que prévu : on file le long de la ligne, au-delà de l'arrêt suivant
+      return r.progress >= 1 && r.d < 80 && away > 250 && (gps.speed ?? 0) >= BOARD_SPEED_MS;
     }
     if (s.kind === 'ride') {
       const n = s.pts.length;
@@ -545,7 +562,10 @@ class Guidance {
         const r = progressOnPath(gps, s.pts, p);
         if (r && r.d < Math.max(300, gps.accuracy * 2)) p = Math.max(p, r.progress);
         this.offLine = !r || r.d > 600;
-        if (r && r.d < 150 && !this.offLine) this.measureDelay(s, p, now, gps);
+        if (r && r.d < 150 && !this.offLine) {
+          this.detectTrip(s, p, now);
+          this.measureDelay(s, p, now, gps);
+        }
       } else {
         p = Math.max(p, progressByTime(now - this.delay(s.leg), s.pts));
         this.offLine = false;
@@ -573,6 +593,60 @@ class Guidance {
     d = Math.max(d, nearStop ? 0 : -2);
     this.gpsDelay = this.gpsDelay == null ? d : this.gpsDelay * 0.6 + d * 0.4;
     this.gpsDelayAt = Date.now();
+  }
+
+  // La position colle-t-elle mieux à une autre course de la même ligne (bus pris plus tôt, ou plus tard) ?
+  // Les heures prévues ne sont alors plus les bonnes : avance plafonnée à 2 min, « à l'heure » affiché
+  // avec 10 min d'avance… On repère la course réellement suivie et on bascule le guidage dessus.
+  detectTrip(s, p, now) {
+    const leg = s.leg;
+    const pat = leg.pattern;
+    if (!pat?.trips || !pat.offsets || !leg.offs || leg.stops?.length !== s.pts.length) return;
+    const k = Math.min(s.pts.length - 2, Math.floor(p));
+    const f = p - k;
+    const pa = leg.stops[k].pos;
+    const pb = leg.stops[k + 1].pos;
+    if (pa == null || pb == null) return;
+    const at = (offs, t0) => t0 + offs[pa] + f * (offs[pb] - offs[pa]);
+    const off = now - at(leg.offs, leg.t0);
+    if (Math.abs(off) < TRIP_OFF_MIN) { this.tripVote = null; return; }
+    const active = new Set(pat.tt?.dates?.[isoDate(this.day)] || []);
+    let best = null;
+    for (const [t0, sv, pr] of pat.trips) {
+      if (!active.has(sv) || t0 === leg.t0) continue;
+      const d = now - at(pat.offsets[pr], t0);
+      if (!best || Math.abs(d) < Math.abs(best.d)) best = { t0, offs: pat.offsets[pr], d };
+    }
+    if (!best || Math.abs(best.d) > TRIP_FIT_MIN || Math.abs(best.d) > Math.abs(off) - 2) { this.tripVote = null; return; }
+    if (this.tripVote?.t0 === best.t0) this.tripVote.n++;
+    else this.tripVote = { t0: best.t0, n: 1 };
+    if (this.tripVote.n >= TRIP_VOTES) this.switchTrip(s, best);
+  }
+
+  // Bascule le tronçon en cours sur une autre course de la même ligne : heures des arrêts, arrivée,
+  // temps réel (repris pour la nouvelle course), plan du suivi natif.
+  switchTrip(s, trip) {
+    const leg = s.leg;
+    const was = leg.dep;
+    const oldArr = leg.arr;
+    leg.t0 = trip.t0;
+    leg.offs = trip.offs;
+    leg.stops.forEach((x, k) => { x.time = trip.t0 + trip.offs[x.pos]; s.pts[k].time = x.time; });
+    leg.dep = leg.stops[0].time;
+    leg.arr = leg.stops[leg.stops.length - 1].time;
+    delete leg.lateBy;
+    delete leg.altDep;
+    this.delays.delete(leg);
+    this.liveAt.delete(leg);
+    this.tripVote = null;
+    this.gpsDelay = null;
+    // arrivée finale décalée d'autant si aucun autre véhicule ne suit
+    const legs = this.journey.legs;
+    if (!legs.slice(legs.indexOf(leg) + 1).some((l) => l.mode === 'transit')) this.journey.arrMin += leg.arr - oldArr;
+    this.tripNote = `Vous êtes dans le ${this.lineName(leg).replace(/^le /, '')} de ${fmtTime(leg.dep)} (au lieu de ${fmtTime(was)}) : horaires recalculés.`;
+    if (this.bgHandles) setNativePlan({ ...this.nativePlan(), keep: true });
+    this.buildSiv();
+    this.lastKey = '';
   }
 
   // Retard à appliquer aux heures restantes du trajet : mesuré au GPS si récent, sinon temps réel / estimé.
@@ -650,6 +724,8 @@ class Guidance {
 
   onStepChange(auto) {
     this.minDist = Infinity;
+    this.tripVote = null;
+    this.tripNote = null;
     this.gpsDelay = null;
     this.progress = 0;
     this.alightAt = 0;
@@ -875,6 +951,10 @@ class Guidance {
     this.list = h('ol', { class: 'guide-list' });
     this.voiceBtn = h('button', { class: 'guide-tool', type: 'button', onclick: () => this.toggleVoice() });
     this.siv = h('div', { class: 'guide-siv', hidden: true, 'aria-hidden': 'true' });
+    if (typeof ResizeObserver === 'function') {
+      this.sivObs = new ResizeObserver(() => { if (this.sivStale || this.siv.clientHeight) this.centerSiv(); });
+      this.sivObs.observe(this.siv);
+    }
     this.recenterBtn = h('button', { class: 'guide-mapbtn', type: 'button', hidden: true, onclick: () => this.recenter() }, '◎ Recentrer');
     this.followBtn = h('button', { class: 'guide-mapbtn guide-follow', type: 'button', 'aria-pressed': 'false', onclick: () => this.toggleNav() }, '➤ Suivre');
     // boutons posés sur la carte (dans le panneau, qui défile, ils étaient rognés)
@@ -954,9 +1034,18 @@ class Guidance {
       li.classList.toggle('siv-next', k === cur);
       li.querySelector('.siv-tag').textContent = k === cur ? tag : '';
     });
-    if (!moved) return;
-    // centre le prochain arrêt (les tailles changent par transform : la mise en page reste stable)
-    const li = this.sivItems[cur];
+    if (moved) this.centerSiv();
+  }
+
+  // Centre le prochain arrêt (les tailles changent par transform : la mise en page reste stable).
+  // Panneau masqué (fenêtre flottante en quittant l'app, onglet en arrière-plan) : aucune mesure possible,
+  // le calcul donnait 0 et la liste restait bloquée en haut, sur les arrêts passés, au retour dans l'app.
+  // On le refait dès que le panneau a de nouveau une taille (ResizeObserver, retour au premier plan).
+  centerSiv() {
+    if (!this.sivItems || !this.sivList) return;
+    const li = this.sivItems[Math.max(0, this.sivCur)];
+    if (!li || !this.siv.clientHeight || !li.offsetHeight) { this.sivStale = true; return; }
+    this.sivStale = false;
     const y = li.offsetTop + li.offsetHeight / 2 - this.siv.clientHeight / 2;
     this.sivList.style.transform = `translateY(${-Math.max(0, y)}px)`;
   }
@@ -1044,6 +1133,7 @@ class Guidance {
       else if (Math.round(d) <= -1) m.lines.push(`Arrivée estimée ${eta} (en avance de ${-Math.round(d)} min)`);
       else if (measured || this.delays.has(s.leg)) m.lines.push(`Arrivée estimée ${eta} · à l'heure`);
       else m.lines.push(`Arrivée prévue ${fmtTime(s.leg.arr)}`);
+      if (this.tripNote) m.lines.push(this.tripNote);
       if (!gps) m.lines.push('Position estimée d\'après les horaires.');
       else if (this.offLine) m.lines.push('Position éloignée de la ligne : avancement estimé.');
       const tr = this.transferAhead();
@@ -1145,12 +1235,13 @@ class Guidance {
     } else if (m.action === 'board') action = h('button', { class: 'guide-act guide-act-ghost', type: 'button', onclick: () => this.next() }, 'Je suis à bord');
     else if (m.action === 'done') action = h('button', { class: 'guide-act', type: 'button', onclick: () => this.onExit() }, 'Terminer');
     this.card.className = `guide-card guide-${m.tone}`;
-    this.card.replaceChildren(
+    // sans les vides (replaceChildren écrirait « null » en texte)
+    this.card.replaceChildren(...[
       h('div', { class: 'guide-head' }, h('span', { class: 'guide-icon', 'aria-hidden': 'true' }, m.icon), h('strong', { class: 'guide-title' }, m.title)),
       m.big ? h('div', { class: 'guide-big' }, m.big) : null,
       ...m.lines.map((l) => h('p', {}, l)),
       action,
-    );
+    ].filter(Boolean));
     // liste des étapes
     this.list.replaceChildren(...this.steps.map((s, k) => {
       let label;
