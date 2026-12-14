@@ -43,6 +43,19 @@ Les logos restent des marques de leurs réseaux et autorités organisatrices. Il
 | nomad | SVG intégré dans l'en-tête de https://nomad.normandie.fr/ (texte blanc sur forme rouge) |
 | ficibus | https://www.datocms-assets.com/56518/1693325895-logo-ficibus-blanc.png (blanc, pour fond sombre) |
 
+## Fournis par Kevin (14/12/2026)
+
+| réseau | fichier d'origine |
+|---|---|
+| argentanbus | Argentan.png (Terres d'Argentan Mobilités) |
+| bibus | bibus.svg |
+| mat | MAT.png |
+| moca | MOCA.png |
+| slam | SLaM.png |
+| surf | SURF.webp |
+| tilt | TILT.png |
+| tub | TUB.jpeg |
+
 ## Wikimedia Commons (domaine public ou licence libre, voir la page du fichier)
 
 | réseau | fichier |
@@ -63,7 +76,7 @@ Les logos restent des marques de leurs réseaux et autorités organisatrices. Il
 
 ## Sans logo pour l'instant (initiales)
 
-bibus, mat, tilt, riv, surf, tud-bus, ar-bus, pondibus-et-moovi, guingamp-paimpol-mobilite, maybus,
-reso, argentanbus, i-bus, slam, neva, moca, bybus, tiva, bacs-de-seine, bacs-de-loire,
+riv, tud-bus, ar-bus, pondibus-et-moovi, guingamp-paimpol-mobilite, maybus, reso, i-bus, neva, bybus,
+tiva, bacs-de-seine, bacs-de-loire,
 navette-pontorson-le-mont-st-michel, heoh, brevibus. Pour en ajouter un : déposer `<id>.png` ici
 (recadré, ~96 px de haut) et ajouter l'id dans `js/logos.js`.
