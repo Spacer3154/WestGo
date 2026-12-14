@@ -32,7 +32,7 @@ Le Service Worker fonctionne sur `localhost`. Pour voir une modification de la c
 | `docs/js/stations.js` | Stations-service : prix du flux officiel data.economie.gouv.fr (autour d'un point, le long d'un trajet) ; enseigne et nom (E.Leclerc, TotalEnergies…) d'après OpenStreetMap / Overpass, rapprochés par `ref:FR:prix-carburants` ou à moins de 150 m, gardés 30 jours dans le `localStorage` |
 | `docs/js/stationspage.js` | Écran « Stations-service » (`#/stations`) : carte, liste par prix, fiche avec nom, adresse complète, prix et services |
 | `docs/js/mycar.js` | Écran « Ma voiture » (`#/ma-voiture`) |
-| `docs/js/carroute.js` | Itinéraires voiture : options « Éviter » (péages, autoroutes, ferries, tunnels) et vitesses jeune permis ; jusqu’à 4 variantes (Géoplateforme IGN : le plus rapide, sans autoroute, le plus court ; OSRM : le plus rapide et ses variantes, péages), dénivelé (altimétrie IGN), trafic estimé selon l'heure, événements routiers, risque d'accident relatif, note et étiquettes (Recommandé, Le plus rapide…) |
+| `docs/js/carroute.js` | Itinéraires voiture : options « Éviter » (péages, autoroutes, ferries, tunnels) et vitesses jeune permis ; jusqu’à 4 variantes (OSRM : le plus rapide et ses variantes, sans option « Éviter » ; Géoplateforme IGN : le plus rapide, sans autoroute, le plus court), doublons fusionnés et variantes déraisonnables écartées (plus de 15 % + 4 min au-dessus du plus rapide, chemins empierrés), dénivelé (altimétrie IGN), trafic estimé selon l'heure, événements routiers, risque d'accident relatif, note et étiquettes (Recommandé, Le plus rapide…) |
 | `docs/js/carguide.js` | Guidage voiture : consignes vocales, heure d'arrivée recalculée en continu (allure constatée), recalcul hors tracé, vérification toutes les 5 min (événements, itinéraire plus rapide) ; plan `mode: 'drive'` envoyé au natif (Android Auto) |
 | `docs/js/roadhooks.js` | Points d'accroche partagés : fournisseurs d'événements routiers (`registerRoadEventsProvider`) et accroches du guidage voiture (`registerDriveHook`, pour les radars / zones de contrôle) |
 | `docs/js/radars.js` | Voiture : zones de contrôle radar (jamais l'emplacement d'un radar) le long d'un tracé (`zonesAlong`), bandeau et annonce vocale pendant le guidage voiture, couche de carte |
@@ -45,6 +45,14 @@ Le Service Worker fonctionne sur `localhost`. Pour voir une modification de la c
 | `docs/manifest.webmanifest` | Manifest PWA (installable) |
 | `docs/vendor/maplibre-gl/` | MapLibre GL JS 5.24.1 embarqué (fonctionne hors-ligne, licence BSD-3) |
 | `docs/sample-data/` | Jeu d'exemple Bibus (approximatif) utilisé tant que `docs/data/networks.json` n'existe pas |
+
+### Tests du calcul voiture
+
+```bash
+node --test tests/*.test.mjs
+```
+
+Tests hors-ligne de `carroute.js` (noms de voies IGN, tracés identiques, variantes écartées, « Recommandé »).
 
 ## Données
 

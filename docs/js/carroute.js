@@ -169,8 +169,19 @@ export const avoidCount = (avoid) => AVOID_OPTIONS.filter(([k]) => avoid?.[k]).l
 const ll = (p) => `${p.lon.toFixed(6)},${p.lat.toFixed(6)}`;
 
 // Nom de rue d'une étape IGN : « Rue de Siam », « D 650 »…
-function ignName(a) {
-  const n = a?.name || a || {};
+// bdtopo-osrm renvoie le nom en texte (« RTE DE SAINT-RENAN », « N12 »), bdtopo-valhalla un objet BD TOPO,
+// et parfois un bout de cet objet en texte JSON tronqué (« toroute des Estuaires", "nature": … ») : on n'en garde
+// que les champs lisibles.
+function ignAttrs(a) {
+  const n = a?.name ?? a ?? {};
+  if (typeof n !== 'string') return n || {};
+  if (!/["{}]/.test(n)) return { nom_1_droite: n };
+  const o = {};
+  for (const [, k, v] of n.matchAll(/"(\w+)":\s*"([^"]*)"/g)) o[k] = v;
+  return o;
+}
+export function ignName(a) {
+  const n = ignAttrs(a);
   const s = n.nom_1_droite || n.nom_1_gauche || n.cpx_toponyme || n.cpx_toponyme_route_nommee || '';
   const num = n.cpx_numero || '';
   return s && num ? `${s} (${num})` : s || num;
@@ -196,18 +207,26 @@ async function ignRoute(from, to, { optimization = 'fastest', resource = 'bdtopo
     for (const s of portion.steps || []) {
       const g = typeof s.geometry === 'object' ? s.geometry?.coordinates : null;
       const ins = s.instruction || {};
+      const nature = ignAttrs(s.attributes).nature || '';
       steps.push({
         type: ins.type || 'turn', modifier: ins.modifier || '', exit: ins.exit || null,
         name: ignName(s.attributes), at: g?.[0] || null, distM: +s.distance || 0, durS: +s.duration || 0, classes: [],
+        // chemins et routes empierrées (BD TOPO, bdtopo-valhalla seulement) : jamais dans un itinéraire proposé
+        unpaved: /empierr|chemin|sentier/i.test(nature),
       });
     }
   }
   return { source: 'ign', coords, distM: +r.distance, durS: +r.duration, steps, tollKnown: false, ferryKnown: false };
 }
 
+// Le serveur de démonstration OSRM (profil voiture par défaut) refuse `annotations=maxspeed` et `exclude`
+// (« InvalidQuery » / « Exclude flag combination is not supported ») et ne renvoie aucune classe
+// (péage, autoroute, tunnel, ferry) : jusqu'en 0.5.8 chaque appel échouait et seul l'IGN répondait.
+// On ne l'interroge donc que sans option « Éviter » (péages, autoroutes, ferries, tunnels : IGN seul).
+export const OSRM_AVOIDS = ['toll', 'motorway', 'ferry', 'tunnel'];
 async function osrmRoutes(from, to, signal, avoid = {}, vias = []) {
-  const ex = ['toll', 'motorway', 'ferry'].filter((k) => avoid[k]);
-  const url = `${OSRM}${[from, ...vias, to].map(ll).join(';')}?alternatives=${vias.length ? 'false' : '3'}&steps=true&overview=full&geometries=geojson&annotations=maxspeed${ex.length ? `&exclude=${ex.join(',')}` : ''}`;
+  if (OSRM_AVOIDS.some((k) => avoid[k])) throw new Error('OSRM : options « Éviter » non prises en charge');
+  const url = `${OSRM}${[from, ...vias, to].map(ll).join(';')}?alternatives=${vias.length ? 'false' : '3'}&steps=true&overview=full&geometries=geojson`;
   const r = await fetchJson(url, signal);
   if (r?.code !== 'Ok' || !r.routes?.length) throw new Error(`OSRM : ${r?.code || 'pas de tracé'}`);
   return r.routes.map((rt) => {
@@ -218,16 +237,14 @@ async function osrmRoutes(from, to, signal, avoid = {}, vias = []) {
         const classes = [...new Set((s.intersections || []).flatMap((x) => x.classes || []))];
         steps.push({
           type: m.type, modifier: m.modifier || '', exit: m.exit || null,
-          name: [s.name, s.ref].filter(Boolean).join(' · ') || s.destinations || '', at: m.location || null,
+          name: [s.name, s.ref].filter(Boolean).join(' · ') || s.destinations || '', ref: s.ref || '', at: m.location || null,
           distM: +s.distance || 0, durS: +s.duration || 0, classes, ferry: s.mode === 'ferry' || classes.includes('ferry'),
           tunnel: classes.includes('tunnel'),
         });
       }
     }
-    // limitations de vitesse OSM par segment du tracé (km/h, null si inconnue)
-    const maxspeed = (rt.legs || []).flatMap((leg) => (leg.annotation?.maxspeed || []).map((m) => (
-      m && Number.isFinite(m.speed) ? (m.unit === 'mph' ? Math.round(m.speed * 1.609) : m.speed) : null)));
-    return { source: 'osm', maxspeed: maxspeed.length ? maxspeed : null, coords: rt.geometry.coordinates, distM: +rt.distance, durS: +rt.duration, steps, tollKnown: true, ferryKnown: true };
+    // ni limitations de vitesse ni péages sur ce serveur : déduits de la vitesse moyenne des étapes
+    return { source: 'osm', maxspeed: null, coords: rt.geometry.coordinates, distM: +rt.distance, durS: +rt.duration, steps, tollKnown: false, ferryKnown: true };
   });
 }
 
@@ -258,20 +275,28 @@ function anchorSteps(route) {
 }
 
 // Kilomètres par type de voie, d'après les classes OSRM ou la vitesse moyenne des étapes.
+// « Voie rapide » (fastKm) : autoroute ou 2×2 voies type N12 / N165, reconnue à sa vitesse moyenne
+// (≥ 80 km/h de moyenne sur l'étape, une route bidirectionnelle à 80 km/h tourne autour de 65-70) ;
+// c'est elle qui compte pour le risque d'accident, quelle que soit la source du tracé.
+const MOTORWAY_REF = /(^|[\s·(])A\s?\d+\b|^autoroute\b/i;
 function roadMix(route) {
-  let motorway = 0; let toll = 0; let urban = 0; let rural = 0; let ferry = 0; let tunnel = 0;
+  let motorway = 0; let fast = 0; let toll = 0; let urban = 0; let rural = 0; let ferry = 0; let tunnel = 0; let unpaved = 0;
   for (const s of route.steps) {
     const km = s.distM / 1000;
     if (s.ferry) ferry += km;
     if (s.tunnel) tunnel += km;
+    if (s.unpaved) unpaved += km;
     const kmh = s.durS > 0 ? (s.distM / s.durS) * 3.6 : 50;
-    const isMw = s.classes.includes('motorway') || (!route.tollKnown && kmh >= 95);
+    // autoroute : classe OSRM si le serveur la donne, sinon référence « A 84 » / nom « Autoroute des Estuaires »
+    // (avant : toute étape IGN à plus de 95 km/h, si bien que la N165 passait pour une autoroute)
+    const isMw = s.classes.includes('motorway') || MOTORWAY_REF.test(s.ref || '') || MOTORWAY_REF.test(s.name || '');
     if (s.classes.includes('toll')) toll += km;
     if (isMw) motorway += km;
+    if (isMw || kmh >= 80) fast += km;
     else if (kmh < 55) urban += km;
     else rural += km;
   }
-  Object.assign(route, { motorwayKm: motorway, tollKm: toll, urbanKm: urban, ruralKm: rural, ferryKm: ferry, tunnelKm: tunnel });
+  Object.assign(route, { motorwayKm: motorway, fastKm: fast, tollKm: toll, urbanKm: urban, ruralKm: rural, ferryKm: ferry, tunnelKm: tunnel, unpavedKm: unpaved });
 }
 
 // Trafic estimé selon le jour et l'heure (heures de pointe en ville, départs en week-end sur les axes).
@@ -391,7 +416,7 @@ export function applyEvents(route, events, when = new Date()) {
 // (autoroutes ~3 fois plus sûres que les routes bidirectionnelles hors agglomération), plus les
 // accidents signalés sur le tracé.
 function applyRisk(route) {
-  route.risk = route.motorwayKm * 0.35 + route.ruralKm * 1.0 + route.urbanKm * 0.8
+  route.risk = route.fastKm * 0.35 + route.ruralKm * 1.0 + route.urbanKm * 0.8
     + route.events.filter((e) => e.kind === 'accident').length * 5;
 }
 
@@ -413,18 +438,68 @@ async function applyElevation(route, signal) {
   } catch { /* pas de dénivelé : le coût l'ignore */ }
 }
 
-// Deux tracés quasi identiques ? (90 % des points de l'un à moins de 120 m de l'autre, distances voisines)
-function similar(a, b) {
-  if (Math.abs(a.distM - b.distM) / Math.max(a.distM, b.distM) > 0.06) return false;
-  const pa = sample(a.coords, a.cum, 40);
-  const pb = sample(b.coords, b.cum, 200);
+// Index spatial des segments d'un tracé complet (cases de ~0,004°), gardé tant que le tracé vit.
+const GRID = 0.004;
+const grids = new WeakMap();
+function segGrid(route) {
+  let g = grids.get(route);
+  if (g) return g;
+  g = new Map();
+  const c = route.coords;
+  for (let i = 1; i < c.length; i++) {
+    const x0 = Math.floor(Math.min(c[i - 1][0], c[i][0]) / GRID); const x1 = Math.floor(Math.max(c[i - 1][0], c[i][0]) / GRID);
+    const y0 = Math.floor(Math.min(c[i - 1][1], c[i][1]) / GRID); const y1 = Math.floor(Math.max(c[i - 1][1], c[i][1]) / GRID);
+    for (let x = x0; x <= x1; x++) {
+      for (let y = y0; y <= y1; y++) {
+        const k = `${x},${y}`;
+        if (!g.has(k)) g.set(k, []);
+        g.get(k).push(i);
+      }
+    }
+  }
+  grids.set(route, g);
+  return g;
+}
+
+/** Part (0..1) du tracé `a` qui suit le tracé `b` à moins de `tol` m (un point tous les ~250 m). */
+export function overlap(a, b, tol = 60) {
+  const cumA = a.cum || cumulative(a.coords);
+  const n = Math.min(800, Math.max(20, Math.round(cumA[cumA.length - 1] / 250)));
+  const pts = sample(a.coords, cumA, n);
+  const g = segGrid(b);
+  const c = b.coords;
   let hit = 0;
-  for (const p of pa) {
+  for (const p of pts) {
+    const x = Math.floor(p[0] / GRID); const y = Math.floor(p[1] / GRID);
     let ok = false;
-    for (let k = 1; k < pb.length && !ok; k++) ok = project(p, pb[k - 1], pb[k]).d < 120;
+    for (let dx = -1; dx <= 1 && !ok; dx++) {
+      for (let dy = -1; dy <= 1 && !ok; dy++) {
+        for (const i of g.get(`${x + dx},${y + dy}`) || []) if (project(p, c[i - 1], c[i]).d < tol) { ok = true; break; }
+      }
+    }
     if (ok) hit++;
   }
-  return hit / pa.length >= 0.9;
+  return hit / pts.length;
+}
+
+// Deux tracés quasi identiques ? (95 % de chacun le long de l'autre, distances voisines). L'ancienne version
+// comparait à 200 points de l'autre tracé : sur 400 km, les cordes coupaient les virages de plus de 120 m et deux
+// tracés identiques (IGN « le plus rapide » et « sans autoroute ») s'affichaient comme deux variantes.
+export function similar(a, b) {
+  if (Math.abs(a.distM - b.distM) / Math.max(a.distM, b.distM) > 0.08) return false;
+  return overlap(a, b) >= 0.95 && overlap(b, a) >= 0.95;
+}
+
+// Une variante doit rester raisonnable face au plus rapide : un itinéraire « le plus court » qui traverse le
+// centre de Brest et prend un chemin empierré pour gagner 30 km sur 400 n'en est pas un. Marge de temps admise
+// au-delà du plus rapide (trafic et événements compris) : 15 % + 4 min ; 35 % + 6 min pour « sans autoroute »
+// quand le plus rapide en prend vraiment (le choix d'éviter les autoroutes a un prix connu d'avance).
+export function reasonable(r, best) {
+  if (r === best) return true;
+  if ((r.unpavedKm || 0) >= 0.2) return false;
+  const loose = r.kind === 'nomotorway' && best.motorwayKm >= 5 && r.motorwayKm < 1;
+  const [k, plusMin] = loose ? [1.35, 6] : [1.15, 4];
+  return r.trafficDurS <= best.trafficDurS * k + plusMin * 60;
 }
 
 // ---------------------------------------------------------------- calcul
@@ -533,30 +608,40 @@ export async function planCar({ from, to, when = new Date(), car = null, prices 
   if (byKind.shortest) order.push({ raw: byKind.shortest, kind: 'shortest' });
   for (const alt of osm.slice(1)) order.push({ raw: alt, kind: 'alt' });
 
-  const routes = [];
+  const cands = [];
   for (const { raw, kind } of order) {
     const r = prepare(raw, when, { young: !!avoid.young });
     r.kind = kind;
     if (!respects(r, avoid)) continue;
-    const dup = routes.find((o) => similar(o, r));
-    if (dup) { // même tracé : on garde les consignes OSRM mais on retient la nature de la variante
-      if (kind === 'nomotorway' && dup.motorwayKm < 1) dup.kind = dup.kind === 'fastest' ? 'fastest' : 'nomotorway';
+    // même tracé : on garde le premier (consignes OSRM, plus complètes) mais on retient « sans autoroute »
+    const dup = cands.find((o) => similar(o, r));
+    if (dup) {
+      if (kind === 'nomotorway' && dup.kind === 'alt' && dup.motorwayKm < 1) dup.kind = 'nomotorway';
       continue;
     }
-    routes.push(r);
-    if (routes.length >= MAX_ROUTES) break;
+    cands.push(r);
   }
-  if (!routes.length) throw Object.assign(new Error('Aucun itinéraire voiture'), { errors, avoided: avoidCount(avoid) > 0 });
+  if (!cands.length) throw Object.assign(new Error('Aucun itinéraire voiture'), { errors, avoided: avoidCount(avoid) > 0 });
 
   // événements routiers et dénivelé, en parallèle
-  const bbox = bboxOf(routes.flatMap((r) => [r.coords[0], r.coords[r.coords.length - 1], ...sample(r.coords, r.cum, 20)]), 0.05);
+  const bbox = bboxOf(cands.flatMap((r) => [r.coords[0], r.coords[r.coords.length - 1], ...sample(r.coords, r.cum, 20)]), 0.05);
   const [events] = await Promise.all([
     roadEvents(bbox).catch(() => []),
-    ...routes.map((r) => applyElevation(r, signal)),
+    ...cands.map((r) => applyElevation(r, signal)),
   ]);
-  for (const r of routes) { applyEvents(r, events, when); applyRisk(r); }
+  for (const r of cands) { applyEvents(r, events, when); applyRisk(r); }
+  const routes = keepReasonable(cands).slice(0, MAX_ROUTES);
   score(routes, { car, prices, passengers });
   return { routes, errors, events };
+}
+
+/** Variantes raisonnables face au plus rapide (hors routes fermées), dans l'ordre de départ. */
+export function keepReasonable(routes) {
+  const open = routes.filter((r) => !r.closed && !((r.unpavedKm || 0) >= 0.2));
+  const pool = open.length ? open : routes;
+  const best = pool.reduce((a, b) => (b.trafficDurS < a.trafficDurS ? b : a));
+  const kept = routes.filter((r) => reasonable(r, best));
+  return kept.length ? kept : [best];
 }
 
 // Coût, note globale et étiquettes (« Recommandé », « Le plus rapide »…).
@@ -571,8 +656,13 @@ export function score(routes, { car, prices, passengers }) {
     r.score = r.trafficDurS / 60 + r.cost.eur * 4 + Math.min(10, relRisk * 6) + (r.closed ? 120 : 0) + (r.gainM || 0) / 200;
     r.tags = [];
   }
-  const by = (f) => routes.reduce((a, b) => (f(b) < f(a) ? b : a));
-  by((r) => r.score).tags.push('Recommandé');
+  const by = (f, list = routes) => list.reduce((a, b) => (f(b) < f(a) ? b : a));
+  // « Recommandé » : jamais plus de 10 % (+ 3 min) au-dessus du plus rapide, quel que soit le gain en euros
+  // ou en risque ; sinon un trajet plus court mais bien plus lent (centre-ville, petites routes) passait devant.
+  const open = routes.filter((r) => !r.closed);
+  const fastest = by((r) => r.trafficDurS, open.length ? open : routes);
+  const near = routes.filter((r) => r === fastest || (!r.closed && r.trafficDurS <= fastest.trafficDurS * 1.1 + 180));
+  by((r) => r.score, near).tags.push('Recommandé');
   if (routes.length > 1) {
     by((r) => r.trafficDurS).tags.push('Le plus rapide');
     by((r) => r.distM).tags.push('Le plus court');
