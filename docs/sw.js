@@ -37,6 +37,7 @@ const SHELL = [
   'js/roadhooks.js',
   'js/mycar.js',
   'js/stations.js',
+  'js/mvt.js',
   'js/stationspage.js',
   'js/roadgeo.js',
   'js/roadtraffic.js',

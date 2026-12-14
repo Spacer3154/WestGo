@@ -94,6 +94,23 @@ export async function renderStationsPage({ view, h, map, holder, position, alive
       h('div.row-main', h('div.row-title', s.name || s.address || 'Station-service'),
         h('div.row-sub', [s.name ? `${s.address}, ${s.city}` : s.city, dist(s), freshness(s.updated[fuel])].filter(Boolean).join(' · '))),
       h('strong', { class: s.cheap ? 'st-price st-cheap' : 'st-price' }, priceLabel(s.prices[fuel]))))));
+    nameShown([...(selected ? [selected] : []), ...sorted.slice(0, 40)]);
+  }
+
+  // enseignes (OpenStreetMap) : la liste s'affiche tout de suite avec les adresses, les noms suivent
+  let naming = false;
+  function nameShown(shown) {
+    const todo = shown.filter((s) => s.name === undefined);
+    if (naming || !todo.length) return;
+    naming = true;
+    withNames(todo).then(() => {
+      naming = false;
+      if (!alive()) return;
+      if (todo.some((s) => s.name)) {
+        if (selected && !card.hidden && todo.includes(selected)) select(selected, false);
+        draw();
+      }
+    });
   }
 
   let token = 0;
@@ -108,14 +125,6 @@ export async function renderStationsPage({ view, h, map, holder, position, alive
       if (my !== token || !alive()) return;
       stations = got;
       if (!got.length) status.textContent = 'Aucune station dans ce secteur. Déplacez la carte.';
-      // enseignes (OpenStreetMap) : la liste s'affiche tout de suite avec les adresses, les noms suivent
-      if (got.some((s) => s.name === undefined)) {
-        withNames(got).then(() => {
-          if (my !== token || !alive()) return;
-          draw();
-          if (selected && !card.hidden) select(selected, false);
-        });
-      }
     } catch (e) {
       if (my !== token) return;
       console.warn('[WestGo] stations', e);

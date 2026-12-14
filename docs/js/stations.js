@@ -128,24 +128,30 @@ export function freshness(iso) {
 }
 
 // --- Nom des stations (OpenStreetMap) ----------------------------------------------------------
-// Le flux officiel ne donne que l'adresse. OpenStreetMap connaît l'enseigne (brand) et le nom de la
-// plupart des stations, souvent avec leur identifiant prix-carburants (ref:FR:prix-carburants) :
-// on rapproche par cet identifiant, sinon par la position (station OSM la plus proche à moins de 150 m).
+// Le flux officiel ne donne que l'adresse. Le nom vient d'OpenStreetMap, par deux voies :
+//  1. les tuiles vectorielles OpenFreeMap de la carte (couche poi, zoom 14) : déjà en cache, fiables
+//     et rapides ; elles donnent le nom (« Intermarché ») des stations OSM proches (moins de 200 m) ;
+//  2. Overpass, pour les stations restées sans nom : l'enseigne (brand) et l'identifiant officiel
+//     (ref:FR:prix-carburants). Overpass est souvent lent ou saturé : c'est un complément.
 
+const TILEJSON = 'https://tiles.openfreemap.org/planet';
+const TILE_Z = 14; // seul niveau où la couche poi garde toutes les stations
+const MAX_TILES = 24; // par appel ; les stations au-delà sont nommées au suivant
 const OVERPASS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
 ];
-const NAMES_KEY = 'westgo-station-names';
-const NAMES_TTL = 30 * 86400000; // une enseigne change rarement : 30 jours
-const MATCH_M = 150;
-let names = null; // id -> { n: nom ('' si inconnu d'OSM), t: date }
-const pending = new Map(); // requête Overpass en cours -> Promise
+const NAMES_KEY = 'westgo-station-names-v2';
+const FOUND_TTL = 30 * 86400000; // une enseigne change rarement : 30 jours
+const MISS_TTL = 86400000; // station inconnue d'OSM : on réessaie le lendemain
+const MATCH_M = 200;
+let names = null; // id -> { n: nom ('' si introuvable), t: date }
+const pending = new Map(); // requête en cours -> Promise
 
 function loadNames() {
   if (names) return names;
   try { names = JSON.parse(localStorage.getItem(NAMES_KEY) || '{}') || {}; } catch { names = {}; }
+  try { localStorage.removeItem('westgo-station-names'); } catch { /* ancien cache (0.5.8) */ }
   return names;
 }
 function saveNames() {
@@ -158,6 +164,23 @@ function saveNames() {
 
 const meters = (a, b) => Math.hypot((a.lon - b.lon) * 111320 * Math.cos(a.lat * Math.PI / 180), (a.lat - b.lat) * 110540);
 
+function once(key, fn) {
+  if (pending.has(key)) return pending.get(key);
+  const p = fn().finally(() => pending.delete(key));
+  pending.set(key, p);
+  return p;
+}
+
+async function fetchTimeout(url, opts = {}, ms = 10000) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), ms);
+  try {
+    const res = await fetch(url, { ...opts, signal: ctl.signal });
+    if (!res.ok) throw new Error(`${new URL(url).host} : HTTP ${res.status}`);
+    return res;
+  } finally { clearTimeout(t); }
+}
+
 /** Nom affichable d'une station OSM : l'enseigne, complétée du nom quand il apporte quelque chose. */
 export function osmName(t = {}) {
   const brand = (t.brand || '').trim();
@@ -169,68 +192,141 @@ export function osmName(t = {}) {
   return low(name).includes(low(brand)) && name.length <= 40 ? name : brand;
 }
 
-async function overpass(q) {
-  if (pending.has(q)) return pending.get(q);
-  const run = (async () => {
+// --- 1. tuiles OpenFreeMap
+let tileUrl = null;
+async function tileTemplate() {
+  if (tileUrl) return tileUrl;
+  return once('tilejson', async () => {
+    const tj = await (await fetchTimeout(TILEJSON)).json();
+    tileUrl = tj?.tiles?.[0];
+    if (!tileUrl) throw new Error('TileJSON sans tuiles');
+    return tileUrl;
+  });
+}
+
+const tileOf = (s) => {
+  const n = 2 ** TILE_Z;
+  const x = Math.floor((s.lon + 180) / 360 * n);
+  const r = s.lat * Math.PI / 180;
+  const y = Math.floor((1 - Math.asinh(Math.tan(r)) / Math.PI) / 2 * n);
+  return { x, y, key: `${x}/${y}` };
+};
+
+async function tileFuel(tpl, x, y) {
+  return once(`tile ${x}/${y}`, async () => {
+    const { readPoints } = await import('./mvt.js');
+    const url = tpl.replace('{z}', TILE_Z).replace('{x}', x).replace('{y}', y);
+    let buf = new Uint8Array(await (await fetchTimeout(url)).arrayBuffer());
+    if (buf[0] === 0x1f && buf[1] === 0x8b && typeof DecompressionStream !== 'undefined') {
+      buf = new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    }
+    return readPoints(buf, 'poi', x, y, TILE_Z)
+      .filter((p) => p.props.class === 'fuel' && p.props.subclass === 'fuel' && p.props.name)
+      .map((p) => ({ lat: p.lat, lon: p.lon, ref: '', name: String(p.props.name).trim() }));
+  });
+}
+
+/** Stations OSM des tuiles autour de `todo` (les plus proches tuiles d'abord, MAX_TILES au plus). */
+async function fromTiles(todo) {
+  const tpl = await tileTemplate();
+  const tiles = new Map();
+  for (const s of todo) {
+    const t = tileOf(s);
+    // une station près du bord peut être cartographiée dans la tuile voisine
+    for (const [dx, dy] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      const k = `${t.x + dx}/${t.y + dy}`;
+      if (tiles.size >= MAX_TILES && !tiles.has(k)) continue;
+      if (dx || dy) {
+        // tuile voisine seulement si la station est à moins de MATCH_M de ce bord
+        const n = 2 ** TILE_Z;
+        const fx = (s.lon + 180) / 360 * n - t.x;
+        const fy = (1 - Math.asinh(Math.tan(s.lat * Math.PI / 180)) / Math.PI) / 2 * n - t.y;
+        const tileM = 40075016 * Math.cos(s.lat * Math.PI / 180) / n;
+        const edge = dx < 0 ? fx : dx > 0 ? 1 - fx : dy < 0 ? fy : 1 - fy;
+        if (edge * tileM > MATCH_M) continue;
+      }
+      tiles.set(k, [t.x + dx, t.y + dy]);
+    }
+  }
+  const got = await Promise.all([...tiles.values()].map(([x, y]) => tileFuel(tpl, x, y).catch((e) => {
+    console.warn('[WestGo] tuile stations', x, y, e);
+    return null;
+  })));
+  const ok = new Set([...tiles.keys()].filter((_, i) => got[i]));
+  return { osm: got.filter(Boolean).flat(), covered: (s) => ok.has(tileOf(s).key) };
+}
+
+// --- 2. Overpass
+async function fromOverpass(todo) {
+  const area = todo.length <= 10
+    ? todo.map((s) => `nwr["amenity"="fuel"](around:${MATCH_M},${s.lat.toFixed(5)},${s.lon.toFixed(5)});`).join('')
+    : (() => {
+      const lats = todo.map((s) => s.lat); const lons = todo.map((s) => s.lon); const pad = 0.003;
+      return `nwr["amenity"="fuel"](${(Math.min(...lats) - pad).toFixed(4)},${(Math.min(...lons) - pad).toFixed(4)},${(Math.max(...lats) + pad).toFixed(4)},${(Math.max(...lons) + pad).toFixed(4)});`;
+    })();
+  const q = `[out:json][timeout:25];(${area});out center tags;`;
+  return once(q, async () => {
     let last;
     for (const url of OVERPASS) {
-      const ctl = new AbortController();
-      const t = setTimeout(() => ctl.abort(), 12000);
       try {
-        const res = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: q }), signal: ctl.signal });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return (await res.json())?.elements || [];
-      } catch (e) { last = e; } finally { clearTimeout(t); }
+        // GET : requête « simple », sans pré-vol CORS
+        const res = await fetchTimeout(`${url}?data=${encodeURIComponent(q)}`, {}, 25000);
+        const els = (await res.json())?.elements || [];
+        return els.map((e) => ({ lat: e.lat ?? e.center?.lat, lon: e.lon ?? e.center?.lon, ref: String(e.tags?.['ref:FR:prix-carburants'] || ''), name: osmName(e.tags) }))
+          .filter((o) => Number.isFinite(o.lat) && Number.isFinite(o.lon) && o.name);
+      } catch (e) { last = e; }
     }
     throw last || new Error('Overpass indisponible');
-  })();
-  pending.set(q, run);
-  try { return await run; } finally { pending.delete(q); }
+  });
+}
+
+function match(s, osm) {
+  const byRef = osm.find((o) => o.ref && o.ref === s.id);
+  if (byRef) return byRef;
+  let hit = null; let best = MATCH_M;
+  for (const o of osm) {
+    if (o.ref) continue; // rattachée à une autre station officielle
+    const d = meters(s, o);
+    if (d < best) { best = d; hit = o; }
+  }
+  return hit;
 }
 
 /**
- * Ajoute `name` aux stations (en place) d'après OpenStreetMap ; `name` reste vide si OSM ne la connaît pas.
- * Ne lève jamais d'erreur : sans réseau ou si Overpass ne répond pas, les stations gardent leur adresse.
+ * Ajoute `name` aux stations (en place) d'après OpenStreetMap ; `name` vaut '' si OSM ne la connaît
+ * pas, et reste indéfini si aucune source n'a répondu (on réessaiera). Ne lève jamais d'erreur.
  */
 export async function withNames(stations) {
   const cache = loadNames();
   const now = Date.now();
-  const todo = [];
+  let todo = [];
   for (const s of stations) {
     const c = cache[s.id];
-    if (c && now - c.t < NAMES_TTL) s.name = c.n;
+    if (c && now - c.t < (c.n ? FOUND_TTL : MISS_TTL)) s.name = c.n;
     else todo.push(s);
   }
   if (!todo.length) return stations;
-  const pad = 0.002;
-  let area;
-  if (todo.length <= 10) {
-    // quelques stations éparpillées (le long d'un trajet) : une petite zone autour de chacune
-    area = todo.map((s) => `nwr["amenity"="fuel"](around:${MATCH_M},${s.lat.toFixed(5)},${s.lon.toFixed(5)});`).join('');
-  } else {
-    const lats = todo.map((s) => s.lat); const lons = todo.map((s) => s.lon);
-    area = `nwr["amenity"="fuel"](${(Math.min(...lats) - pad).toFixed(4)},${(Math.min(...lons) - pad).toFixed(4)},${(Math.max(...lats) + pad).toFixed(4)},${(Math.max(...lons) + pad).toFixed(4)});`;
-  }
-  let els;
-  try { els = await overpass(`[out:json][timeout:20];(${area});out center tags;`); } catch (e) {
-    console.warn('[WestGo] noms des stations', e);
-    return stations;
-  }
-  const osm = els.map((e) => ({ lat: e.lat ?? e.center?.lat, lon: e.lon ?? e.center?.lon, ref: String(e.tags?.['ref:FR:prix-carburants'] || ''), name: osmName(e.tags) }))
-    .filter((o) => Number.isFinite(o.lat) && Number.isFinite(o.lon) && o.name);
-  const byRef = new Map(osm.filter((o) => o.ref).map((o) => [o.ref, o]));
-  for (const s of todo) {
-    let hit = byRef.get(s.id);
-    if (!hit) {
-      let best = MATCH_M;
-      for (const o of osm) {
-        if (o.ref && o.ref !== s.id) continue; // déjà rattachée à une autre station officielle
-        const d = meters(s, o);
-        if (d < best) { best = d; hit = o; }
-      }
+
+  const done = (s, name) => { s.name = name; cache[s.id] = { n: name, t: now }; };
+  const tried = new Set();
+  try {
+    const { osm, covered } = await fromTiles(todo);
+    for (const s of todo) {
+      const hit = match(s, osm);
+      if (hit) done(s, hit.name);
+      else if (covered(s)) tried.add(s);
     }
-    s.name = hit?.name || '';
-    cache[s.id] = { n: s.name, t: now };
+  } catch (e) { console.warn('[WestGo] noms des stations (tuiles)', e); }
+  todo = todo.filter((s) => s.name === undefined || s.name === '');
+
+  if (todo.length) {
+    try {
+      const osm = await fromOverpass(todo.slice(0, 40));
+      for (const s of todo.slice(0, 40)) done(s, match(s, osm)?.name || '');
+    } catch (e) {
+      console.warn('[WestGo] noms des stations (Overpass)', e);
+      for (const s of todo) if (tried.has(s)) done(s, ''); // les tuiles ont répondu : pas de nom connu
+    }
   }
   saveNames();
   return stations;
