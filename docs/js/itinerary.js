@@ -18,7 +18,7 @@ import { journeyCo2, co2Label, carComparison, legKm, SOURCE_URL as CO2_SOURCE } 
 import { getCar, fuelPrices, tripCost, transitFare, carLabel, euros, FUELS } from './car.js';
 import { planCar, viaLabel, score as scoreCarRoutes, AVOID_OPTIONS, avoidCount, labelPoint } from './carroute.js';
 import { startCarGuidance } from './carguide.js';
-import { stationsAlong, FUEL_LABEL, priceLabel, freshness } from './stations.js';
+import { stationsAlong, withNames, FUEL_LABEL, priceLabel, freshness } from './stations.js';
 import { getSetting, setSetting } from './db.js';
 import { startGuidance, whenStyleReady } from './guidance.js';
 import { loadAlerts, hasAlertsSource } from './alerts.js';
@@ -993,11 +993,14 @@ class ItineraryView {
     stationsAlong(r, fuel, 1).then((st) => {
       if (!box.isConnected && !list.isConnected) return;
       const top = st.slice(0, 6);
-      list.replaceChildren(...(top.length ? top.map((s, k) => h('li', {},
-        h('strong', {}, priceLabel(s.price)), ` · ${s.address || 'Station'}, ${s.city}`,
+      const render = () => list.replaceChildren(...(top.length ? top.map((s, k) => h('li', {},
+        h('strong', {}, priceLabel(s.price)), ` · ${s.name ? `${s.name}, ` : ''}${s.address || 'Station'}, ${s.city}`,
         h('small', { class: 'itin-muted' }, ` · au km ${Math.round(s.alongM / 1000)}${s.offM > 150 ? ` (détour ${distLabel(s.offM * 2)})` : ''} · ${freshness(s.updated[fuel])}`),
         k === 0 && this.car ? h('small', { class: 'itin-muted' }, ` · plein de 40 L : ${euros(s.price * 40)}`) : null))
         : [h('li', { class: 'itin-muted' }, 'Aucune station trouvée le long du trajet.')]));
+      render();
+      // enseignes (OpenStreetMap) ajoutées dès qu'elles arrivent
+      if (top.length) withNames(top).then(() => { if (list.isConnected && top.some((s) => s.name)) render(); });
       if (top.length) box.querySelector('summary span:nth-child(2)').textContent = `Stations sur le trajet (${FUEL_LABEL[fuel]}) · dès ${priceLabel(top[0].price)}`;
       this.drawStations(top);
     }).catch(() => list.replaceChildren(h('li', { class: 'itin-muted' }, 'Prix des carburants indisponibles pour le moment.')));

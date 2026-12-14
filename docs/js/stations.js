@@ -4,6 +4,8 @@
 // stationsNear({ lat, lon }, km)      -> stations à moins de `km` km
 // stationsAlong(route, fuel, maxKm)   -> stations à moins de maxKm du tracé d'un itinéraire voiture,
 //                                        les moins chères d'abord, avec leur position sur le trajet
+// withNames(stations)                 -> complète `name` (enseigne : E.Leclerc, TotalEnergies…) d'après
+//                                        OpenStreetMap, le flux officiel ne donnant pas le nom des stations
 
 import { sample, project } from './carroute.js';
 
@@ -124,5 +126,117 @@ export function freshness(iso) {
   if (h < 48) return `il y a ${Math.round(h)} h`;
   return `il y a ${Math.round(h / 24)} j`;
 }
+
+// --- Nom des stations (OpenStreetMap) ----------------------------------------------------------
+// Le flux officiel ne donne que l'adresse. OpenStreetMap connaît l'enseigne (brand) et le nom de la
+// plupart des stations, souvent avec leur identifiant prix-carburants (ref:FR:prix-carburants) :
+// on rapproche par cet identifiant, sinon par la position (station OSM la plus proche à moins de 150 m).
+
+const OVERPASS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+];
+const NAMES_KEY = 'westgo-station-names';
+const NAMES_TTL = 30 * 86400000; // une enseigne change rarement : 30 jours
+const MATCH_M = 150;
+let names = null; // id -> { n: nom ('' si inconnu d'OSM), t: date }
+const pending = new Map(); // requête Overpass en cours -> Promise
+
+function loadNames() {
+  if (names) return names;
+  try { names = JSON.parse(localStorage.getItem(NAMES_KEY) || '{}') || {}; } catch { names = {}; }
+  return names;
+}
+function saveNames() {
+  try {
+    const all = Object.entries(names).sort((a, b) => b[1].t - a[1].t).slice(0, 4000);
+    names = Object.fromEntries(all);
+    localStorage.setItem(NAMES_KEY, JSON.stringify(names));
+  } catch { /* stockage plein ou indisponible : le cache mémoire suffit */ }
+}
+
+const meters = (a, b) => Math.hypot((a.lon - b.lon) * 111320 * Math.cos(a.lat * Math.PI / 180), (a.lat - b.lat) * 110540);
+
+/** Nom affichable d'une station OSM : l'enseigne, complétée du nom quand il apporte quelque chose. */
+export function osmName(t = {}) {
+  const brand = (t.brand || '').trim();
+  const name = (t.name || '').trim();
+  if (!brand) return name || (t.operator || '').trim();
+  if (!name) return brand;
+  const low = (x) => x.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  // « Intermarché Super Rezé » dit plus que « Intermarché » ; un nom sans l'enseigne est souvent générique
+  return low(name).includes(low(brand)) && name.length <= 40 ? name : brand;
+}
+
+async function overpass(q) {
+  if (pending.has(q)) return pending.get(q);
+  const run = (async () => {
+    let last;
+    for (const url of OVERPASS) {
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), 12000);
+      try {
+        const res = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: q }), signal: ctl.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return (await res.json())?.elements || [];
+      } catch (e) { last = e; } finally { clearTimeout(t); }
+    }
+    throw last || new Error('Overpass indisponible');
+  })();
+  pending.set(q, run);
+  try { return await run; } finally { pending.delete(q); }
+}
+
+/**
+ * Ajoute `name` aux stations (en place) d'après OpenStreetMap ; `name` reste vide si OSM ne la connaît pas.
+ * Ne lève jamais d'erreur : sans réseau ou si Overpass ne répond pas, les stations gardent leur adresse.
+ */
+export async function withNames(stations) {
+  const cache = loadNames();
+  const now = Date.now();
+  const todo = [];
+  for (const s of stations) {
+    const c = cache[s.id];
+    if (c && now - c.t < NAMES_TTL) s.name = c.n;
+    else todo.push(s);
+  }
+  if (!todo.length) return stations;
+  const pad = 0.002;
+  let area;
+  if (todo.length <= 10) {
+    // quelques stations éparpillées (le long d'un trajet) : une petite zone autour de chacune
+    area = todo.map((s) => `nwr["amenity"="fuel"](around:${MATCH_M},${s.lat.toFixed(5)},${s.lon.toFixed(5)});`).join('');
+  } else {
+    const lats = todo.map((s) => s.lat); const lons = todo.map((s) => s.lon);
+    area = `nwr["amenity"="fuel"](${(Math.min(...lats) - pad).toFixed(4)},${(Math.min(...lons) - pad).toFixed(4)},${(Math.max(...lats) + pad).toFixed(4)},${(Math.max(...lons) + pad).toFixed(4)});`;
+  }
+  let els;
+  try { els = await overpass(`[out:json][timeout:20];(${area});out center tags;`); } catch (e) {
+    console.warn('[WestGo] noms des stations', e);
+    return stations;
+  }
+  const osm = els.map((e) => ({ lat: e.lat ?? e.center?.lat, lon: e.lon ?? e.center?.lon, ref: String(e.tags?.['ref:FR:prix-carburants'] || ''), name: osmName(e.tags) }))
+    .filter((o) => Number.isFinite(o.lat) && Number.isFinite(o.lon) && o.name);
+  const byRef = new Map(osm.filter((o) => o.ref).map((o) => [o.ref, o]));
+  for (const s of todo) {
+    let hit = byRef.get(s.id);
+    if (!hit) {
+      let best = MATCH_M;
+      for (const o of osm) {
+        if (o.ref && o.ref !== s.id) continue; // déjà rattachée à une autre station officielle
+        const d = meters(s, o);
+        if (d < best) { best = d; hit = o; }
+      }
+    }
+    s.name = hit?.name || '';
+    cache[s.id] = { n: s.name, t: now };
+  }
+  saveNames();
+  return stations;
+}
+
+/** « 2 Route De Rennes, 44000 Nantes » */
+export const fullAddress = (s) => [s.address, [s.cp, s.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
 
 export const priceLabel = (p) => (p ? `${p.toFixed(3).replace('.', ',')} €` : '–');
