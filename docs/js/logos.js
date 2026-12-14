@@ -13,6 +13,7 @@ const LOGOS = new Set([
 // Cas particuliers : autre fichier, ou fond de vignette assorti au logo.
 const SPECIAL = {
   'auray-bus': { file: 'glazgo.png' }, // Auray Bus est devenu Glazgo
+  'glazgo-mobilites': { file: 'glazgo.png' },
   ficibus: { file: 'ficibus.png', bg: '#1f3a68' }, // logo blanc
   tub: { file: 'tub.png', bg: '#363636' }, // logo sur carré gris foncé
 };

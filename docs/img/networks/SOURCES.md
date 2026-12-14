@@ -72,7 +72,7 @@ Les logos restent des marques de leurs réseaux et autorités organisatrices. Il
 | semo | https://commons.wikimedia.org/wiki/File:Logo_SEMO.png |
 | hobus | https://commons.wikimedia.org/wiki/File:Logo_hobus-png-2048x920.png |
 
-`auray-bus` reprend le logo Glazgo (Auray Bus a rejoint le réseau Glazgo).
+`auray-bus` et `glazgo-mobilites` reprennent le logo Glazgo.
 
 ## Sans logo pour l'instant (initiales)
 
