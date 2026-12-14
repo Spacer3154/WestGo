@@ -305,24 +305,86 @@ function applyTraffic(route, when) {
   route.stopGo = route.distM ? slow / route.distM : 0;
 }
 
-// Événements routiers à moins de 80 m du tracé : retard ajouté et pénalité de risque.
-const EVENT_DELAY_MIN = { bouchon: [3, 8, 15], accident: [5, 12, 25], travaux: [2, 5, 10], fermeture: [5, 20, 60], autre: [1, 3, 6] };
-function applyEvents(route, events) {
+// Événements routiers sur le tracé : retard ajouté et pénalité de risque.
+// Retard en minutes selon la gravité 1 (gêne) / 2 / 3 (bloquant). Une fermeture signalée par Bison Futé
+// s'accompagne d'une déviation : on compte le détour, pas une attente d'une heure.
+export const EVENT_DELAY_MIN = { bouchon: [3, 8, 15], accident: [5, 12, 25], travaux: [1, 3, 6], fermeture: [3, 8, 15], autre: [1, 2, 4] };
+const EVENT_NEAR_M = 80; // distance max au tracé
+const EVENT_SAME_M = 1500; // événements plus proches que ça le long du tracé : un seul chantier, un seul retard
+
+export const eventDelayS = (e) => (EVENT_DELAY_MIN[e.kind] || EVENT_DELAY_MIN.autre)[Math.min(3, Math.max(1, e.severity | 0 || 1)) - 1] * 60;
+
+// Secondes écoulées depuis le départ quand on passe à `m` mètres (temps des étapes, trafic compris).
+function timeAtM(route, m) {
+  let t = 0;
+  for (const s of route.steps || []) {
+    const d = s.trafficDurS ?? s.durS ?? 0;
+    const a = s.alongM ?? 0;
+    if (m <= a + s.distM) return t + (s.distM > 0 ? d * Math.max(0, (m - a) / s.distM) : 0);
+    t += d;
+  }
+  return route.steps?.length ? t : (route.trafficDurS || route.durS || 0) * (m / Math.max(1, route.distM));
+}
+
+/**
+ * Événements routiers qui concernent le tracé, dans le sens de circulation et au moment où l'on y passe.
+ * Ajoute leur retard à route.trafficDurS (une seule fois par chantier) ; renvoie les retenus dans route.events.
+ * `when` : heure de départ. Utilisé au calcul (planCar) et pendant le guidage (carguide.js).
+ */
+export function applyEvents(route, events, when = new Date()) {
   route.events = [];
-  if (!events.length) return;
-  const pts = sample(route.coords, route.cum, Math.min(600, Math.max(50, Math.round(route.distM / 150))));
+  if (!events?.length || !route.coords?.length) return route;
+  const cum = route.cum || cumulative(route.coords);
+  const total = cum[cum.length - 1];
+  const n = Math.min(600, Math.max(50, Math.round(total / 150)));
+  const pts = sample(route.coords, cum, n);
+  const stepM = total / Math.max(1, n - 1);
   const bb = bboxOf(route.coords, 0.002);
+  const hitAt = (p) => { // distance (m) depuis le départ du point du tracé le plus proche de p, ou null
+    let best = null;
+    for (let k = 1; k < pts.length; k++) {
+      const r = project(p, pts[k - 1], pts[k]);
+      if (r.d < EVENT_NEAR_M && (!best || r.d < best.d)) best = { d: r.d, m: (k - 1 + r.t) * stepM };
+    }
+    return best?.m ?? null;
+  };
+  const t0 = when.getTime();
+  const hits = [];
   for (const e of events) {
     if (e.lon < bb[0] || e.lon > bb[2] || e.lat < bb[1] || e.lat > bb[3]) continue;
-    const p = [e.lon, e.lat];
-    let near = false;
-    for (let k = 1; k < pts.length && !near; k++) near = project(p, pts[k - 1], pts[k]).d < 80;
-    if (!near) continue;
-    const sev = Math.min(3, Math.max(1, e.severity | 0 || 1));
-    route.events.push(e);
-    route.trafficDurS += (EVENT_DELAY_MIN[e.kind] || EVENT_DELAY_MIN.autre)[sev - 1] * 60;
-    if (e.kind === 'fermeture' && sev >= 3) route.closed = true;
+    let atM = hitAt([e.lon, e.lat]);
+    const line = Array.isArray(e.line) && e.line.length === 2 ? e.line : null;
+    if (line) {
+      const a = hitAt(line[0]);
+      const b = hitAt(line[1]);
+      // l'événement est donné dans son sens de circulation : de l'autre côté d'une 2×2 voies, il ne nous gêne pas
+      if (a != null && b != null) {
+        if (b < a - 50) continue;
+        atM = a;
+      } else atM ??= a ?? b;
+    }
+    if (atM == null) continue;
+    // déjà terminé (ou pas encore commencé) quand on arrivera à cet endroit
+    const passAt = t0 + timeAtM(route, atM) * 1000;
+    if (e.until && e.until * 1000 < passAt) continue;
+    if (e.since && e.since * 1000 > passAt + 15 * 60000) continue;
+    hits.push({ e, atM, delay: eventDelayS(e) });
   }
+  hits.sort((x, y) => x.atM - y.atM);
+  let groupEnd = -Infinity;
+  let groupMax = 0;
+  let extra = 0;
+  for (const h of hits) {
+    if (h.atM > groupEnd) { extra += groupMax; groupMax = 0; }
+    groupEnd = h.atM + EVENT_SAME_M;
+    groupMax = Math.max(groupMax, h.delay);
+    route.events.push(h.e);
+    if (h.e.kind === 'fermeture' && (h.e.severity | 0) >= 3) route.closed = true;
+  }
+  extra += groupMax;
+  route.eventDelayS = extra;
+  route.trafficDurS = (route.trafficDurS || 0) + extra;
+  return route;
 }
 
 // Risque d'accident relatif : tués+blessés par km parcouru, d'après les ordres de grandeur de l'ONISR
@@ -492,7 +554,7 @@ export async function planCar({ from, to, when = new Date(), car = null, prices 
     roadEvents(bbox).catch(() => []),
     ...routes.map((r) => applyElevation(r, signal)),
   ]);
-  for (const r of routes) { applyEvents(r, events); applyRisk(r); }
+  for (const r of routes) { applyEvents(r, events, when); applyRisk(r); }
   score(routes, { car, prices, passengers });
   return { routes, errors, events };
 }

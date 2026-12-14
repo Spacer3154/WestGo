@@ -18,7 +18,7 @@ import { journeyCo2, co2Label, carComparison, legKm, SOURCE_URL as CO2_SOURCE } 
 import { getCar, fuelPrices, tripCost, transitFare, carLabel, euros, FUELS } from './car.js';
 import { planCar, viaLabel, score as scoreCarRoutes, AVOID_OPTIONS, avoidCount, labelPoint } from './carroute.js';
 import { startCarGuidance } from './carguide.js';
-import { stationsAlong, FUEL_LABEL, priceLabel, freshness } from './stations.js';
+import { stationsAlong, withNames, FUEL_LABEL, priceLabel, freshness } from './stations.js';
 import { getSetting, setSetting } from './db.js';
 import { startGuidance, whenStyleReady } from './guidance.js';
 import { loadAlerts, hasAlertsSource } from './alerts.js';
@@ -817,26 +817,43 @@ class ItineraryView {
       if (Number.isFinite(i)) this.selectCar(i);
     });
     const el = map.getCanvasContainer();
+    // Sur Android (Chrome, WebView), le navigateur reconnaît lui-même l'appui long et envoie
+    // « contextmenu » vers 400-500 ms, avant notre minuterie : il faut alors ajouter l'étape tout
+    // de suite, et non annuler. Un seul ajout par appui, quel que soit le premier des deux.
     let timer = null;
-    let start = null;
+    let start = null; // point de l'appui en cours (null : pas d'appui, ou doigt qui a glissé)
+    let touch = false;
+    let done = false;
     const cancel = () => { clearTimeout(timer); timer = null; };
     const fire = (x, y) => {
-      if (!this.carMapActive) return;
+      cancel();
+      if (done || !this.carMapActive) return;
+      done = true;
       const r = el.getBoundingClientRect();
       const ll = map.unproject([x - r.left, y - r.top]);
       this.carFitNext = false;
       this.addViaAt(ll.lat, ll.lng);
     };
     el.addEventListener('pointerdown', (e) => {
-      if (!this.carMapActive || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      start = [e.clientX, e.clientY];
       cancel();
-      timer = setTimeout(() => { timer = null; fire(start[0], start[1]); }, LONG_PRESS_MS);
+      done = false;
+      start = null;
+      touch = e.pointerType !== 'mouse';
+      if (!this.carMapActive || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      start = [e.clientX, e.clientY];
+      timer = setTimeout(() => fire(start[0], start[1]), LONG_PRESS_MS);
     });
-    el.addEventListener('pointermove', (e) => { if (timer && start && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 10) cancel(); });
-    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, cancel);
-    map.on('movestart', (e) => { if (e.originalEvent && e.originalEvent.touches?.length > 1) cancel(); });
-    el.addEventListener('contextmenu', (e) => { if (this.carMapActive) { e.preventDefault(); if (timer) cancel(); else fire(e.clientX, e.clientY); } });
+    el.addEventListener('pointermove', (e) => {
+      if (timer && start && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 12) { cancel(); start = null; }
+    });
+    for (const ev of ['pointerup', 'pointercancel']) el.addEventListener(ev, cancel);
+    map.on('movestart', (e) => { if (e.originalEvent && e.originalEvent.touches?.length > 1) { cancel(); start = null; } });
+    el.addEventListener('contextmenu', (e) => {
+      if (!this.carMapActive) return;
+      e.preventDefault();
+      if (start) fire(start[0], start[1]); // appui long reconnu par le navigateur (ou Ctrl+clic sur Mac)
+      else if (!touch) fire(e.clientX, e.clientY); // clic droit à la souris
+    });
   }
 
   // Bulles de durée posées sur chaque itinéraire (là où il se sépare des autres)
@@ -993,11 +1010,14 @@ class ItineraryView {
     stationsAlong(r, fuel, 1).then((st) => {
       if (!box.isConnected && !list.isConnected) return;
       const top = st.slice(0, 6);
-      list.replaceChildren(...(top.length ? top.map((s, k) => h('li', {},
-        h('strong', {}, priceLabel(s.price)), ` · ${s.address || 'Station'}, ${s.city}`,
+      const render = () => list.replaceChildren(...(top.length ? top.map((s, k) => h('li', {},
+        h('strong', {}, priceLabel(s.price)), ` · ${s.name ? `${s.name}, ` : ''}${s.address || 'Station'}, ${s.city}`,
         h('small', { class: 'itin-muted' }, ` · au km ${Math.round(s.alongM / 1000)}${s.offM > 150 ? ` (détour ${distLabel(s.offM * 2)})` : ''} · ${freshness(s.updated[fuel])}`),
         k === 0 && this.car ? h('small', { class: 'itin-muted' }, ` · plein de 40 L : ${euros(s.price * 40)}`) : null))
         : [h('li', { class: 'itin-muted' }, 'Aucune station trouvée le long du trajet.')]));
+      render();
+      // enseignes (OpenStreetMap) ajoutées dès qu'elles arrivent
+      if (top.length) withNames(top).then(() => { if (list.isConnected && top.some((s) => s.name)) render(); });
       if (top.length) box.querySelector('summary span:nth-child(2)').textContent = `Stations sur le trajet (${FUEL_LABEL[fuel]}) · dès ${priceLabel(top[0].price)}`;
       this.drawStations(top);
     }).catch(() => list.replaceChildren(h('li', { class: 'itin-muted' }, 'Prix des carburants indisponibles pour le moment.')));

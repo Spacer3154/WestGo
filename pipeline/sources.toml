@@ -410,6 +410,12 @@ cities = { brittany-ferries = "Caen, Cherbourg ↔ Angleterre", transmanche-ferr
   match = ["nomad"]
 
   [[aggregates.groups]]
+  id = "argentanbus"          # id gardé (favoris, réglages) ; Argentan Bus est devenu Terres d'Argentan Mobilités
+  name = "Terres d'Argentan Mobilités"
+  city = "Argentan"
+  match = ["argentanbus", "argentan bus", "terres d'argentan"]
+
+  [[aggregates.groups]]
   id = "sngo-giverny"
   name = "SN'go! Navette Giverny"
   city = "Vernon – Giverny"

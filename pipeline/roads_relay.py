@@ -164,6 +164,13 @@ def _parse_time(s):
         return None
 
 
+# roadOrCarriagewayOrLaneManagementType (DATEX II) qui ferment vraiment la route dans le sens concerné.
+# « laneClosures » (une voie neutralisée) n'en fait pas partie : la circulation passe sur l'autre voie.
+ROAD_CLOSED = {"roadclosed", "carriagewayclosures", "closedpermanentlyforthewinter"}
+LANE_RESTRICTED = {"laneclosures", "narrowlanes", "singlealternatelinetraffic", "intermittentshorttermclosures",
+                   "contraflow", "lanesdeviated", "doNotUseSpecifiedLanesOrCarriageways".lower()}
+
+
 def classify_record(rtype: str, rec) -> tuple[str, int] | None:
     """(kind, severity) d'un situationRecord, None s'il ne concerne pas la conduite."""
     t = rtype.split(":")[-1]
@@ -176,8 +183,10 @@ def classify_record(rtype: str, rec) -> tuple[str, int] | None:
             return "bouchon", 3 if a == "stationarytraffic" else 2
         return "bouchon", 1
     if t == "RoadOrCarriagewayOrLaneManagement":
-        if "closed" in mgmt or "closure" in mgmt:
+        if mgmt in ROAD_CLOSED:
             return "fermeture", 3
+        if mgmt in LANE_RESTRICTED:  # voie neutralisée, chaussée rétrécie, alternat : on passe, plus lentement
+            return "travaux", 2
         return "travaux", 1
     if t in ("MaintenanceWorks", "ConstructionWorks", "Roadworks"):
         return "travaux", 1
@@ -189,7 +198,7 @@ def classify_record(rtype: str, rec) -> tuple[str, int] | None:
         return "autre", 1
     if t in ("NetworkManagement", "GeneralNetworkManagement", "ReroutingManagement", "SpeedManagement",
              "WinterDrivingManagement"):
-        return ("fermeture", 3) if "closed" in mgmt else ("autre", 1)
+        return ("fermeture", 3) if mgmt in ROAD_CLOSED else ("autre", 1)
     if t in ("PublicEvent", "DisturbanceActivity", "AuthorityOperation", "Activity"):
         return "autre", 1
     return None

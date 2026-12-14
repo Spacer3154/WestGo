@@ -2,7 +2,7 @@
 // carburant choisi en étiquette, liste triée par prix, fiche de la station (tous les prix, fraîcheur,
 // services) et bouton « Y aller » (itinéraire voiture).
 
-import { stationsNear, FUEL_LABEL, freshness, priceLabel, SOURCE_URL } from './stations.js';
+import { stationsNear, withNames, fullAddress, FUEL_LABEL, freshness, priceLabel, SOURCE_URL } from './stations.js';
 import { getCar } from './car.js';
 import { getSetting, setSetting } from './db.js';
 import { whenStyleReady } from './guidance.js';
@@ -66,12 +66,13 @@ export async function renderStationsPage({ view, h, map, holder, position, alive
       h('span', l), h('strong', priceLabel(s.prices[k])), h('small.muted', freshness(s.updated[k]))));
     card.replaceChildren(
       h('div.st-card-head',
-        h('div', h('strong', s.address || 'Station-service'), h('div.small.muted', [s.cp, s.city].filter(Boolean).join(' '), s.h24 ? ' · automate 24 h/24' : '')),
+        h('div', h('strong', s.name || s.address || 'Station-service'),
+          h('div.small.muted', s.name ? fullAddress(s) : [s.cp, s.city].filter(Boolean).join(' '), s.h24 ? ' · automate 24 h/24' : '')),
         h('button.icon-btn', { type: 'button', 'aria-label': 'Fermer', onclick: () => { selected = null; card.hidden = true; map.getSource('stations')?.setData(geo()); } }, '✕')),
       h('ul.st-prices', rows),
       s.missing.length ? h('p.small.muted', `En rupture : ${s.missing.join(', ')}`) : null,
       s.services.length ? h('p.small.muted', s.services.slice(0, 8).join(' · ')) : null,
-      h('button.btn', { type: 'button', onclick: () => go(`itineraire?vers-pos=${s.lat.toFixed(6)},${s.lon.toFixed(6)}&vers-nom=${encodeURIComponent(`Station ${s.address || ''} ${s.city || ''}`.trim())}&mode=car`) }, '🚗 Y aller'));
+      h('button.btn', { type: 'button', onclick: () => go(`itineraire?vers-pos=${s.lat.toFixed(6)},${s.lon.toFixed(6)}&vers-nom=${encodeURIComponent((s.name ? `${s.name} ${s.city || ''}` : `Station ${s.address || ''} ${s.city || ''}`).trim())}&mode=car`) }, '🚗 Y aller'));
     card.hidden = false;
     panel.scrollTop = 0;
   }
@@ -90,7 +91,8 @@ export async function renderStationsPage({ view, h, map, holder, position, alive
       return d < 1 ? `${Math.round(d * 1000 / 10) * 10} m` : `${d.toFixed(1).replace('.', ',')} km`;
     };
     list.replaceChildren(...sorted.slice(0, 40).map((s) => h('li', h('button.row.st-row', { type: 'button', onclick: () => select(s) },
-      h('div.row-main', h('div.row-title', s.address || 'Station-service'), h('div.row-sub', `${s.city} · ${dist(s)} · ${freshness(s.updated[fuel])}`)),
+      h('div.row-main', h('div.row-title', s.name || s.address || 'Station-service'),
+        h('div.row-sub', [s.name ? `${s.address}, ${s.city}` : s.city, dist(s), freshness(s.updated[fuel])].filter(Boolean).join(' · '))),
       h('strong', { class: s.cheap ? 'st-price st-cheap' : 'st-price' }, priceLabel(s.prices[fuel]))))));
   }
 
@@ -106,6 +108,14 @@ export async function renderStationsPage({ view, h, map, holder, position, alive
       if (my !== token || !alive()) return;
       stations = got;
       if (!got.length) status.textContent = 'Aucune station dans ce secteur. Déplacez la carte.';
+      // enseignes (OpenStreetMap) : la liste s'affiche tout de suite avec les adresses, les noms suivent
+      if (got.some((s) => s.name === undefined)) {
+        withNames(got).then(() => {
+          if (my !== token || !alive()) return;
+          draw();
+          if (selected && !card.hidden) select(selected, false);
+        });
+      }
     } catch (e) {
       if (my !== token) return;
       console.warn('[WestGo] stations', e);

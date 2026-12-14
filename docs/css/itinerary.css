@@ -129,8 +129,12 @@
 .guide-warn { border-left-color: #f59e0b; }
 .guide-risk { border-left-color: #dc2626; }
 .guide-ok { border-left-color: #16a34a; }
-.guide-alert { border-left-color: #dc2626; background: #fee2e2; color: #7f1d1d; animation: guide-pulse 1.2s ease-in-out infinite alternate; }
-.guide-alert p { color: #7f1d1d; }
+/* descente : fond rouge plein, texte blanc (lisible au soleil comme de nuit), nom de l'arrêt en grand */
+.guide-alert { border-left-color: #7f1d1d; background: #b91c1c; color: #fff; animation: guide-pulse 1.2s ease-in-out infinite alternate; }
+.guide-alert p { color: rgba(255,255,255,.9); }
+.guide-alert .guide-title { font-size: 1.2rem; font-weight: 800; }
+.guide-alert .guide-big { font-variant-numeric: normal; overflow-wrap: anywhere; }
+.guide-ask { display: inline-block; margin: 2px 0; padding: 3px 10px; border-radius: 999px; background: #fff; color: #b91c1c; font-size: .9rem; }
 @keyframes guide-pulse { from { box-shadow: 0 0 0 0 rgba(220,38,38,.5); } to { box-shadow: 0 0 0 6px rgba(220,38,38,0); } }
 @media (prefers-reduced-motion: reduce) { .guide-alert { animation: none; } }
 .guide-act { justify-self: start; margin-top: 6px; border: 0; border-radius: 999px; padding: 10px 16px; font-weight: 700; background: var(--itin-accent, #5be38f); color: #0b1526; }
@@ -142,8 +146,6 @@
 .guide-list li.done { opacity: .5; }
 .guide-list li.current { border-left-color: #2563eb; font-weight: 700; }
 @media (prefers-color-scheme: dark) {
-  .guide-alert { background: #450a0a; color: #fecaca; }
-  .guide-alert p { color: #fecaca; }
 
 }
 .itin.itin-detail .itin-row, .itin.itin-detail .itin-head > .itin-go { display: none; }
@@ -450,6 +452,7 @@ html.pip .guide-mapbtns { display: none; }
 /* Carte des itinéraires voiture : choix sur la carte, bulles de durée, bouton Éviter */
 .itin-carbox > .itin-cmap { position: relative; height: 50vh; min-height: 260px; margin: 0 -12px; max-width: none; }
 .itin-cmap > .itin-map { position: absolute; inset: 0; min-height: 0; border-radius: 0; }
+.itin-cmap .maplibregl-canvas-container { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .itin-cmap-over { position: absolute; top: 10px; left: 10px; right: 54px; z-index: 2; display: grid; justify-items: start; gap: 6px; pointer-events: none; }
 .itin-cmap-over > * { pointer-events: auto; }
 .itin-cmap-btn { border: 0; border-radius: 999px; padding: 8px 14px; font-weight: 700; background: var(--itin-navy); color: #fff; box-shadow: 0 2px 8px rgba(5,21,47,.3); }
