@@ -64,6 +64,6 @@ Les logos restent des marques de leurs réseaux et autorités organisatrices. Il
 ## Sans logo pour l'instant (initiales)
 
 bibus, mat, tilt, riv, surf, tud-bus, ar-bus, pondibus-et-moovi, guingamp-paimpol-mobilite, maybus,
-reso, argentanbus, i-bus, slam, neva, moca, bybus, tiva, bacs-de-seine, bacs-de-loire,
+reso, argentanbus (Terres d'Argentan Mobilités), i-bus, slam, neva, moca, bybus, tiva, bacs-de-seine, bacs-de-loire,
 navette-pontorson-le-mont-st-michel, heoh, brevibus. Pour en ajouter un : déposer `<id>.png` ici
 (recadré, ~96 px de haut) et ajouter l'id dans `js/logos.js`.

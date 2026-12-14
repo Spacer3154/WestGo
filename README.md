@@ -22,7 +22,7 @@ Grâce aux agrégats régionaux publiés sur `transport.data.gouv.fr` (Bretagne,
 | | **Manche (50)** | **Néva** (Granville Terre et Mer), **Cap Cotentin** (Cherbourg-en-Cotentin), **Cosibus** (Coutances), **Slam** (Saint-Lô) | GTFS, GTFS-RT |
 | | **Calvados (14)** | **Twisto** (Caen — Tramway, bus), **Bayeux Intercom**, **Lexobus** (Lisieux), **Hobus** (Honfleur) | GTFS, GTFS-RT |
 | | **Seine-Maritime (76)** | **Réseau Astuce** (Rouen — Métro, TEOR, bus), **LiA** (Le Havre — Tramway, bus, funiculaire), **MOCA** (Barentin / Pavilly / Villers-Écalles), **Deep Mob** (Dieppe), **Ficibus** (Fécamp), **Rezo'Bus** (Caux Seine) | GTFS, GTFS-RT, SIRI |
-| | **Eure (27) & Orne (61)** | **Transurbain** (Évreux), **SN'go** (Vernon), **Semo** (Louviers), **Alto** (Alençon), **Némus** (Flers), **Argentan Intercom** | GTFS, GTFS-RT |
+| | **Eure (27) & Orne (61)** | **Transurbain** (Évreux), **SN'go** (Vernon), **Semo** (Louviers), **Alto** (Alençon), **Némus** (Flers), **Terres d'Argentan Mobilités** (Argentan) | GTFS, GTFS-RT |
 | | **Îles Anglo-Normandes** | **LibertyBus** (Jersey — Saint-Hélier & toute l'île), **buses.gg** (Guernesey — Saint-Pierre-Port & toute l'île), **Manche Îles Express** (liaisons maritimes Normandie ↔ Îles) | GTFS + JSON statique |
 | **Pays de la Loire** *(44, 49, 53, 72, 85)* | **Régional** | **Aléop** (Cars régionaux 44/49/53/72/85, TER Aléop, liaison maritime île d'Yeu / Yeu Continent) | GTFS, GTFS-RT |
 | | **Loire-Atlantique (44)** | **Naolib** (Nantes — Tram, Busway, bus, Navibus), **Stran / Ycéo** (Saint-Nazaire), **Lila Presqu'île** (Guérande / La Baule) | GTFS, GTFS-RT, SIRI |
