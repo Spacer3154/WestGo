@@ -38,7 +38,8 @@ export const POWERTRAINS = {
 };
 
 export const CATEGORIES = {
-  citadine: { label: 'Citadine', l: 5.6, kwh: 14.5, kg: 1150 },
+  mini: { label: 'Petite citadine (108, Twingo…)', l: 5.1, kwh: 14, kg: 900 },
+  citadine: { label: 'Citadine (208, Clio, C3…)', l: 5.6, kwh: 14.5, kg: 1150 },
   compacte: { label: 'Compacte', l: 6.3, kwh: 16, kg: 1350 },
   berline: { label: 'Berline / break', l: 6.8, kwh: 17, kg: 1550 },
   suv: { label: 'SUV / crossover', l: 7.2, kwh: 18.5, kg: 1550 },
@@ -46,8 +47,26 @@ export const CATEGORIES = {
   utilitaire: { label: 'Utilitaire', l: 8.6, kwh: 23, kg: 1900 },
 };
 
-// Modèles courants : [nom, catégorie, motorisation proposée, carburant proposé]
+// Modèles courants : [nom, catégorie, motorisation proposée, carburant proposé, consommations du modèle (facultatif)]
+// Petites citadines : consommations mixtes réalistes (WLTP ou constatées), en L / 100 km ou kWh / 100 km.
 export const MODELS = [
+  ['Peugeot 108', 'mini', 'thermique', 'e10', { conso: 5.0 }], ['Peugeot 107', 'mini', 'thermique', 'e10', { conso: 5.1 }],
+  ['Citroën C1', 'mini', 'thermique', 'e10', { conso: 5.0 }], ['Toyota Aygo', 'mini', 'thermique', 'e10', { conso: 5.0 }],
+  ['Toyota Aygo X', 'mini', 'thermique', 'e10', { conso: 4.9 }], ['Toyota Aygo X Hybrid', 'mini', 'hybride', 'e10', { conso: 4.0 }],
+  ['Renault Twingo', 'mini', 'thermique', 'e10', { conso: 5.5 }], ['Renault Twingo E-Tech électrique', 'mini', 'elec', 'elec', { consoElec: 15.5 }],
+  ['Hyundai i10', 'mini', 'thermique', 'e10', { conso: 5.2 }], ['Hyundai Inster', 'mini', 'elec', 'elec', { consoElec: 14.8 }],
+  ['Kia Picanto', 'mini', 'thermique', 'e10', { conso: 5.0 }], ['Volkswagen Up!', 'mini', 'thermique', 'e10', { conso: 5.1 }],
+  ['Volkswagen e-Up!', 'mini', 'elec', 'elec', { consoElec: 13.5 }], ['Skoda Citigo', 'mini', 'thermique', 'e10', { conso: 5.1 }],
+  ['Seat Mii', 'mini', 'thermique', 'e10', { conso: 5.1 }], ['Seat Mii electric', 'mini', 'elec', 'elec', { consoElec: 13.5 }],
+  ['Fiat 500', 'mini', 'hybride', 'e10', { conso: 5.3 }], ['Fiat 500 (1.2 essence)', 'mini', 'thermique', 'e10', { conso: 5.5 }],
+  ['Fiat 500e', 'mini', 'elec', 'elec', { consoElec: 14.5 }], ['Fiat Panda', 'mini', 'hybride', 'e10', { conso: 5.5 }],
+  ['Fiat Panda (1.2 essence)', 'mini', 'thermique', 'e10', { conso: 5.7 }], ['Fiat Panda GPL', 'mini', 'bicarbu', 'e10', { conso: 5.7, conso2: 7.0 }],
+  ['Dacia Spring', 'mini', 'elec', 'elec', { consoElec: 14 }], ['Leapmotor T03', 'mini', 'elec', 'elec', { consoElec: 15.5 }],
+  ['Smart Fortwo', 'mini', 'thermique', 'e10', { conso: 5.2 }], ['Smart EQ Fortwo', 'mini', 'elec', 'elec', { consoElec: 15 }],
+  ['Suzuki Ignis', 'mini', 'hybride', 'e10', { conso: 5.0 }], ['Suzuki Celerio', 'mini', 'thermique', 'e10', { conso: 4.6 }],
+  ['Mitsubishi Space Star', 'mini', 'thermique', 'e10', { conso: 5.2 }], ['Opel Karl', 'mini', 'thermique', 'e10', { conso: 5.3 }],
+  ['Opel Adam', 'mini', 'thermique', 'e10', { conso: 5.6 }], ['Toyota iQ', 'mini', 'thermique', 'e10', { conso: 4.9 }],
+  ['Renault Twingo II', 'mini', 'thermique', 'e10', { conso: 5.9 }], ['Citroën C1 (1re génération)', 'mini', 'thermique', 'e10', { conso: 5.1 }],
   ['Peugeot 208', 'citadine', 'thermique', 'e10'], ['Peugeot e-208', 'citadine', 'elec', 'elec'],
   ['Peugeot 2008', 'suv', 'thermique', 'e10'], ['Peugeot 308', 'compacte', 'thermique', 'e10'],
   ['Peugeot 3008', 'suv', 'hybride', 'e10'], ['Peugeot 5008', 'suv', 'hybride', 'e10'],
@@ -56,24 +75,23 @@ export const MODELS = [
   ['Renault Captur', 'suv', 'thermique', 'e10'], ['Renault Captur E-Tech', 'suv', 'hybride', 'e10'],
   ['Renault Mégane', 'compacte', 'thermique', 'e10'], ['Renault Mégane E-Tech électrique', 'compacte', 'elec', 'elec'],
   ['Renault Austral', 'suv', 'hybride', 'e10'], ['Renault Scénic E-Tech', 'suv', 'elec', 'elec'],
-  ['Renault Twingo', 'citadine', 'thermique', 'e10'], ['Renault Zoé', 'citadine', 'elec', 'elec'],
+  ['Renault Zoé', 'citadine', 'elec', 'elec'],
   ['Renault 5 E-Tech', 'citadine', 'elec', 'elec'], ['Renault Kangoo', 'utilitaire', 'thermique', 'gazole'],
   ['Renault Trafic', 'utilitaire', 'thermique', 'gazole'], ['Renault Master', 'utilitaire', 'thermique', 'gazole'],
   ['Dacia Sandero', 'citadine', 'thermique', 'e10'], ['Dacia Sandero ECO-G (GPL)', 'citadine', 'bicarbu', 'e10'],
   ['Dacia Duster', 'suv', 'thermique', 'e10'], ['Dacia Duster ECO-G (GPL)', 'suv', 'bicarbu', 'e10'],
   ['Dacia Jogger', 'monospace', 'thermique', 'e10'], ['Dacia Jogger ECO-G (GPL)', 'monospace', 'bicarbu', 'e10'],
-  ['Dacia Jogger Hybrid', 'monospace', 'hybride', 'e10'], ['Dacia Spring', 'citadine', 'elec', 'elec'],
+  ['Dacia Jogger Hybrid', 'monospace', 'hybride', 'e10'],
   ['Citroën C3', 'citadine', 'thermique', 'e10'], ['Citroën ë-C3', 'citadine', 'elec', 'elec'],
   ['Citroën C4', 'compacte', 'thermique', 'e10'], ['Citroën C5 Aircross', 'suv', 'thermique', 'gazole'],
   ['Citroën Berlingo', 'monospace', 'thermique', 'gazole'], ['Citroën Jumpy', 'utilitaire', 'thermique', 'gazole'],
   ['Toyota Yaris', 'citadine', 'hybride', 'e10'], ['Toyota Yaris Cross', 'suv', 'hybride', 'e10'],
   ['Toyota Corolla', 'compacte', 'hybride', 'e10'], ['Toyota C-HR', 'suv', 'hybride', 'e10'],
-  ['Toyota RAV4', 'suv', 'hybride', 'e10'], ['Toyota Aygo X', 'citadine', 'thermique', 'e10'],
+  ['Toyota RAV4', 'suv', 'hybride', 'e10'],
   ['Volkswagen Polo', 'citadine', 'thermique', 'e10'], ['Volkswagen Golf', 'compacte', 'thermique', 'e10'],
   ['Volkswagen T-Roc', 'suv', 'thermique', 'e10'], ['Volkswagen Tiguan', 'suv', 'thermique', 'gazole'],
   ['Volkswagen ID.3', 'compacte', 'elec', 'elec'], ['Tesla Model 3', 'berline', 'elec', 'elec'],
-  ['Tesla Model Y', 'suv', 'elec', 'elec'], ['Fiat 500', 'citadine', 'hybride', 'e10'],
-  ['Fiat 500e', 'citadine', 'elec', 'elec'], ['Fiat Panda', 'citadine', 'hybride', 'e10'],
+  ['Tesla Model Y', 'suv', 'elec', 'elec'],
   ['Ford Puma', 'suv', 'hybride', 'e10'], ['Ford Kuga hybride rechargeable', 'suv', 'phev', 'e10'],
   ['Kia Niro', 'suv', 'hybride', 'e10'], ['Kia Sportage', 'suv', 'hybride', 'e10'],
   ['Hyundai Kona', 'suv', 'hybride', 'e10'], ['Hyundai Tucson', 'suv', 'hybride', 'e10'],
@@ -124,7 +142,7 @@ export function carLabel(car) {
     : car.powertrain === 'bicarbu' ? `${FUELS[car.fuel]?.short} + ${FUELS[car.fuel2]?.short}`
       : FUELS[car.fuel]?.short;
   const pt = car.powertrain === 'hybride' ? 'Hybride' : car.powertrain === 'phev' ? 'Hybride rechargeable' : null;
-  return [car.name || car.model || CATEGORIES[car.category]?.label, pt, fuel].filter(Boolean).join(' · ');
+  return [car.name || car.model || CATEGORIES[car.category]?.label.replace(/ \(.*\)$/, ''), pt, fuel].filter(Boolean).join(' · ');
 }
 
 // ---------------------------------------------------------------- prix des carburants
