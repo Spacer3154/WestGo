@@ -76,6 +76,8 @@
     <!-- Statut Discord : voir si l'application Discord est installée et joindre son service de statut -->
     <queries>
         <package android:name="com.discord" />
+        <!-- Android Auto installé ? (Paramètres > Android Auto) -->
+        <package android:name="com.google.android.projection.gearhead" />
         <intent>
             <action android:name="com.discord.socialsdk.rpc.IDiscordRpcService" />
         </intent>
