@@ -596,7 +596,11 @@ def build_zones(cache: dict) -> list[dict]:
     radars: dict[str, dict] = {}
     for c in csv_items:
         kind, sub = kind_of(c["code"])
-        radars[c["id"]] = {"id": c["id"], "kind": kind, "sub": sub, "lat": c["lat"], "lon": c["lon"], "speed": c["speed"]}
+        # Radars discriminants (ETD) : la « VMA » du fichier data.gouv est celle des poids lourds (80 ou 90 sur
+        # une 2×2 voies à 110) ; comparée aux fiches officielles, elle n'est juste que pour les voitures légères
+        # des autres radars. On ne la garde pas pour un discriminant.
+        speed = None if sub == "discriminant" else c["speed"]
+        radars[c["id"]] = {"id": c["id"], "kind": kind, "sub": sub, "lat": c["lat"], "lon": c["lon"], "speed": speed}
     for it in sr_list:
         det = details.get(it["id"]) or {}
         kind, sub = kind_of(it["type"], it["label"], *(det.get("names") or []))
@@ -610,6 +614,7 @@ def build_zones(cache: dict) -> list[dict]:
             continue
         if det.get("speed"):
             r["speed"] = det["speed"]
+            r["speed_official"] = True
         if det.get("road"):
             r["road"] = det["road"]
         if det.get("km"):
@@ -625,6 +630,11 @@ def build_zones(cache: dict) -> list[dict]:
         z = {"id": r["id"], "kind": kind, "sub": r["sub"]}
         if r.get("road"):
             z["road"] = r["road"]
+        # vitesse : fiche officielle, sinon radar OpenStreetMap au même endroit (maxspeed), sinon data.gouv
+        if not r.get("speed_official") and kind != "itineraire":
+            near = cams.near(lat, lon, MATCH_OSM_M)
+            if near and near.get("speed"):
+                r["speed"] = near["speed"]
         if r.get("speed"):
             z["speed"] = r["speed"]
         if kind == "itineraire" and len(r.get("line") or []) < 2:

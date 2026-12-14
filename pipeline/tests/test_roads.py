@@ -167,6 +167,19 @@ class ZonesTest(unittest.TestCase):
         self.assertEqual(len(osm), 1)
         self.assertEqual(osm[0]["sens"], "double")
 
+    def test_build_discriminant_speed(self):
+        # discriminant sans fiche : la VMA data.gouv (poids lourds) est ignorée, maxspeed OSM retenu
+        t = int(time.time())
+        cache = {"sr_list": {"t": t, "items": []},
+                 "csv": {"t": t, "items": [{"id": "12435", "code": "ETD", "speed": 80, "lat": 48.45277, "lon": -4.3772},
+                                           {"id": "941", "code": "ETF", "speed": 90, "lat": 48.37632, "lon": -4.27611}]},
+                 "details": {}, "osm": {"t": t, "cams": [
+                     {"lat": 48.4527734, "lon": -4.377194, "cap": None, "both": False, "speed": 110}], "rels": []},
+                 "geocode": {}}
+        zones = {z["id"]: z for z in rr.build_zones(cache)}
+        self.assertEqual(zones["12435"]["speed"], 110)
+        self.assertEqual(zones["941"]["speed"], 90)
+
     def test_simplify(self):
         line = [[-1.5 + i * 1e-4, 49.3 + math.sin(i) * 1e-7] for i in range(50)]
         self.assertEqual(len(rr.simplify(line, 5)), 2)
