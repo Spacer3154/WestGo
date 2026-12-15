@@ -449,3 +449,15 @@ h1, h2 { margin: 0; }
 .st-prices li { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: baseline; }
 .st-prices li.st-cur { font-weight: 700; }
 .st-src { margin: 0; }
+
+/* Cartouches de numéros de route, comme sur les panneaux français (roadnames.js) */
+.road-ref {
+  display: inline-block; padding: 0 .38em; margin: 0 .08em; border-radius: .22em; border: 1px solid transparent;
+  font-weight: 700; font-size: .86em; line-height: 1.35; letter-spacing: .02em; white-space: nowrap;
+  vertical-align: .06em; font-variant-numeric: tabular-nums;
+}
+.road-ref-a, .road-ref-n { background: #d40000; color: #fff; }
+.road-ref-d { background: #ffd200; color: #111; }
+.road-ref-e { background: #00843d; color: #fff; }
+.road-ref-m { background: #00a5d9; color: #fff; }
+.road-ref-c { background: #fff; color: #111; border-color: #111; }

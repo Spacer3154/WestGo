@@ -13,6 +13,7 @@
 
 import { roadEvents } from './roadhooks.js';
 import { tripCost } from './car.js';
+import { prettyRoadName } from './roadnames.js';
 
 const IGN_ROUTE = 'https://data.geopf.fr/navigation/itineraire';
 const IGN_ALTI = 'https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevationLine.json';
@@ -438,6 +439,8 @@ function anchorSteps(route) {
     } else s.i = from;
     s.alongM = route.cum[s.i] ?? acc;
     acc += s.distM;
+    // « R XAVIER GRALL » (BD TOPO) → « Rue Xavier Grall », « N 12 » → « N12 »
+    s.name = prettyRoadName(s.name);
     s.text = maneuverText(s, { last: s === route.steps[route.steps.length - 1] });
   }
 }

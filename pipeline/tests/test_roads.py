@@ -64,6 +64,13 @@ DATEX_V2 = b"""<?xml version="1.0" encoding="UTF-8"?>
 
 
 class TrafficTest(unittest.TestCase):
+    def test_norm_road(self):
+        self.assertEqual(rr.norm_road("N0012"), "N12")
+        self.assertEqual(rr.norm_road("A0084"), "A84")
+        self.assertEqual(rr.norm_road("RD 0650"), "D650")
+        self.assertEqual(rr.norm_road("N0165A"), "N165a")
+        self.assertEqual(rr.norm_road("Rocade de Rennes"), "Rocade de Rennes")
+
     def test_parse(self):
         ev = {e["id"]: e for e in rr.parse_datex(DATEX_V2, now=NOW)}
         self.assertNotIn("R4", ev)  # terminé

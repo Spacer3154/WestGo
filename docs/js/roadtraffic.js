@@ -9,6 +9,7 @@
 import { getSetting, setSetting } from './db.js';
 import { registerRoadEventsProvider, registerDriveHook } from './roadhooks.js';
 import { prepareRoute, project, nearBbox, distLabel } from './roadgeo.js';
+import { normRoadText } from './roadnames.js';
 
 export const TRAFFIC_URL = 'https://raw.githubusercontent.com/spacer3154/westgo/realtime/roads/traffic.json';
 const TTL = 3 * 60 * 1000;
@@ -39,7 +40,11 @@ export function loadTraffic() {
   })().then((data) => {
     if (!Array.isArray(data?.events) || Date.now() - (data.generated_at || 0) * 1000 > MAX_AGE) return null;
     const now = Date.now() / 1000;
-    return { ...data, events: data.events.filter((e) => !e.until || e.until > now) };
+    // numéros Bison Futé « N0012 » → « N12 » (le relais les normalise aussi depuis 0.5.10, mais pas le cache)
+    const events = data.events.filter((e) => !e.until || e.until > now).map((e) => ({
+      ...e, label: normRoadText(e.label), ...(e.road ? { road: normRoadText(e.road) } : {}), ...(e.text ? { text: normRoadText(e.text, { strict: true }) } : {}),
+    }));
+    return { ...data, events };
   });
   cache = { at: Date.now(), promise };
   return promise;

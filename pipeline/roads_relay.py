@@ -204,6 +204,19 @@ def classify_record(rtype: str, rec) -> tuple[str, int] | None:
     return None
 
 
+_ROAD_REF = re.compile(r"^(RN|RD|A|N|D|M|C|E)\s?0*(\d{1,4})([A-Za-z]?)$")
+
+
+def norm_road(road: str) -> str:
+    """« N0012 » (DATEX II Bison Futé) → « N12 », « RD 0650 » → « D650 » ; un nom de route est laissé tel quel."""
+    s = (road or "").strip()
+    m = _ROAD_REF.match(s)
+    if not m:
+        return s
+    prefix = {"RN": "N", "RD": "D"}.get(m.group(1), m.group(1))
+    return f"{prefix}{m.group(2)}{m.group(3).lower()}"
+
+
 LABELS = {"accident": "Accident", "bouchon": "Bouchon", "travaux": "Travaux", "fermeture": "Route fermée", "autre": "Événement"}
 
 
@@ -246,7 +259,7 @@ def parse_datex(xml_bytes: bytes, now: int | None = None) -> list[dict]:
             for v in _find_all(c, "value"):
                 if v.text and v.text.strip() and v.text.strip() not in comments:
                     comments.append(v.text.strip())
-        road = _first_text(rec, "roadNumber") or _first_text(rec, "roadName")
+        road = norm_road(_first_text(rec, "roadNumber") or _first_text(rec, "roadName") or "")
         label = LABELS[kind] + (f" sur {road}" if road else "")
         ev = {"id": rec.get("id") or f"{p[0]:.5f},{p[1]:.5f}", "kind": kind, "severity": sev,
               "lat": round(p[0], 5), "lon": round(p[1], 5), "label": label}

@@ -18,6 +18,7 @@ import { journeyCo2, co2Label, carComparison, legKm, SOURCE_URL as CO2_SOURCE } 
 import { getCar, fuelPrices, tripCost, transitFare, carLabel, euros, FUELS } from './car.js';
 import { planCar, viaLabel, score as scoreCarRoutes, AVOID_OPTIONS, avoidCount, labelPoint } from './carroute.js';
 import { startCarGuidance } from './carguide.js';
+import { roadNodes } from './roadnames.js';
 import { stationsAlong, withNames, FUEL_LABEL, priceLabel, freshness } from './stations.js';
 import { getSetting, setSetting } from './db.js';
 import { startGuidance, whenStyleReady } from './guidance.js';
@@ -58,7 +59,7 @@ function h(tag, attrs = {}, ...children) {
     else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
     else el.setAttribute(k, v === true ? '' : v);
   }
-  for (const c of children.flat()) if (c != null && c !== false) el.append(c instanceof Node ? c : String(c));
+  for (const c of children.flat(Infinity)) if (c != null && c !== false) el.append(c instanceof Node ? c : String(c));
   return el;
 }
 
@@ -759,7 +760,7 @@ class ItineraryView {
       h('div', { class: 'itin-card-top' },
         h('span', { class: 'itin-cmap-dur' }, duration(Math.round(r.trafficDurS / 60))),
         h('span', { class: 'itin-muted' }, `${distLabel(r.distM)} · ${hm(dep)} → ${hm(arr)}`)),
-      viaLabel(r) ? h('strong', { class: 'itin-cmap-via' }, `Via ${viaLabel(r)}`) : null,
+      viaLabel(r) ? h('strong', { class: 'itin-cmap-via' }, 'Via ', roadNodes(viaLabel(r))) : null,
       h('div', { class: 'itin-tags' }, r.tags.map((t, k) => h('span', { class: `itin-tag${k ? ' itin-tag-soft' : ''}` }, t)),
         r.closed ? h('span', { class: 'itin-tag itin-tag-closed' }, '⛔ Route fermée signalée') : null,
         evs.length ? h('span', { class: 'itin-tag itin-tag-traffic' }, `⚠ ${evs.length} événement${evs.length > 1 ? 's' : ''}`) : null,
@@ -773,7 +774,7 @@ class ItineraryView {
         h('button', { class: 'itin-go', type: 'button', onclick: () => this.startCarGuide(r) }, '➤ Y aller')));
     const others = routes.map((o, i) => (i === this.carSel ? null : h('button', { class: 'itin-cmap-alt', type: 'button', onclick: () => this.selectCar(i) },
       h('strong', {}, duration(Math.round(o.trafficDurS / 60))),
-      h('span', {}, `${o.label} · ${distLabel(o.distM)}${viaLabel(o, 2) ? ` · via ${viaLabel(o, 2)}` : ''}`),
+      h('span', {}, `${o.label} · ${distLabel(o.distM)}`, viaLabel(o, 2) ? [' · via ', roadNodes(viaLabel(o, 2))] : null),
       h('span', { class: 'itin-muted' }, euros(o.cost.eur))))).filter(Boolean);
     const p = this.prices;
     this.carBox.replaceChildren(this.carMapSlot, panel,
@@ -918,14 +919,14 @@ class ItineraryView {
     const via = viaLabel(r);
     const c = r.cost;
     const bits = [distLabel(r.distM)];
-    if (via) bits.push(`via ${via}`);
+    if (via) bits.push(['via ', roadNodes(via)]);
     if (r.gainM != null) bits.push(`↗ ${r.gainM} m`);
     const card = h('button', { class: 'itin-card itin-card-car', type: 'button', onclick: () => this.renderCarDetail(r) },
       h('div', { class: 'itin-card-top' },
         h('span', { class: 'itin-times' }, `${hm(dep)} → ${hm(arr)}`),
         h('span', { class: 'itin-dur' }, duration(Math.round(r.trafficDurS / 60)))),
       h('div', { class: 'itin-tags' }, tags),
-      h('div', { class: 'itin-card-bottom' }, bits.join(' · ')),
+      h('div', { class: 'itin-card-bottom' }, bits.flatMap((b, k) => (k ? [' · ', b] : [b]))),
       h('div', { class: 'itin-cost' }, h('span', { 'aria-hidden': 'true' }, '💶'),
         ` ${euros(c.eur)}`, this.passengers > 1 ? h('span', { class: 'itin-muted' }, ` · ${euros(c.perPerson)} / pers.`) : null,
         c.tollEur >= 0.5 ? h('span', { class: 'itin-muted' }, ` · dont péages ${euros(c.tollEur)}`) : null),
@@ -947,8 +948,8 @@ class ItineraryView {
     if (c.tollEur >= 0.01) fuelLines.push(h('li', {}, `Péages (~${Math.round(r.tollKm)} km à péage) : ${euros(c.tollEur)}`));
     const steps = r.steps.filter((s, k) => k === 0 || s.distM > 0 || s.type === 'arrive').map((s) => h('li', { class: 'itin-car-step' },
       h('span', { class: 'itin-car-arrow', 'aria-hidden': 'true' }, s.type === 'depart' ? '🚗' : maneuverArrowLite(s)),
-      h('span', {}, h('span', {}, s.text), s.distM >= 50 ? h('small', { class: 'itin-muted' }, ` · puis ${distLabel(s.distM)}`) : null)));
-    const evs = (r.events || []).map((e) => h('li', {}, `${EVENT_ICON[e.kind] || '⚠'} ${e.label || EVENT_LABEL[e.kind] || 'Événement'}`));
+      h('span', {}, h('span', {}, roadNodes(s.text)), s.distM >= 50 ? h('small', { class: 'itin-muted' }, ` · puis ${distLabel(s.distM)}`) : null)));
+    const evs = (r.events || []).map((e) => h('li', {}, `${EVENT_ICON[e.kind] || '⚠'} `, roadNodes(e.label || EVENT_LABEL[e.kind] || 'Événement')));
     const risk = r.risk / Math.max(1, r.distM / 1000);
     const riskLabel = risk < 0.55 ? 'faible' : risk < 0.85 ? 'moyen' : 'plus élevé';
     const start = h('button', { class: 'itin-go itin-start', type: 'button', onclick: () => this.startCarGuide(r) }, '➤ Démarrer le guidage voiture');
@@ -965,7 +966,7 @@ class ItineraryView {
           h('span', { class: 'itin-times' }, `${hm(dep)} → ${hm(arr)}`),
           h('span', { class: 'itin-dur' }, duration(Math.round(r.trafficDurS / 60)))),
         h('div', { class: 'itin-tags' }, r.tags.map((t) => h('span', { class: 'itin-tag' }, t))),
-        h('small', {}, `🚗 ${distLabel(r.distM)}`, viaLabel(r) ? ` via ${viaLabel(r)}` : '',
+        h('small', {}, `🚗 ${distLabel(r.distM)}`, viaLabel(r) ? [' via ', roadNodes(viaLabel(r))] : '',
           ` · sans trafic ${duration(Math.round(r.durS / 60))}`, (r.fastKm ?? r.motorwayKm) >= 1 ? ` · ${Math.round(r.fastKm ?? r.motorwayKm)} km de voie rapide` : ''),
         h('div', { class: 'itin-car-sum' },
           h('span', {}, '💶 ', h('strong', {}, euros(c.eur)), this.passengers > 1 ? ` (${euros(c.perPerson)} / pers.)` : ''),
