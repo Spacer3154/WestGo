@@ -35,6 +35,7 @@ Le Service Worker fonctionne sur `localhost`. Pour voir une modification de la c
 | `docs/js/mycar.js` | Écran « Ma voiture » (`#/ma-voiture`) |
 | `docs/js/carroute.js` | Itinéraires voiture : options « Éviter » (péages, autoroutes, ferries, tunnels) et vitesses jeune permis ; jusqu’à 4 variantes (Valhalla / FOSSGIS : le plus rapide et ses variantes, avec péages, limitations de vitesse, tunnels et bacs tronçon par tronçon ; OSRM : le plus rapide et ses variantes, sans option « Éviter », péages et limitations empruntés au tracé Valhalla qui le recouvre ; Géoplateforme IGN : le plus rapide, sans autoroute, le plus court), durées des moteurs ramenées à l'échelle Valhalla, doublons fusionnés et variantes déraisonnables écartées (plus de 15 % + 4 min au-dessus du plus rapide, chemins empierrés), dénivelé (altimétrie IGN), trafic estimé selon l'heure, événements routiers, risque d'accident relatif, note et étiquettes (Recommandé, Le plus rapide…) |
 | `docs/js/carguide.js` | Guidage voiture : consignes vocales, heure d'arrivée recalculée en continu (allure constatée), recalcul hors tracé, vérification toutes les 5 min (événements, itinéraire plus rapide) ; plan `mode: 'drive'` envoyé au natif (Android Auto) |
+| `docs/js/roadnames.js` | Noms de routes lisibles : numéros normalisés (« N0012 » → « N12 », « RD 650 » → « D650 »), noms de voies BD TOPO remis en clair (« R XAVIER GRALL » → « Rue Xavier Grall », abréviations, casse, accents courants), cartouches colorés façon panneaux (A/N rouge, D jaune, E vert, M cyan, C blanc) |
 | `docs/js/roadhooks.js` | Points d'accroche partagés : fournisseurs d'événements routiers (`registerRoadEventsProvider`) et accroches du guidage voiture (`registerDriveHook`, pour les radars / zones de contrôle) |
 | `docs/js/radars.js` | Voiture : zones de contrôle radar (jamais l'emplacement d'un radar) le long d'un tracé (`zonesAlong`), bandeau et annonce vocale pendant le guidage voiture, couche de carte |
 | `docs/js/roadtraffic.js` | Voiture : trafic routier Bison Futé (accidents, bouchons, travaux, fermetures) pour le calcul et le guidage voiture, couche de carte |
@@ -53,7 +54,7 @@ Le Service Worker fonctionne sur `localhost`. Pour voir une modification de la c
 node --test tests/*.test.mjs
 ```
 
-Tests hors-ligne de `carroute.js` (noms de voies IGN, tracés identiques, variantes écartées, « Recommandé »).
+Tests hors-ligne de `carroute.js` (noms de voies IGN, tracés identiques, variantes écartées, « Recommandé ») et de `roadnames.js` (numéros de route, abréviations, cartouches).
 
 ## Données
 

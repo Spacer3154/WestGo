@@ -14,6 +14,7 @@ import { getSetting, setSetting } from './db.js';
 import { setPresence, clearPresence } from './presence.js';
 import { backgroundSupported, startBackground, updateBackground, setNativePlan, nativeAlert, nativeSilence, stopBackground } from './background.js';
 import { whenStyleReady } from './guidance.js';
+import { roadNodes } from './roadnames.js';
 import { driveHooks, roadEvents } from './roadhooks.js';
 import { applyEvents, fastestRoute, limitAt, locate, maneuverArrow, maneuverText, cumulative, dist, sample } from './carroute.js';
 
@@ -446,8 +447,8 @@ class CarGuidance {
       const s = n?.s || { type: 'arrive', text: `Arrivée : ${this.to.label}` };
       this.arrowEl.textContent = maneuverArrow(s);
       this.distEl.textContent = n ? distLabel(n.d) : distLabel(left);
-      this.textEl.textContent = s.text;
-      this.thenEl.textContent = n?.then ? `Puis : ${n.then.text}` : '';
+      this.textEl.replaceChildren(...roadNodes(s.text));
+      this.thenEl.replaceChildren(...(n?.then ? ['Puis : ', ...roadNodes(n.then.text)] : []));
       title = `${n ? distLabel(n.d) : distLabel(left)} · ${s.text}`;
       text = `Arrivée ${clock(arrival)} · ${distLabel(left)} restants`;
     }
