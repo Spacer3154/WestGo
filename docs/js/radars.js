@@ -66,7 +66,8 @@ const sameWay = (z, cap) => z.cap == null || z.sens === 'double' || capDiff(cap,
 
 function pointZones(z, route) {
   const out = [];
-  const hits = project(route, z.p, z.kind === 'carrefour' ? 35 : 45);
+  // 45 m : le tracé IGN ou OSRM d'un carrefour passe parfois à 30-40 m du point du radar (feu rouge de Coutances : 31 m)
+  const hits = project(route, z.p, 45);
   for (const h of hits) {
     if (!sameWay(z, h.cap)) continue;
     let s;

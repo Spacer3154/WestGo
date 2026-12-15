@@ -1,7 +1,7 @@
 // Tests hors-ligne du calcul d'itinéraire voiture (docs/js/carroute.js) : node --test tests/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ignName, similar, keepReasonable, score, cumulative } from '../docs/js/carroute.js';
+import { ignName, similar, keepReasonable, score, cumulative, decodePolyline6 } from '../docs/js/carroute.js';
 
 // Tracé sinueux de ~400 km (une sinusoïde le long d'un parallèle), un point tous les ~50 m.
 function winding(n = 8000, phase = 0, amp = 0.01) {
@@ -52,4 +52,10 @@ test('score : « Recommandé » ne va pas à un trajet bien plus lent, même moi
   score([fastest, slow], { car: null, prices: null, passengers: 1 });
   assert.ok(fastest.tags.includes('Recommandé'));
   assert.ok(!slow.tags.includes('Recommandé'));
+});
+
+test('decodePolyline6 : tracé Valhalla (précision 6)', () => {
+  // exemple de la documentation Valhalla / Google, en précision 1e-6
+  const pts = decodePolyline6('_izlhA~rlgdF_{geC~ywl@_kwzCn`{nI');
+  assert.deepEqual(pts.map(([x, y]) => [+x.toFixed(3), +y.toFixed(3)]), [[-120.2, 38.5], [-120.95, 40.7], [-126.453, 43.252]]);
 });

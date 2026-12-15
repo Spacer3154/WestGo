@@ -17,6 +17,7 @@ import { tripCost } from './car.js';
 const IGN_ROUTE = 'https://data.geopf.fr/navigation/itineraire';
 const IGN_ALTI = 'https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevationLine.json';
 const OSRM = 'https://router.project-osrm.org/route/v1/driving/';
+const VALHALLA = 'https://valhalla1.openstreetmap.de'; // FOSSGIS, OpenStreetMap, sans clé
 const TIMEOUT_MS = 12000;
 const MAX_ROUTES = 4;
 
@@ -142,13 +143,15 @@ export function maneuverArrow({ type, modifier }) {
 
 // ---------------------------------------------------------------- moteurs
 
-async function fetchJson(url, signal) {
+async function fetchJson(url, signal, body = null) {
   const ctl = new AbortController();
   const stop = () => ctl.abort();
   signal?.addEventListener('abort', stop);
   const t = setTimeout(stop, TIMEOUT_MS);
   try {
-    const res = await fetch(url, { signal: ctl.signal });
+    const res = await fetch(url, body
+      ? { signal: ctl.signal, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+      : { signal: ctl.signal });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return await res.json();
   } finally {
@@ -248,6 +251,171 @@ async function osrmRoutes(from, to, signal, avoid = {}, vias = []) {
   });
 }
 
+// Valhalla (serveur FOSSGIS) : le seul moteur gratuit qui donne, tronçon par tronçon, les péages, les
+// limitations de vitesse, autoroutes, tunnels, bacs et chemins (service trace_attributes sur son propre tracé),
+// et qui sait éviter péages, autoroutes et bacs. Ses temps de parcours sont les plus proches de la réalité
+// (Rennes → Paris : 3 h 40 ; OSRM 4 h, IGN 3 h 43).
+export function decodePolyline6(str) {
+  const out = [];
+  let i = 0; let lat = 0; let lon = 0;
+  const next = () => {
+    let r = 0; let sh = 0; let b;
+    do { b = str.charCodeAt(i++) - 63; r |= (b & 0x1f) << sh; sh += 5; } while (b >= 0x20);
+    return r & 1 ? ~(r >> 1) : r >> 1;
+  };
+  while (i < str.length) { lat += next(); lon += next(); out.push([lon / 1e6, lat / 1e6]); }
+  return out;
+}
+
+// Types de manœuvre Valhalla -> format OSRM (type, modifier) utilisé par les consignes et le guidage.
+const VTYPE = {
+  1: ['depart'], 2: ['depart'], 3: ['depart'], 4: ['arrive'], 5: ['arrive'], 6: ['arrive'],
+  7: ['new name', 'straight'], 8: ['continue', 'straight'], 9: ['turn', 'slight right'], 10: ['turn', 'right'],
+  11: ['turn', 'sharp right'], 12: ['turn', 'uturn'], 13: ['turn', 'uturn'], 14: ['turn', 'sharp left'],
+  15: ['turn', 'left'], 16: ['turn', 'slight left'], 17: ['on ramp', 'straight'], 18: ['on ramp', 'right'],
+  19: ['on ramp', 'left'], 20: ['off ramp', 'right'], 21: ['off ramp', 'left'], 22: ['fork', 'straight'],
+  23: ['fork', 'slight right'], 24: ['fork', 'slight left'], 25: ['merge', 'straight'], 26: ['roundabout'],
+  27: ['exit roundabout'], 28: ['notification', 'straight'], 29: ['notification', 'straight'],
+  37: ['merge', 'slight right'], 38: ['merge', 'slight left'],
+};
+
+// Nom d'une voie : « Route de Saint-Renan · D 38 », sans les routes européennes (E 50) que Valhalla ajoute.
+const vName = (names = []) => {
+  const own = (names || []).filter((n) => !/^E\s?\d+$/.test(n));
+  return (own.length ? own : names || []).join(' · ');
+};
+
+const VATTRS = ['edge.toll', 'edge.length', 'edge.speed_limit', 'edge.road_class', 'edge.tunnel', 'edge.use',
+  'edge.unpaved', 'edge.begin_shape_index', 'edge.end_shape_index', 'edge.names'];
+
+// Attributs de chaque segment du tracé d'une étape (leg) Valhalla : péage, limitation, classe…
+async function valhallaEdges(shape, signal) {
+  const r = await fetchJson(`${VALHALLA}/trace_attributes`, signal, {
+    encoded_polyline: shape, shape_match: 'edge_walk', costing: 'auto', filters: { attributes: VATTRS, action: 'include' },
+  });
+  return r?.edges || [];
+}
+
+async function valhallaRoutes(from, to, signal, avoid = {}, vias = []) {
+  const auto = { exclude_unpaved: true };
+  if (avoid.toll) auto.use_tolls = 0;
+  if (avoid.motorway) auto.use_highways = 0;
+  if (avoid.ferry) auto.use_ferry = 0;
+  const r = await fetchJson(`${VALHALLA}/route`, signal, {
+    locations: [from, ...vias, to].map((p) => ({ lat: +p.lat.toFixed(6), lon: +p.lon.toFixed(6), type: 'break' })),
+    costing: 'auto', costing_options: { auto }, alternates: vias.length ? 0 : 2,
+    directions_options: { units: 'kilometers', language: 'fr-FR' },
+  });
+  const trips = [r?.trip, ...(r?.alternates || []).map((a) => a.trip)].filter((t) => t?.legs?.length);
+  if (!trips.length) throw new Error(`Valhalla : ${r?.error || 'pas de tracé'}`);
+  return Promise.all(trips.map(async (trip) => {
+    const coords = [];
+    const steps = [];
+    const maxspeed = [];
+    const seg = []; // par segment : { toll, mw, tunnel, ferry, unpaved }
+    for (const leg of trip.legs) {
+      const off = coords.length ? coords.length - 1 : 0;
+      const pts = decodePolyline6(leg.shape);
+      coords.push(...(off ? pts.slice(1) : pts));
+      const edges = await valhallaEdges(leg.shape, signal).catch(() => []);
+      for (let i = 0; i < pts.length - 1; i++) { maxspeed[off + i] = null; seg[off + i] = null; }
+      for (const e of edges) {
+        const info = { toll: !!e.toll, mw: e.road_class === 'motorway', tunnel: !!e.tunnel, ferry: e.use === 'ferry', unpaved: !!e.unpaved,
+          name: (e.names || []).find((n) => !/^E\s?\d+$/.test(n)) || '' };
+        for (let i = e.begin_shape_index; i < e.end_shape_index; i++) { maxspeed[off + i] = e.speed_limit || null; seg[off + i] = info; }
+      }
+      for (const m of leg.maneuvers || []) {
+        const [type, modifier = ''] = VTYPE[m.type] || ['turn', 'straight'];
+        const i = off + (m.begin_shape_index || 0);
+        const prev = steps[steps.length - 1];
+        if (type === 'exit roundabout' && prev) { // la sortie est déjà dite à l'entrée du rond-point
+          prev.distM += (m.length || 0) * 1000;
+          prev.durS += m.time || 0;
+          prev.vi[1] = off + (m.end_shape_index || 0);
+          if (!prev.name) prev.name = vName(m.street_names);
+          continue;
+        }
+        steps.push({
+          type, modifier, exit: m.roundabout_exit_count || null,
+          name: vName(m.street_names || m.begin_street_names), at: coords[i] || null,
+          distM: (m.length || 0) * 1000, durS: m.time || 0, classes: [], vi: [i, off + (m.end_shape_index || 0)],
+        });
+      }
+    }
+    // classes des étapes d'après leurs segments (péage, autoroute, tunnel, bac, chemin)
+    const cum = cumulative(coords);
+    for (const s of steps) {
+      const km = { toll: 0, mw: 0, tunnel: 0, ferry: 0, unpaved: 0 };
+      const names = new Map();
+      let tot = 0;
+      for (let i = s.vi[0]; i < s.vi[1]; i++) {
+        const d = cum[i + 1] - cum[i];
+        tot += d;
+        for (const k in km) if (seg[i]?.[k]) km[k] += d;
+        if (seg[i]?.name) names.set(seg[i].name, (names.get(seg[i].name) || 0) + d);
+      }
+      // autoroute nommée seulement « E 50 » dans la manœuvre : on prend le nom de ses tronçons (« A 11 »)
+      if (!s.name || /^E\s?\d+( · E\s?\d+)*$/.test(s.name)) {
+        const best = [...names].sort((a, b) => b[1] - a[1])[0];
+        if (best) s.name = best[0];
+      }
+      const major = (k) => tot > 0 && km[k] / tot >= 0.5;
+      if (major('toll')) s.classes.push('toll');
+      if (major('mw')) s.classes.push('motorway');
+      if (major('tunnel')) { s.classes.push('tunnel'); s.tunnel = true; }
+      if (major('ferry')) { s.classes.push('ferry'); s.ferry = true; }
+      if (km.unpaved > 50) s.unpaved = true;
+      delete s.vi;
+    }
+    // kilomètres exacts, segment par segment (les étapes peuvent mêler péage et voie gratuite)
+    const mix = { tollKm: 0, motorwayKm: 0, tunnelKm: 0, ferryKm: 0, unpavedKm: 0 };
+    const keyOf = { toll: 'tollKm', mw: 'motorwayKm', tunnel: 'tunnelKm', ferry: 'ferryKm', unpaved: 'unpavedKm' };
+    for (let i = 0; i < seg.length; i++) for (const k in keyOf) if (seg[i]?.[k]) mix[keyOf[k]] += (cum[i + 1] - cum[i]) / 1000;
+    const known = seg.filter(Boolean).length >= seg.length * 0.9;
+    return {
+      source: 'valhalla', coords, distM: (trip.summary?.length || 0) * 1000, durS: trip.summary?.time || 0, steps,
+      maxspeed: known ? maxspeed : null, seg: known ? seg : null, mix: known ? mix : null, tollKnown: known, ferryKnown: known,
+    };
+  }));
+}
+
+// Péages et limitations de vitesse d'un tracé OSRM ou IGN, empruntés au tracé Valhalla qui le recouvre :
+// chaque segment prend les attributs du segment Valhalla le plus proche (à moins de 25 m).
+function borrowAttrs(route, refs) {
+  refs = refs.filter((v) => v.seg);
+  if (!refs.length || route.source === 'valhalla') return;
+  const c = route.coords;
+  const cum = route.cum || cumulative(c);
+  const maxspeed = new Array(Math.max(0, c.length - 1)).fill(null);
+  let tollM = 0; let matched = 0;
+  for (let i = 0; i < c.length - 1; i++) {
+    const p = [(c[i][0] + c[i + 1][0]) / 2, (c[i][1] + c[i + 1][1]) / 2];
+    let best = null;
+    for (const v of refs) {
+      const g = segGrid(v);
+      const x = Math.floor(p[0] / GRID); const y = Math.floor(p[1] / GRID);
+      for (let dx = -1; dx <= 1; dx++) {
+        for (let dy = -1; dy <= 1; dy++) {
+          for (const j of g.get(`${x + dx},${y + dy}`) || []) {
+            const d = project(p, v.coords[j - 1], v.coords[j]).d;
+            if (d < 25 && (!best || d < best.d)) best = { d, v, j: j - 1 };
+          }
+        }
+      }
+    }
+    const len = cum[i + 1] - cum[i];
+    if (!best) continue;
+    matched += len;
+    maxspeed[i] = best.v.maxspeed?.[best.j] ?? null;
+    if (best.v.seg[best.j]?.toll) tollM += len;
+  }
+  const total = cum[cum.length - 1] || 1;
+  if (matched / total < 0.6) return; // tracé trop différent : on ne devine pas
+  route.maxspeed = maxspeed;
+  route.borrowedTollKm = tollM / 1000;
+  route.tollKnown = true;
+}
+
 // ---------------------------------------------------------------- enrichissement
 
 // Raccroche chaque manœuvre à son point sur le tracé (index i, distance depuis le début).
@@ -297,6 +465,8 @@ function roadMix(route) {
     else rural += km;
   }
   Object.assign(route, { motorwayKm: motorway, fastKm: fast, tollKm: toll, urbanKm: urban, ruralKm: rural, ferryKm: ferry, tunnelKm: tunnel, unpavedKm: unpaved });
+  if (route.mix) Object.assign(route, route.mix); // Valhalla : kilomètres segment par segment
+  else if (route.tollKnown && route.borrowedTollKm != null) route.tollKm = route.borrowedTollKm;
 }
 
 // Trafic estimé selon le jour et l'heure (heures de pointe en ville, départs en week-end sur les axes).
@@ -545,7 +715,7 @@ function applyYoung(route) {
 }
 
 export function prepare(raw, when, { young = false } = {}) {
-  const route = { ...raw };
+  const route = { ...raw, steps: raw.steps.map((st) => ({ ...st })) }; // le tracé brut reste intact (préparé plusieurs fois)
   route.cum = cumulative(route.coords);
   if (!route.distM) route.distM = route.cum[route.cum.length - 1];
   anchorSteps(route);
@@ -560,8 +730,10 @@ export function prepare(raw, when, { young = false } = {}) {
 /** Un seul itinéraire, le plus rapide (recalcul pendant le guidage). */
 export async function fastestRoute(from, to, when = new Date(), signal, avoid = {}, vias = []) {
   const young = !!avoid.young;
+  const pick = (l) => l.find((r) => respects(prepareQuick(r), avoid)) || Promise.reject(new Error('options'));
   const tries = [
-    () => osrmRoutes(from, to, signal, avoid, vias).then((l) => l.find((r) => respects(prepareQuick(r), avoid)) || Promise.reject(new Error('options'))),
+    () => valhallaRoutes(from, to, signal, avoid, vias).then(pick),
+    () => osrmRoutes(from, to, signal, avoid, vias).then(pick),
     () => ignRoute(from, to, { avoid, vias }, signal),
   ];
   let last;
@@ -571,7 +743,12 @@ export async function fastestRoute(from, to, when = new Date(), signal, avoid = 
   throw last;
 }
 
-// Un tracé respecte-t-il les options ? (péages et ferries connus avec OSRM seulement)
+// Durées d'un tracé brut multipliées par k (mise à l'échelle d'un moteur sur un autre).
+function scaleRaw(raw, k) {
+  return { ...raw, durS: raw.durS * k, steps: raw.steps.map((st) => ({ ...st, durS: st.durS * k })) };
+}
+
+// Un tracé respecte-t-il les options ? (péages, autoroutes et tunnels connus avec Valhalla, ou empruntés à lui)
 function prepareQuick(raw) { const r = { ...raw }; roadMix(r); return r; }
 export function respects(r, avoid = {}) {
   if (avoid.toll && r.tollKm >= 0.3) return false;
@@ -586,6 +763,7 @@ export async function planCar({ from, to, when = new Date(), car = null, prices 
   const errors = [];
   const noMw = avoid.motorway || avoid.toll;
   const tasks = [
+    ['valhalla', valhallaRoutes(from, to, signal, avoid, vias)],
     ['osm', osrmRoutes(from, to, signal, avoid, vias)],
     ['fastest', ignRoute(from, to, { avoid, vias }, signal)],
     // sans autoroute : variante utile seulement si les autoroutes ne sont pas déjà évitées
@@ -599,18 +777,35 @@ export async function planCar({ from, to, when = new Date(), car = null, prices 
     else errors.push(`${tasks[k][0]} : ${s.reason?.message || s.reason}`);
   });
   if (signal?.aborted) throw new DOMException('Annulé', 'AbortError');
-  // ordre de préférence : OSRM (péages connus, consignes complètes), puis les variantes IGN
+  // ordre de préférence : Valhalla (péages, limitations, temps réalistes), OSRM, puis les variantes IGN
   const order = [];
+  const val = byKind.valhalla || [];
   const osm = byKind.osm || [];
+  if (val[0]) order.push({ raw: val[0], kind: 'fastest' });
   if (osm[0]) order.push({ raw: osm[0], kind: 'fastest' });
   if (byKind.fastest) order.push({ raw: byKind.fastest, kind: 'fastest' });
   if (byKind.nomotorway) order.push({ raw: byKind.nomotorway, kind: 'nomotorway' });
   if (byKind.shortest) order.push({ raw: byKind.shortest, kind: 'shortest' });
-  for (const alt of osm.slice(1)) order.push({ raw: alt, kind: 'alt' });
+  for (const alt of [...val.slice(1), ...osm.slice(1)]) order.push({ raw: alt, kind: 'alt' });
+
+  // péages et limitations de vitesse des tracés OSRM / IGN, d'après les tracés Valhalla qui les recouvrent
+  for (const { raw } of order) borrowAttrs(raw, val);
+  let prepared = order.map(({ raw, kind }) => ({ raw, kind, r: prepare(raw, when, { young: !!avoid.young }) }));
+  // Chaque moteur a son idée des vitesses (OSRM compte ~9 % de plus que Valhalla sur Plouzané → Cherbourg,
+  // par le même tracé) : les durées OSRM et IGN sont ramenées à l'échelle Valhalla, d'après les tracés
+  // identiques, pour comparer les variantes entre elles et pas les moteurs.
+  const vals = prepared.filter((x) => x.r.source === 'valhalla').map((x) => x.r);
+  for (const src of ['osm', 'ign']) {
+    const ratios = prepared.filter((x) => x.r.source === src)
+      .flatMap((x) => vals.filter((v) => similar(v, x.r)).map((v) => v.durS / Math.max(1, x.r.durS)));
+    if (!ratios.length) continue;
+    const k = ratios.sort((a, b) => a - b)[Math.floor(ratios.length / 2)];
+    prepared = prepared.map((x) => (x.r.source === src
+      ? { ...x, r: prepare(scaleRaw(x.raw, k), when, { young: !!avoid.young }) } : x));
+  }
 
   const cands = [];
-  for (const { raw, kind } of order) {
-    const r = prepare(raw, when, { young: !!avoid.young });
+  for (const { r, kind } of prepared) {
     r.kind = kind;
     if (!respects(r, avoid)) continue;
     // même tracé : on garde le premier (consignes OSRM, plus complètes) mais on retient « sans autoroute »
@@ -684,7 +879,8 @@ export function score(routes, { car, prices, passengers }) {
 export function viaLabel(route, n = 3) {
   const km = new Map();
   for (const s of route.steps) {
-    const ref = (s.name.match(/\b([ANDMEC]\s?\d+[a-z]?)\b/) || [])[1]?.replace(/\s/, '');
+    // routes européennes (E 50…) ignorées : Valhalla les donne en plus de la N 12
+    const ref = (s.name.match(/\b([ANDMC]\s?\d+[a-z]?)\b/) || [])[1]?.replace(/\s/, '');
     const key = ref || s.name;
     if (!key) continue;
     km.set(key, (km.get(key) || 0) + s.distM);
