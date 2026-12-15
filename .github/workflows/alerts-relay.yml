@@ -15,14 +15,16 @@ on:
 permissions:
   contents: write
 
+# GitHub espace beaucoup les tâches planifiées (2 à 3 passages par jour au lieu de 144 en décembre 2026) :
+# un passage en cours n'est pas annulé par le suivant, qui attend, sinon rien ne serait jamais publié.
 concurrency:
   group: alerts-relay
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   relay:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -47,12 +49,13 @@ jobs:
           METEOFRANCE_APPLICATION_ID: ${{ secrets.METEOFRANCE_APPLICATION_ID }}
         run: python pipeline/vigilance_relay.py /tmp/out
 
-      # Trafic routier (Bison Futé) + zones de contrôle radar. Les fiches radars officielles sont lues
-      # petit à petit (budget de temps par passage) et gardées dans roads/radars-cache.json.
+      # Trafic routier (Bison Futé) + zones de contrôle radar. Les fiches radars officielles (vitesse, sens,
+      # route) sont lues petit à petit et gardées dans roads/radars-cache.json : 9 min par passage, de quoi
+      # rattraper en un ou deux passages les ~2 800 fiches en retard.
       - name: Lire le trafic routier et les radars
         continue-on-error: true
-        timeout-minutes: 5
-        run: python pipeline/roads_relay.py /tmp/out --budget 120
+        timeout-minutes: 15
+        run: python pipeline/roads_relay.py /tmp/out --budget 540
 
       - name: Publier sur la branche realtime
         run: |

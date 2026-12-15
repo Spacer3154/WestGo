@@ -29,10 +29,11 @@ Le Service Worker fonctionne sur `localhost`. Pour voir une modification de la c
 | `docs/js/geocode.js` | Recherche d'adresses postales et de lieux (entreprises, supermarchés, institutions, monuments), gratuite et sans clé : Géoplateforme IGN (adresses + index `poi`) et Photon / OpenStreetMap |
 | `docs/js/co2.js` | Empreinte carbone des trajets avec les facteurs d'émission de l'ADEME (Impact CO2, périmètre complet), comparée à la voiture thermique ; valeurs embarquées (hors-ligne) |
 | `docs/js/car.js` | « Ma voiture » : profil du véhicule (modèle avec consommations propres pour les petites citadines, catégorie, thermique / hybride / hybride rechargeable / bi-carburation Essence+GPL ou E85 / électrique), prix à la pompe (flux officiel data.economie.gouv.fr, moyenne à 25 km, repli sur des prix indicatifs), coût et CO2 d'un trajet en voiture, prix estimé des tickets de transport |
-| `docs/js/stations.js` | Stations-service : prix du flux officiel data.economie.gouv.fr (autour d'un point, le long d'un trajet) ; enseigne et nom (E.Leclerc, TotalEnergies…) d'après OpenStreetMap / Overpass, rapprochés par `ref:FR:prix-carburants` ou à moins de 150 m, gardés 30 jours dans le `localStorage` |
+| `docs/js/stations.js` | Stations-service : prix du flux officiel data.economie.gouv.fr (autour d'un point, le long d'un trajet) ; nom de la station d'après OpenStreetMap, lu d'abord dans les tuiles vectorielles OpenFreeMap de la carte (couche `poi`, zoom 14, station OSM à moins de 200 m), puis Overpass en complément (enseigne, `ref:FR:prix-carburants`) ; gardé 30 jours (1 jour si introuvable) dans le `localStorage` |
+| `docs/js/mvt.js` | Lecture minimale des tuiles vectorielles (MVT) : points d'une couche et leurs attributs |
 | `docs/js/stationspage.js` | Écran « Stations-service » (`#/stations`) : carte, liste par prix, fiche avec nom, adresse complète, prix et services |
 | `docs/js/mycar.js` | Écran « Ma voiture » (`#/ma-voiture`) |
-| `docs/js/carroute.js` | Itinéraires voiture : options « Éviter » (péages, autoroutes, ferries, tunnels) et vitesses jeune permis ; jusqu’à 4 variantes (Géoplateforme IGN : le plus rapide, sans autoroute, le plus court ; OSRM : le plus rapide et ses variantes, péages), dénivelé (altimétrie IGN), trafic estimé selon l'heure, événements routiers, risque d'accident relatif, note et étiquettes (Recommandé, Le plus rapide…) |
+| `docs/js/carroute.js` | Itinéraires voiture : options « Éviter » (péages, autoroutes, ferries, tunnels) et vitesses jeune permis ; jusqu’à 4 variantes (Valhalla / FOSSGIS : le plus rapide et ses variantes, avec péages, limitations de vitesse, tunnels et bacs tronçon par tronçon ; OSRM : le plus rapide et ses variantes, sans option « Éviter », péages et limitations empruntés au tracé Valhalla qui le recouvre ; Géoplateforme IGN : le plus rapide, sans autoroute, le plus court), durées des moteurs ramenées à l'échelle Valhalla, doublons fusionnés et variantes déraisonnables écartées (plus de 15 % + 4 min au-dessus du plus rapide, chemins empierrés), dénivelé (altimétrie IGN), trafic estimé selon l'heure, événements routiers, risque d'accident relatif, note et étiquettes (Recommandé, Le plus rapide…) |
 | `docs/js/carguide.js` | Guidage voiture : consignes vocales, heure d'arrivée recalculée en continu (allure constatée), recalcul hors tracé, vérification toutes les 5 min (événements, itinéraire plus rapide) ; plan `mode: 'drive'` envoyé au natif (Android Auto) |
 | `docs/js/roadhooks.js` | Points d'accroche partagés : fournisseurs d'événements routiers (`registerRoadEventsProvider`) et accroches du guidage voiture (`registerDriveHook`, pour les radars / zones de contrôle) |
 | `docs/js/radars.js` | Voiture : zones de contrôle radar (jamais l'emplacement d'un radar) le long d'un tracé (`zonesAlong`), bandeau et annonce vocale pendant le guidage voiture, couche de carte |
@@ -45,6 +46,14 @@ Le Service Worker fonctionne sur `localhost`. Pour voir une modification de la c
 | `docs/manifest.webmanifest` | Manifest PWA (installable) |
 | `docs/vendor/maplibre-gl/` | MapLibre GL JS 5.24.1 embarqué (fonctionne hors-ligne, licence BSD-3) |
 | `docs/sample-data/` | Jeu d'exemple Bibus (approximatif) utilisé tant que `docs/data/networks.json` n'existe pas |
+
+### Tests du calcul voiture
+
+```bash
+node --test tests/*.test.mjs
+```
+
+Tests hors-ligne de `carroute.js` (noms de voies IGN, tracés identiques, variantes écartées, « Recommandé »).
 
 ## Données
 

@@ -966,7 +966,7 @@ class ItineraryView {
           h('span', { class: 'itin-dur' }, duration(Math.round(r.trafficDurS / 60)))),
         h('div', { class: 'itin-tags' }, r.tags.map((t) => h('span', { class: 'itin-tag' }, t))),
         h('small', {}, `🚗 ${distLabel(r.distM)}`, viaLabel(r) ? ` via ${viaLabel(r)}` : '',
-          ` · sans trafic ${duration(Math.round(r.durS / 60))}`, r.motorwayKm >= 1 ? ` · ${Math.round(r.motorwayKm)} km de voie rapide` : ''),
+          ` · sans trafic ${duration(Math.round(r.durS / 60))}`, (r.fastKm ?? r.motorwayKm) >= 1 ? ` · ${Math.round(r.fastKm ?? r.motorwayKm)} km de voie rapide` : ''),
         h('div', { class: 'itin-car-sum' },
           h('span', {}, '💶 ', h('strong', {}, euros(c.eur)), this.passengers > 1 ? ` (${euros(c.perPerson)} / pers.)` : ''),
           r.gainM != null ? h('span', {}, `⛰ ↗ ${r.gainM} m`) : null,
