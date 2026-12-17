@@ -40,7 +40,12 @@ Le Service Worker fonctionne sur `localhost`. Pour voir une modification de la c
 | `docs/js/radars.js` | Voiture : zones de contrôle radar (jamais l'emplacement d'un radar) le long d'un tracé (`zonesAlong`), bandeau et annonce vocale pendant le guidage voiture, couche de carte |
 | `docs/js/roadtraffic.js` | Voiture : trafic routier Bison Futé (accidents, bouchons, travaux, fermetures) pour le calcul et le guidage voiture, couche de carte |
 | `docs/js/roadgeo.js` | Géométrie le long d'un tracé routier (projection, distances, découpe) |
+| `docs/js/music.js` | Lecteur de musique (`#/musique`, mini-lecteur de l'accueil et du guidage) : pilote l'app musicale installée choisie (Spotify, Deezer, Poweramp, Harmonoid, Napster, Nyx, Radio Garden pour la radio…) via le plugin natif `Music` (`MusicPlugin.java`, MediaSession Android ; `MusicListenerService.java` pour l'accès aux notifications qu'Android exige) |
 | `docs/js/vigilance.js` | Vigilance Météo-France sur l'accueil (département de la position GPS), notifications à chaque hausse |
+| `docs/js/stats.js` | Statistiques : historique local des trajets guidés (`recordTrip`, résumés fournis par `guidance.js` / `carguide.js` à l'arrêt du guidage), chiffres par période (`aggregate`), profil de voyageur, trajets d'exemple |
+| `docs/js/statspage.js` | Écran « Mes statistiques » (`#/statistiques`) : périodes, modes, lignes et arrêts, habitudes, historique, réglage et effacement |
+| `docs/js/retro.js` | Rétro WestGo : diapositives plein écran de l'année, partage de l'image (plugin Android `StoryShare`, sinon Web Share / téléchargement) |
+| `docs/js/story.js` | Image de story 1080 × 1920 dessinée sur un canvas (zones haute et basse laissées libres pour l'interface d'Instagram) |
 | `docs/css/itinerary.css` | Styles de l'écran Itinéraire (chargés par `itinerary.js`) |
 | `docs/js/db.js` | IndexedDB : favoris, réglages, export/import JSON |
 | `docs/sw.js` | Service Worker : coquille en cache, données en « réseau d'abord », tuiles en « cache d'abord » |
@@ -54,7 +59,7 @@ Le Service Worker fonctionne sur `localhost`. Pour voir une modification de la c
 node --test tests/*.test.mjs
 ```
 
-Tests hors-ligne de `carroute.js` (noms de voies IGN, tracés identiques, variantes écartées, « Recommandé ») et de `roadnames.js` (numéros de route, abréviations, cartouches).
+Tests hors-ligne de `carroute.js` (noms de voies IGN, tracés identiques, variantes écartées, « Recommandé »), de `roadnames.js` (numéros de route, abréviations, cartouches) et de `stats.js` (agrégation des trajets, périodes, année de la Rétro).
 
 ## Données
 
@@ -107,6 +112,10 @@ La même PWA est emballée en app Android avec [Capacitor](https://capacitorjs.c
   - `ANDROID_KEYSTORE_PASSWORD` : son mot de passe (même mot de passe pour la clé).
 - **Données** : l'APK lit les horaires publiés chaque nuit sur GitHub Pages (`https://spacer3154.github.io/WestGo/data/`), avec repli sur les données embarquées au moment du build.
 - **En local** (Node 24, JDK 21, SDK Android) : `npm ci && npx cap sync android && cd android && ./gradlew assembleDebug`.
+
+### Partage de la Rétro
+
+`StorySharePlugin.java` (plugin `StoryShare`) : la WebView ne sait pas partager un fichier, le JavaScript lui envoie donc l'image PNG de la Rétro. Partage vers Instagram (qui propose Story, publication ou message ; l'envoi direct en Story exigerait un identifiant d'app Facebook) ou feuille de partage d'Android (FileProvider), et enregistrement dans Images › WestGo (Android 10 et plus).
 
 ### Android Auto
 

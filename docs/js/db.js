@@ -1,6 +1,6 @@
 // Stockage 100 % local (IndexedDB). Aucune donnée ne quitte l'appareil.
 const DB_NAME = 'westgo';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let dbPromise;
 
@@ -18,6 +18,11 @@ function openDb() {
         // Réglages divers (réseau actif, préférences…)
         if (!db.objectStoreNames.contains('settings')) {
           db.createObjectStore('settings');
+        }
+        // Historique des trajets faits avec le guidage (statistiques, Rétro) : clé = id, index par date
+        if (!db.objectStoreNames.contains('trips')) {
+          const store = db.createObjectStore('trips', { keyPath: 'id' });
+          store.createIndex('endedAt', 'endedAt');
         }
       };
       req.onsuccess = () => resolve(req.result);
@@ -87,14 +92,39 @@ export function setSetting(name, value) {
   return tx('settings', 'readwrite', (s) => s.put(value, name));
 }
 
+// ---------- Trajets (statistiques)
+export function addTrip(trip) {
+  return tx('trips', 'readwrite', (s) => s.put(trip)).then(() => trip);
+}
+
+/** Trajets terminés entre from et to (ms, inclus), du plus ancien au plus récent. */
+export function listTrips(from = 0, to = Number.MAX_SAFE_INTEGER) {
+  return tx('trips', 'readonly', (s) => s.index('endedAt').getAll(IDBKeyRange.bound(from, to)));
+}
+
+export function removeTrip(id) {
+  return tx('trips', 'readwrite', (s) => s.delete(id));
+}
+
+export function clearTrips() {
+  return tx('trips', 'readwrite', (s) => s.clear());
+}
+
+export async function importTrips(list) {
+  const ok = (list || []).filter((t) => t && t.id && Number.isFinite(t.endedAt));
+  await tx('trips', 'readwrite', (s) => ok.forEach((t) => s.put(t)));
+  return ok.length;
+}
+
 // Export / import JSON des favoris (sauvegarde manuelle par l'utilisateur).
 export async function exportFavorites() {
-  return JSON.stringify({ app: 'westgo', version: 1, favorites: await listFavorites() }, null, 2);
+  return JSON.stringify({ app: 'westgo', version: 2, favorites: await listFavorites(), trips: await listTrips().catch(() => []) }, null, 2);
 }
 
 export async function importFavorites(json) {
   const data = JSON.parse(json);
   if (data?.app !== 'westgo' || !Array.isArray(data.favorites)) throw new Error('Fichier non reconnu');
   await tx('favorites', 'readwrite', (s) => data.favorites.forEach((f) => f.key && s.put(f)));
+  if (Array.isArray(data.trips)) await importTrips(data.trips).catch(() => 0);
   return data.favorites.length;
 }

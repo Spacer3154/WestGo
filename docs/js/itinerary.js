@@ -22,6 +22,7 @@ import { roadNodes } from './roadnames.js';
 import { stationsAlong, withNames, FUEL_LABEL, priceLabel, freshness } from './stations.js';
 import { getSetting, setSetting } from './db.js';
 import { startGuidance, whenStyleReady } from './guidance.js';
+import { recordTrip } from './stats.js';
 import { loadAlerts, hasAlertsSource } from './alerts.js';
 import { buildBlocked, activeBetween, legAlerts, cleanTitle } from './disruptions.js';
 
@@ -1483,6 +1484,7 @@ class ItineraryView {
   }
 
   stopGuide() {
+    this.saveTrip(this.guide);
     this.guide?.stop();
     this.guide = null;
     this.guiding = null;
@@ -1491,6 +1493,20 @@ class ItineraryView {
     this.c.classList.remove('guiding');
     this.c.closest('.view')?.classList.remove('with-map');
     this.removeMap();
+  }
+
+  // Trajet fait avec le guidage → historique des statistiques (stats.js), si au moins un bout a été parcouru.
+  saveTrip(guide) {
+    let t = null;
+    try { t = guide?.summary?.(); } catch (e) { console.warn(e); }
+    if (!t) return;
+    if (t.kind === 'car') {
+      try {
+        const c = tripCost(this.car, this.prices, { distM: t.km * 1000 }, 1);
+        Object.assign(t, { kg: Math.round(c.kg * 1000) / 1000, eur: Math.round(c.fuelEur * 100) / 100, liters: Math.round(c.liters * 100) / 100, kwh: Math.round(c.kwh * 100) / 100, car: this.car ? carLabel(this.car) : null });
+      } catch { t.kg = 0; }
+    }
+    recordTrip(t).catch(() => {});
   }
 
   // ---------- carte

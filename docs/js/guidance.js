@@ -18,8 +18,12 @@ import { getSetting, setSetting } from './db.js';
 import { setPresence, clearPresence } from './presence.js';
 import { backgroundSupported, startBackground, updateBackground, setNativePlan, nativeAlert, nativeSilence, stopBackground, setPip } from './background.js';
 import { liveDepartures, hasLiveDepartures } from './realtime.js';
+import { legKm, legFactor, FACTORS } from './co2.js';
+import { legMode } from './stats.js';
+import { mountGuideMusic } from './music.js';
 
 const GPS_FRESH_MS = 45000;
+const MODE_NAMES = { 0: 'Tram', 1: 'Métro', 2: 'Train', 4: 'Bateau', 5: 'Tram', 6: 'Téléphérique', 7: 'Funiculaire' };
 const ARRIVE_M = 35;
 const VOICE_KEY = 'guide-voice';
 const FOLLOW_KEY = 'guide-follow';
@@ -199,6 +203,7 @@ class Guidance {
     this.progress = 0;
     this.voice = canSpeak();
     this.lastKey = '';
+    this.startedAt = Date.now();
     this.startAtCurrentTime();
   }
 
@@ -418,6 +423,49 @@ class Guidance {
       h('div', { class: 'guide-pip-txt' }, h('strong', {}, n.title), h('span', {}, n.text)));
   }
 
+  // Résumé du trajet pour les statistiques (stats.js) : seuls les tronçons parcourus comptent.
+  // null si aucun véhicule n'a été pris.
+  summary() {
+    const arrived = this.step?.kind === 'arrived';
+    const now = this.nowMin();
+    const doneIdx = (kind, leg) => this.steps.findIndex((st) => st.kind === kind && st.leg === leg);
+    const done = (leg) => {
+      if (arrived) return true;
+      const k = doneIdx(leg.mode === 'walk' ? 'walk' : 'ride', leg);
+      if (k < 0) return false;
+      return k < this.i || (k === this.i && leg.mode !== 'walk' && now >= this.arr(leg) - 1);
+    };
+    const g = this.graph;
+    const legs = [];
+    let walkM = 0;
+    let kg = 0;
+    for (const l of this.journey.legs) {
+      if (!done(l)) continue;
+      if (l.mode === 'walk') { walkM += l.dist || 0; continue; }
+      const km = legKm(g, l);
+      const f = legFactor(l, km);
+      kg += f == null ? 0 : km * f;
+      const r = l.route || {};
+      const line = r.short_name && !/^\d{3,}$/.test(r.short_name) ? r.short_name : (MODE_NAMES[r.type] || r.long_name || 'Ligne');
+      legs.push({
+        mode: legMode(r.type, `${l.net?.name || ''} ${l.net?.city || ''}`, km), type: Number(r.type), line,
+        color: r.color || null, textColor: r.text_color || null, routeId: r.id ?? null,
+        netId: l.net?.id ?? null, netName: l.net?.name || '',
+        fromName: g.stops[l.from]?.name || '', toName: g.stops[l.to]?.name || '',
+        km: Math.round(km * 100) / 100, min: Math.max(1, Math.round(this.arr(l) - this.dep(l))),
+      });
+    }
+    if (!legs.length) return null;
+    const km = legs.reduce((t, l) => t + l.km, 0);
+    return {
+      kind: 'transit', startedAt: this.startedAt, endedAt: Date.now(), complete: arrived,
+      from: this.from?.label || legs[0].fromName, to: arrived ? (this.to?.label || legs[legs.length - 1].toName) : legs[legs.length - 1].toName,
+      km: Math.round(km * 100) / 100, walkM: Math.round(walkM),
+      min: Math.max(1, Math.round((Date.now() - this.startedAt) / 60000)),
+      kg: Math.round(kg * 1000) / 1000, carKg: Math.round(km * FACTORS.car * 1000) / 1000, legs,
+    };
+  }
+
   stop() {
     if (this.stopped) return;
     this.stopped = true;
@@ -446,6 +494,7 @@ class Guidance {
       // carte remise à plat, nord en haut
       try { map.easeTo({ bearing: 0, pitch: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 300 }); } catch { /* carte retirée */ }
     }
+    this.music?.destroy();
     this.panel?.remove();
     this.mapBtns?.remove();
   }
@@ -960,6 +1009,9 @@ class Guidance {
     this.followBtn = h('button', { class: 'guide-mapbtn guide-follow', type: 'button', 'aria-pressed': 'false', onclick: () => this.toggleNav() }, '➤ Suivre');
     // boutons posés sur la carte (dans le panneau, qui défile, ils étaient rognés)
     this.mapBtns = h('div', { class: 'guide-mapbtns' }, this.recenterBtn, this.followBtn);
+    // lecteur de musique (APK, réglage « Afficher le lecteur pendant le guidage »)
+    this.musicSlot = h('div', { class: 'guide-music' });
+    this.music = mountGuideMusic(this.musicSlot);
     this.panel = h('div', { class: 'guide' },
       h('div', { class: 'guide-bar' },
         h('button', { class: 'guide-tool', type: 'button', 'aria-label': 'Étape précédente', onclick: () => this.prev() }, '‹'),
@@ -969,6 +1021,7 @@ class Guidance {
         h('button', { class: 'guide-stop', type: 'button', onclick: () => this.onExit() }, 'Arrêter')),
       this.card,
       this.siv,
+      this.musicSlot,
       h('details', { class: 'guide-more' }, h('summary', {}, 'Tout le trajet'), this.list));
     this.updateVoiceBtn();
     this.updateFollowBtns();
@@ -1267,5 +1320,5 @@ class Guidance {
 export function startGuidance(opts) {
   const g = new Guidance(opts);
   g.start();
-  return { stop: () => g.stop() };
+  return { stop: () => g.stop(), summary: () => g.summary() };
 }
