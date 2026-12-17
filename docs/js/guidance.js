@@ -20,6 +20,7 @@ import { backgroundSupported, startBackground, updateBackground, setNativePlan, 
 import { liveDepartures, hasLiveDepartures } from './realtime.js';
 import { legKm, legFactor, FACTORS } from './co2.js';
 import { legMode } from './stats.js';
+import { mountGuideMusic } from './music.js';
 
 const GPS_FRESH_MS = 45000;
 const MODE_NAMES = { 0: 'Tram', 1: 'Métro', 2: 'Train', 4: 'Bateau', 5: 'Tram', 6: 'Téléphérique', 7: 'Funiculaire' };
@@ -493,6 +494,7 @@ class Guidance {
       // carte remise à plat, nord en haut
       try { map.easeTo({ bearing: 0, pitch: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 300 }); } catch { /* carte retirée */ }
     }
+    this.music?.destroy();
     this.panel?.remove();
     this.mapBtns?.remove();
   }
@@ -1007,6 +1009,9 @@ class Guidance {
     this.followBtn = h('button', { class: 'guide-mapbtn guide-follow', type: 'button', 'aria-pressed': 'false', onclick: () => this.toggleNav() }, '➤ Suivre');
     // boutons posés sur la carte (dans le panneau, qui défile, ils étaient rognés)
     this.mapBtns = h('div', { class: 'guide-mapbtns' }, this.recenterBtn, this.followBtn);
+    // lecteur de musique (APK, réglage « Afficher le lecteur pendant le guidage »)
+    this.musicSlot = h('div', { class: 'guide-music' });
+    this.music = mountGuideMusic(this.musicSlot);
     this.panel = h('div', { class: 'guide' },
       h('div', { class: 'guide-bar' },
         h('button', { class: 'guide-tool', type: 'button', 'aria-label': 'Étape précédente', onclick: () => this.prev() }, '‹'),
@@ -1016,6 +1021,7 @@ class Guidance {
         h('button', { class: 'guide-stop', type: 'button', onclick: () => this.onExit() }, 'Arrêter')),
       this.card,
       this.siv,
+      this.musicSlot,
       h('details', { class: 'guide-more' }, h('summary', {}, 'Tout le trajet'), this.list));
     this.updateVoiceBtn();
     this.updateFollowBtns();

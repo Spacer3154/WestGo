@@ -16,6 +16,7 @@ import { loadAlerts, alertsForRoute, hasAlertsSource, closedStops, isStopClosed 
 import { liveVehicles, hasLiveVehicles, placeLive, liveDepartures, hasLiveDepartures } from './realtime.js';
 import { presenceSupported, PRESENCE_LEVELS, getPresenceLevel, setPresenceLevel, setBrowsing } from './presence.js';
 import { networkLogo } from './logos.js';
+import { musicSupported, miniPlayer } from './music.js';
 import {
   LEVELS, loadVigilance, departmentAt, vigilanceFor, trackVigilance, periodLabel, phenomenonEmoji,
   notifySupported, isNotifyEnabled, setNotifyEnabled,
@@ -106,6 +107,7 @@ const routes = [
   [/^itineraire$/, renderItinerary],
   [/^ma-voiture$/, renderMyCarPage],
   [/^stations$/, renderStations],
+  [/^musique$/, renderMusicPage],
   [/^reseaux$/, renderNetworks],
   [/^statistiques$/, renderStats],
   [/^parametres$/, renderSettings],
@@ -124,6 +126,7 @@ const BROWSING = [
   [/^itineraire$/, 'Prépare un itinéraire'],
   [/^ma-voiture$/, 'Règle sa voiture'],
   [/^stations$/, 'Compare les prix des carburants'],
+  [/^musique$/, 'Dans WestGo'],
   [/^reseaux$/, 'Parcourt les réseaux'],
   [/^statistiques$/, 'Regarde ses statistiques'],
   [/^parametres$/, 'Dans les paramètres'],
@@ -201,6 +204,7 @@ const MENU = [
   ['itineraire', 'route', 'Itinéraire'],
   ['ma-voiture', 'car', 'Ma voiture'],
   ['stations', 'fuel', 'Stations-service'],
+  ['musique', 'music', 'Musique'],
   ['horaires/arrets', 'clock', 'Horaires'],
   ['carte', 'map', 'Carte'],
   ['favoris', 'star', 'Favoris'],
@@ -381,7 +385,10 @@ async function renderHome(_query, alive) {
   const nearSection = h('section.section', h('h2', 'À proximité'), spinner());
   const vigilanceSlot = h('div.vigil-slot');
   const retroSlot = h('div.retro-slot');
-  view.append(h('div.hero', h('p.hello', greeting()), search), vigilanceSlot, tiles, retroSlot, favSection, nearSection);
+  // Lecteur de musique (APK) : visible quand une app joue ou a été choisie dans « Musique ».
+  const music = miniPlayer({ cls: 'mp-home' });
+  app.cleanup.push(() => music.destroy());
+  view.append(h('div.hero', h('p.hello', greeting()), search), vigilanceSlot, music.el, tiles, retroSlot, favSection, nearSection);
   homeRetroBanner(retroSlot);
 
   renderHomeFavorites(favSection, alive);
@@ -1949,6 +1956,13 @@ async function renderMyCarPage() {
   await renderMyCar($('view'), { h, toast, position: p });
 }
 
+// ---------- Lecteur de musique ----------
+async function renderMusicPage() {
+  header({ title: 'Musique' });
+  const { renderMusic } = await import('./music.js');
+  await renderMusic($('view'), { onCleanup: (fn) => app.cleanup.push(fn), toast });
+}
+
 // ---------- Stations-service ----------
 async function renderStations(query, alive) {
   const locBtn = actionBtn('locate', 'Ma position', async () => {
@@ -2079,7 +2093,13 @@ async function renderSettings() {
     auto.append(...rows);
   });
 
-  view.append(discord, guide, road, auto, weather, data);
+  // Lecteur de musique (APK) : réglages sur l'écran Musique.
+  const music = h('div.prose', h('h2', 'Lecteur de musique'),
+    musicSupported()
+      ? h('p', 'App pilotée (Spotify, Deezer, Poweramp…), accès et affichage pendant le guidage : ', h('a', { href: '#/musique' }, 'écran Musique'), '.')
+      : h('p.small.muted', 'Disponible dans l\'application Android.'));
+
+  view.append(discord, guide, music, road, auto, weather, data);
 }
 
 // ---------- Hors-ligne, retour Android ----------

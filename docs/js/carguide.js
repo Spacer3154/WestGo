@@ -15,6 +15,7 @@ import { setPresence, clearPresence } from './presence.js';
 import { backgroundSupported, startBackground, updateBackground, setNativePlan, nativeAlert, nativeSilence, stopBackground } from './background.js';
 import { whenStyleReady } from './guidance.js';
 import { roadNodes } from './roadnames.js';
+import { mountGuideMusic } from './music.js';
 import { driveHooks, roadEvents } from './roadhooks.js';
 import { applyEvents, fastestRoute, limitAt, locate, maneuverArrow, maneuverText, cumulative, dist, sample } from './carroute.js';
 
@@ -171,6 +172,7 @@ class CarGuidance {
       if (this.onDrag) { map.off('dragstart', this.onDrag); map.off('rotatestart', this.onDrag); }
       map.easeTo({ bearing: 0, pitch: 0, duration: 300 });
     }
+    this.music?.destroy();
     this.panel?.remove();
   }
 
@@ -418,9 +420,13 @@ class CarGuidance {
     this.noteEl = h('small', { class: 'cg-note' });
     this.voiceBtn = h('button', { class: 'guide-tool', type: 'button', onclick: () => this.toggleVoice() });
     this.followBtn = h('button', { class: 'guide-tool', type: 'button', 'aria-label': 'Recentrer', title: 'Recentrer', onclick: () => { this.follow = true; this.drawMe(true); } }, '◎');
+    // lecteur de musique (APK, réglage « Afficher le lecteur pendant le guidage »)
+    this.musicSlot = h('div', { class: 'guide-music' });
+    this.music = mountGuideMusic(this.musicSlot);
     this.panel = h('div', { class: 'guide cg' },
       h('div', { class: 'cg-man' }, this.arrowEl, h('div', { class: 'cg-man-main' }, this.distEl, this.textEl, this.thenEl)),
       this.hookBanner,
+      this.musicSlot,
       h('div', { class: 'cg-bottom' },
         this.speedEl,
         h('div', { class: 'cg-times' }, this.etaEl, this.leftEl, this.noteEl),

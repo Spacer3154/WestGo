@@ -44,6 +44,18 @@
             android:name="androidx.car.app.minCarApiLevel"
             android:value="1" />
 
+        <!-- Lecteur de musique : « accès aux notifications », seul moyen pour Android de donner la liste des
+             lecteurs en cours (titre, pochette, lecture/pause). Aucune notification n'est lue ni gardée. -->
+        <service
+            android:name=".MusicListenerService"
+            android:label="WestGo : lecteur de musique"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -83,5 +95,26 @@
         <intent>
             <action android:name="com.discord.socialsdk.rpc.IDiscordRpcService" />
         </intent>
+        <!-- Lecteur de musique : apps musicales installées (celles qu'Android Auto et les casques savent piloter) -->
+        <intent>
+            <action android:name="android.media.browse.MediaBrowserService" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MEDIA_BUTTON" />
+        </intent>
+        <package android:name="com.spotify.music" />
+        <package android:name="deezer.android.app" />
+        <package android:name="com.maxmpz.audioplayer" />
+        <package android:name="com.alexmercerind.harmonoid" />
+        <package android:name="com.rhapsody" />
+        <package android:name="com.awedea.nyx" />
+        <package android:name="com.jonathanpuckey.radiogarden" />
+        <package android:name="com.google.android.apps.youtube.music" />
+        <package android:name="com.apple.android.music" />
+        <package android:name="com.amazon.mp3" />
+        <package android:name="com.aspiro.tidal" />
+        <package android:name="com.qobuz.music" />
+        <package android:name="com.soundcloud.android" />
+        <package android:name="org.videolan.vlc" />
     </queries>
 </manifest>
