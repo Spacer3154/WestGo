@@ -61,7 +61,7 @@ public class GuidanceService extends Service {
     static GuidanceService instance;
 
     private LocationManager lm;
-    private String title = "Guidage WestGo";
+    private String title = null;
     private String text = "";
 
     /** Contenu riche de la notification, façon navigation (voir BackgroundGuidancePlugin.update). */
@@ -101,7 +101,7 @@ public class GuidanceService extends Service {
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
         if (nm == null || nm.getNotificationChannel(CHANNEL) != null) return;
         NotificationChannel ch = new NotificationChannel(CHANNEL, "Guidage", NotificationManager.IMPORTANCE_LOW);
-        ch.setDescription("Guidage pas à pas en cours (position GPS en arrière-plan)");
+        ch.setDescription(I18n.t("Guidage pas à pas en cours (position GPS en arrière-plan)"));
         ch.setShowBadge(false);
         nm.createNotificationChannel(ch);
     }
@@ -143,6 +143,8 @@ public class GuidanceService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        I18n.init(this);
+        if (title == null) title = I18n.t("Guidage WestGo");
         instance = this;
     }
 
@@ -203,7 +205,7 @@ public class GuidanceService extends Service {
             .setContentTitle(title)
             .setContentText(text)
             .setContentIntent(openPi)
-            .addAction(new Notification.Action.Builder(Icon.createWithResource(this, R.drawable.ic_stat_guidance), "Quitter le guidage", stopPi).build())
+            .addAction(new Notification.Action.Builder(Icon.createWithResource(this, R.drawable.ic_stat_guidance), I18n.t("Quitter le guidage"), stopPi).build())
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)

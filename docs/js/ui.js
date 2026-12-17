@@ -1,3 +1,4 @@
+import { t as _t } from './i18n.js';
 // Petits utilitaires d'interface : création d'éléments, icônes SVG, pastilles de ligne.
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -135,8 +136,8 @@ export function badges(routes, max = 5) {
 }
 
 export function waitLabel(waitMin, time) {
-  if (waitMin <= 0) return 'à l\'approche';
-  if (waitMin < 60) return `${waitMin} min`;
+  if (waitMin <= 0) return _t('à l\'approche');
+  if (waitMin < 60) return _t('{0} min', waitMin);
   return time;
 }
 

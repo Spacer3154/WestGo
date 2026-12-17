@@ -47,6 +47,7 @@ Le Service Worker fonctionne sur `localhost`. Pour voir une modification de la c
 | `docs/js/retro.js` | Rétro WestGo : diapositives plein écran de l'année, partage de l'image (plugin Android `StoryShare`, sinon Web Share / téléchargement) |
 | `docs/js/story.js` | Image de story 1080 × 1920 dessinée sur un canvas (zones haute et basse laissées libres pour l'interface d'Instagram) |
 | `docs/css/itinerary.css` | Styles de l'écran Itinéraire (chargés par `itinerary.js`) |
+| `docs/js/i18n.js` | Traductions : `t('texte français', …)` renvoie la traduction de la langue choisie (dictionnaires `docs/i18n/<langue>.json`, clé = texte français, `{0}`, `{1}`… pour les valeurs), repli sur le français ; langue gardée dans `localStorage`, choisie au premier lancement puis dans Paramètres. Côté Android, `I18n.java` lit les mêmes fichiers (notifications, Android Auto, voix) |
 | `docs/js/db.js` | IndexedDB : favoris, réglages, export/import JSON |
 | `docs/sw.js` | Service Worker : coquille en cache, données en « réseau d'abord », tuiles en « cache d'abord » |
 | `docs/manifest.webmanifest` | Manifest PWA (installable) |
@@ -151,3 +152,18 @@ cette vérification.
 
 Pour tester sans voiture : l'émulateur *Desktop Head Unit* (DHU) du SDK Android, avec une APK de test (non signée en release, tous les hôtes sont acceptés).
 
+## Traductions
+
+L'interface est écrite en français dans le code, chaque texte passant par `_t()` (import `{ t as _t } from './i18n.js'`) :
+
+```js
+_t('Prochain arrêt')
+_t('Arrêt {0}', place.name)        // valeurs variables : {0}, {1}…
+_t('jusqu\'à {0}|heure', fin)      // « |contexte » : même texte français, deux traductions
+```
+
+Les dictionnaires `docs/i18n/<langue>.json` associent le texte français à sa traduction. Une chaîne absente s'affiche en français : on peut traduire petit à petit. Langues : `br` (breton), `nrf-cotentin`, `nrf-guernesey`, `nrf-jersey`, `nrf-caux` (normand), `en`, `de`, `ja`. Le breton et le normand sont des premiers jets à faire relire par des locuteurs ; le normand ne couvre que les écrans principaux.
+
+Côté Android, `I18n.t("…")` (Java) lit les mêmes fichiers depuis les assets ; l'app lui transmet la langue (`BackgroundGuidance.setLanguage`). La voix suit la langue (voix française pour le breton et le normand).
+
+Ajouter une langue : une entrée dans `LANGS` (`docs/js/i18n.js`), le fichier `docs/i18n/<id>.json`, sa ligne dans `SHELL` (`docs/sw.js`) et un `README.<id>.md`. `node --test tests/i18n.test.mjs` vérifie que chaque clé existe encore dans le code et qu'aucune traduction n'invente de `{n}`.

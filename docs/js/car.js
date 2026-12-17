@@ -7,6 +7,7 @@
 // Les montants sont des estimations : consommations moyennes, péages au km, tarifs de tickets usuels.
 
 import { getSetting, setSetting } from './db.js';
+import { t as _t, LOCALE } from './i18n.js';
 
 const CAR_KEY = 'car';
 const PRICES_KEY = 'fuel-prices';
@@ -17,12 +18,12 @@ export const PRICES_SOURCE = 'https://www.prix-carburants.gouv.fr/';
 // ---------------------------------------------------------------- référentiels
 
 export const FUELS = {
-  e10: { label: 'Essence SP95-E10', short: 'SP95-E10', unit: 'L', co2: 2.70 },
-  sp98: { label: 'Essence SP98', short: 'SP98', unit: 'L', co2: 2.80 },
-  gazole: { label: 'Gazole', short: 'Gazole', unit: 'L', co2: 3.16 },
-  e85: { label: 'Superéthanol E85', short: 'E85', unit: 'L', co2: 1.10 },
+  e10: { label: _t('Essence SP95-E10'), short: 'SP95-E10', unit: 'L', co2: 2.70 },
+  sp98: { label: _t('Essence SP98'), short: 'SP98', unit: 'L', co2: 2.80 },
+  gazole: { label: _t('Gazole'), short: _t('Gazole'), unit: 'L', co2: 3.16 },
+  e85: { label: _t('Superéthanol E85'), short: 'E85', unit: 'L', co2: 1.10 },
   gpl: { label: 'GPL', short: 'GPL', unit: 'L', co2: 1.86 },
-  elec: { label: 'Électricité', short: 'Électrique', unit: 'kWh', co2: 0.052 },
+  elec: { label: _t('Électricité'), short: _t('Électrique'), unit: 'kWh', co2: 0.052 },
 };
 // kg CO2e par litre ou kWh, combustion + production du carburant (ordres de grandeur Base Carbone ADEME).
 
@@ -30,21 +31,21 @@ export const FUELS = {
 export const DEFAULT_PRICES = { e10: 1.72, sp98: 1.84, gazole: 1.66, e85: 0.84, gpl: 1.02, elec: 0.25 };
 
 export const POWERTRAINS = {
-  thermique: 'Thermique',
-  hybride: 'Hybride (non rechargeable)',
-  phev: 'Hybride rechargeable',
-  bicarbu: 'Bi-carburation (Essence + GPL ou E85)',
-  elec: '100 % électrique',
+  thermique: _t('Thermique'),
+  hybride: _t('Hybride (non rechargeable)'),
+  phev: _t('Hybride rechargeable'),
+  bicarbu: _t('Bi-carburation (Essence + GPL ou E85)'),
+  elec: _t('100 % électrique'),
 };
 
 export const CATEGORIES = {
-  mini: { label: 'Petite citadine (108, Twingo…)', l: 5.1, kwh: 14, kg: 900 },
-  citadine: { label: 'Citadine (208, Clio, C3…)', l: 5.6, kwh: 14.5, kg: 1150 },
-  compacte: { label: 'Compacte', l: 6.3, kwh: 16, kg: 1350 },
-  berline: { label: 'Berline / break', l: 6.8, kwh: 17, kg: 1550 },
-  suv: { label: 'SUV / crossover', l: 7.2, kwh: 18.5, kg: 1550 },
-  monospace: { label: 'Monospace / ludospace', l: 7.2, kwh: 19, kg: 1600 },
-  utilitaire: { label: 'Utilitaire', l: 8.6, kwh: 23, kg: 1900 },
+  mini: { label: _t('Petite citadine (108, Twingo…)'), l: 5.1, kwh: 14, kg: 900 },
+  citadine: { label: _t('Citadine (208, Clio, C3…)'), l: 5.6, kwh: 14.5, kg: 1150 },
+  compacte: { label: _t('Compacte'), l: 6.3, kwh: 16, kg: 1350 },
+  berline: { label: _t('Berline / break'), l: 6.8, kwh: 17, kg: 1550 },
+  suv: { label: _t('SUV / crossover'), l: 7.2, kwh: 18.5, kg: 1550 },
+  monospace: { label: _t('Monospace / ludospace'), l: 7.2, kwh: 19, kg: 1600 },
+  utilitaire: { label: _t('Utilitaire'), l: 8.6, kwh: 23, kg: 1900 },
 };
 
 // Modèles courants : [nom, catégorie, motorisation proposée, carburant proposé, consommations du modèle (facultatif)]
@@ -137,11 +138,11 @@ export const removeCar = () => setSetting(CAR_KEY, null);
 
 /** Libellé court : « Clio E-Tech · Hybride · SP95-E10 » */
 export function carLabel(car) {
-  if (!car) return 'Voiture (profil par défaut)';
-  const fuel = car.powertrain === 'elec' ? 'Électrique'
+  if (!car) return _t('Voiture (profil par défaut)');
+  const fuel = car.powertrain === 'elec' ? _t('Électrique')
     : car.powertrain === 'bicarbu' ? `${FUELS[car.fuel]?.short} + ${FUELS[car.fuel2]?.short}`
       : FUELS[car.fuel]?.short;
-  const pt = car.powertrain === 'hybride' ? 'Hybride' : car.powertrain === 'phev' ? 'Hybride rechargeable' : null;
+  const pt = car.powertrain === 'hybride' ? _t('Hybride') : car.powertrain === 'phev' ? _t('Hybride rechargeable') : null;
   return [car.name || car.model || CATEGORIES[car.category]?.label.replace(/ \(.*\)$/, ''), pt, fuel].filter(Boolean).join(' · ');
 }
 
@@ -290,4 +291,4 @@ export function transitFare(journey, legKm, passengers = 1) {
 }
 
 /** « 12,40 € » */
-export const euros = (v) => `${(Math.round(v * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+export const euros = (v) => `${(Math.round(v * 100) / 100).toLocaleString(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;

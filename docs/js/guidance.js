@@ -21,9 +21,10 @@ import { liveDepartures, hasLiveDepartures } from './realtime.js';
 import { legKm, legFactor, FACTORS } from './co2.js';
 import { legMode } from './stats.js';
 import { mountGuideMusic } from './music.js';
+import { t as _t, DEC, SPEECH_LANG, LANG } from './i18n.js';
 
 const GPS_FRESH_MS = 45000;
-const MODE_NAMES = { 0: 'Tram', 1: 'Métro', 2: 'Train', 4: 'Bateau', 5: 'Tram', 6: 'Téléphérique', 7: 'Funiculaire' };
+const MODE_NAMES = { 0: _t('Tram'), 1: _t('Métro'), 2: _t('Train'), 4: _t('Bateau'), 5: _t('Tram'), 6: _t('Téléphérique'), 7: _t('Funiculaire') };
 const ARRIVE_M = 35;
 const VOICE_KEY = 'guide-voice';
 const FOLLOW_KEY = 'guide-follow';
@@ -94,7 +95,7 @@ function bearing(a, b) {
   const x = Math.cos(a.lat * r) * Math.sin(b.lat * r) - Math.sin(a.lat * r) * Math.cos(b.lat * r) * Math.cos((b.lon - a.lon) * r);
   return ((Math.atan2(y, x) / r) + 360) % 360;
 }
-const CARDINAL = ['le nord', 'le nord-est', 'l\'est', 'le sud-est', 'le sud', 'le sud-ouest', 'l\'ouest', 'le nord-ouest'];
+const CARDINAL = ['le nord', 'le nord-est', 'l\'est', 'le sud-est', 'le sud', 'le sud-ouest', 'l\'ouest', 'le nord-ouest'].map((c) => _t(c));
 const cardinal = (deg) => CARDINAL[Math.round(deg / 45) % 8];
 
 // Mention d'arrêt : petit libellé (« Prochain arrêt », « Arrêt en cours ») au-dessus du nom.
@@ -103,8 +104,8 @@ const stopTag = (h, label, name) => [h('small', { class: 'guide-tag' }, `${label
 // Texte brut d'un libellé fait de chaînes et d'éléments (pastille de ligne…).
 const flatText = (l) => (Array.isArray(l) ? l.map((x) => (typeof x === 'string' ? x : x.textContent)).join('') : String(l ?? ''));
 
-const distLabel = (m) => (m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`);
-const minLabel = (m) => (m <= 0 ? 'maintenant' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`);
+const distLabel = (m) => (m < 1000 ? _t('{0} m', Math.max(10, Math.round(m / 10) * 10)) : _t('{0} km', (m / 1000).toFixed(1).replace('.', DEC)));
+const minLabel = (m) => (m <= 0 ? 'maintenant' : m < 60 ? _t('{0} min', m) : _t('{0} h {1}', Math.floor(m / 60), String(m % 60).padStart(2, '0')));
 
 // Lance fn dès que le style de la carte est prêt. map.once('load') ne suffit pas : l'évènement a souvent
 // déjà eu lieu alors que isStyleLoaded() est encore faux (tuiles en cours de chargement).
@@ -177,7 +178,7 @@ function speak(text) {
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'fr-FR';
+    u.lang = SPEECH_LANG;
     speechSynthesis.speak(u);
   } catch { /* synthèse vocale absente */ }
 }
@@ -254,8 +255,8 @@ class Guidance {
   async startGps() {
     if (backgroundSupported()) {
       const r = await startBackground({
-        title: 'Guidage WestGo',
-        text: `Trajet vers ${this.to.label}`,
+        title: _t('Guidage WestGo'),
+        text: _t('Trajet vers {0}', this.to.label),
         onFix: (f) => { if (!this.stopped) this.onFix({ ...f, accuracy: f.accuracy || 50, at: Date.now() }); },
         onStop: () => { if (!this.stopped) this.onExit(); },
         onPip: (on) => this.setPipMode(on),
@@ -289,17 +290,17 @@ class Guidance {
     const leg = s.kind === 'wait' || s.kind === 'ride' ? s.leg : null;
     const look = {
       icon: s.kind === 'walk' ? '🚶' : s.kind === 'arrived' ? '🏁' : m.icon,
-      chip: s.kind === 'arrived' ? 'Arrivé' : m.big && m.big.length <= 12 ? m.big : '',
+      chip: s.kind === 'arrived' ? _t('Arrivé') : m.big && m.big.length <= 12 ? m.big : '',
       ...this.progressBar(),
     };
     if (leg) {
-      look.badge = leg.route.short_name && leg.route.short_name.length <= 5 ? leg.route.short_name : (this.ui.MODE[leg.route.type] || 'Bus');
+      look.badge = leg.route.short_name && leg.route.short_name.length <= 5 ? leg.route.short_name : (this.ui.MODE[leg.route.type] || _t('Bus'));
       look.badgeColor = leg.route.color || '#5b6b80';
       look.badgeText = leg.route.text_color || '#ffffff';
     }
     // arrivée finale : décalée du retard mesuré si le véhicule en cours est le dernier du trajet
     const lastRide = s.kind === 'ride' && !this.steps.slice(this.i + 1).some((x) => x.kind === 'ride');
-    const arr = s.kind === 'arrived' ? 'Trajet terminé' : `Arrivée à ${fmtTime(this.journey.arrMin + (lastRide ? Math.max(0, Math.round(this.rideDelay())) : 0))}`;
+    const arr = s.kind === 'arrived' ? _t('Trajet terminé') : _t('Arrivée à {0}', fmtTime(this.journey.arrMin + (lastRide ? Math.max(0, Math.round(this.rideDelay())) : 0)));
     return { title: flat(m.title), text: [m.big, arr].filter(Boolean).join(' · '), look, sub: flat(m.lines[0] || '') };
   }
 
@@ -315,16 +316,16 @@ class Guidance {
       if (l) { o.dep = l.dep; o.arr = l.arr; }
       if (s.kind === 'walk') {
         o.dist = l.dist || 0;
-        o.title = `Marchez jusqu'à ${s.target.name}`;
+        o.title = _t('Marchez jusqu\'à {0}', s.target.name);
       } else if (s.kind === 'wait' || s.kind === 'ride') {
         o.pts = s.pts.map((p) => ({ lat: p.lat, lon: p.lon, time: p.time, name: p.name }));
         o.icon = this.ui.ICON[l.route.type] || '🚌';
-        o.badge = l.route.short_name && l.route.short_name.length <= 5 ? l.route.short_name : (this.ui.MODE[l.route.type] || 'Bus');
+        o.badge = l.route.short_name && l.route.short_name.length <= 5 ? l.route.short_name : (this.ui.MODE[l.route.type] || _t('Bus'));
         o.badgeColor = l.route.color || '#5b6b80';
         o.badgeText = l.route.text_color || '#ffffff';
         o.line = this.lineName(l);
         o.headsign = l.headsign || '';
-        if (s.kind === 'wait') o.title = flatText(['Prenez ', this.ui.badge(l.route), ` direction ${l.headsign}`]);
+        if (s.kind === 'wait') o.title = flatText(['Prenez ', this.ui.badge(l.route), _t(' direction {0}', l.headsign)]);
       }
       return o;
     });
@@ -446,7 +447,7 @@ class Guidance {
       const f = legFactor(l, km);
       kg += f == null ? 0 : km * f;
       const r = l.route || {};
-      const line = r.short_name && !/^\d{3,}$/.test(r.short_name) ? r.short_name : (MODE_NAMES[r.type] || r.long_name || 'Ligne');
+      const line = r.short_name && !/^\d{3,}$/.test(r.short_name) ? r.short_name : (MODE_NAMES[r.type] || r.long_name || _t('Ligne'));
       legs.push({
         mode: legMode(r.type, `${l.net?.name || ''} ${l.net?.city || ''}`, km), type: Number(r.type), line,
         color: r.color || null, textColor: r.text_color || null, routeId: r.id ?? null,
@@ -692,7 +693,7 @@ class Guidance {
     // arrivée finale décalée d'autant si aucun autre véhicule ne suit
     const legs = this.journey.legs;
     if (!legs.slice(legs.indexOf(leg) + 1).some((l) => l.mode === 'transit')) this.journey.arrMin += leg.arr - oldArr;
-    this.tripNote = `Vous êtes dans le ${this.lineName(leg).replace(/^le /, '')} de ${fmtTime(leg.dep)} (au lieu de ${fmtTime(was)}) : horaires recalculés.`;
+    this.tripNote = _t('Vous êtes dans le {0} de {1} (au lieu de {2}) : horaires recalculés.', this.lineName(leg).replace(/^le /, ''), fmtTime(leg.dep), fmtTime(was));
     if (this.bgHandles) setNativePlan({ ...this.nativePlan(), keep: true });
     this.buildSiv();
     this.lastKey = '';
@@ -802,54 +803,55 @@ class Guidance {
     const s = this.step;
     const key = `step-${this.i}`;
     if (!auto && this.alerted.has(key)) return;
-    if (s.kind === 'walk') this.alert(key, `Marchez jusqu'à ${s.target.name}.`);
-    else if (s.kind === 'wait') this.alert(key, `Prenez ${this.lineName(s.leg)} direction ${s.leg.headsign}, à ${fmtTime(s.leg.dep)}.`);
-    else if (s.kind === 'ride') this.alert(key, `Vous êtes à bord. Descente à ${s.target.name}, dans ${s.pts.length - 1} arrêt${s.pts.length > 2 ? 's' : ''}.`);
-    else this.alert(key, 'Vous êtes arrivé.', { strong: true });
+    if (s.kind === 'walk') this.alert(key, _t('Marchez jusqu\'à {0}.', s.target.name));
+    else if (s.kind === 'wait') this.alert(key, _t('Prenez {0} direction {1}, à {2}.', this.lineName(s.leg), s.leg.headsign, fmtTime(s.leg.dep)));
+    else if (s.kind === 'ride') this.alert(key, _t('Vous êtes à bord. Descente à {0}, dans {1} arrêt{2}.', s.target.name, s.pts.length - 1, s.pts.length > 2 ? 's' : ''));
+    else this.alert(key, _t('Vous êtes arrivé.'), { strong: true });
   }
 
   // Statut Discord (APK Android seulement, sans effet ailleurs).
   updatePresence() {
     const s = this.step;
     const at = (min) => this.day.getTime() + min * 60000;
-    const mode = (l) => this.ui.MODE[l.route.type] || 'Bus';
+    const mode = (l) => this.ui.MODE[l.route.type] || _t('Bus');
     const net = (l) => this.graph.stops[l.from]?.net?.name;
     const line = (l) => {
       const name = l.route.short_name && !/^\d{3,}$/.test(l.route.short_name) ? ` ${l.route.short_name}` : '';
       return `${mode(l)}${name}${net(l) ? ` ${net(l)}` : ''}`;
     };
     // Niveau « Réseau » : le mode et le réseau seulement (« En bus sur Bibus »).
-    const coarse = (l) => `${mode(l).toLowerCase()}${net(l) ? ` sur ${net(l)}` : ''}`;
-    const coarseState = 'Trajet avec WestGo';
+    const coarse = (l) => `${mode(l).toLowerCase()}${net(l) ? _t(' sur {0}', net(l)) : ''}`;
+    const coarseState = _t('Trajet avec WestGo');
     if (s.kind === 'walk') {
       setPresence({
-        details: `À pied vers ${s.target.name}`,
-        state: s.next ? `Puis ${line(s.next)} vers ${s.next.headsign}` : `Trajet vers ${this.to.label}`,
+        details: _t('À pied vers {0}', s.target.name),
+        state: s.next ? _t('Puis {0} vers {1}', line(s.next), s.next.headsign) : _t('Trajet vers {0}', this.to.label),
         end: at(s.leg.arr),
-        reseau: { details: 'À pied', state: s.next ? `Puis en ${coarse(s.next)}` : coarseState },
+        reseau: { details: _t('À pied'), state: s.next ? _t('Puis en {0}', coarse(s.next)) : coarseState },
       });
     } else if (s.kind === 'wait') {
       setPresence({
-        details: `Attend le ${line(s.leg)}`, state: `Direction ${s.leg.headsign}, à ${s.target.name}`, end: at(s.leg.dep),
-        reseau: { details: `Attend un ${coarse(s.leg)}`, state: coarseState },
+        details: _t('Attend le {0}', line(s.leg)), state: _t('Direction {0}, à {1}', s.leg.headsign, s.target.name), end: at(s.leg.dep),
+        reseau: { details: _t('Attend un {0}', coarse(s.leg)), state: coarseState },
       });
     } else if (s.kind === 'ride') {
       setPresence({
-        details: `En trajet : ${line(s.leg)}`, state: `Vers ${s.leg.headsign}, descente à ${s.target.name}`, end: at(s.leg.arr),
-        reseau: { details: `En ${coarse(s.leg)}`, state: coarseState },
+        details: _t('En trajet : {0}', line(s.leg)), state: _t('Vers {0}, descente à {1}', s.leg.headsign, s.target.name), end: at(s.leg.arr),
+        reseau: { details: _t('En {0}', coarse(s.leg)), state: coarseState },
       });
     } else {
       setPresence({
-        details: `Arrivé à ${this.to.label}`, state: 'Trajet terminé avec WestGo',
-        reseau: { details: 'Arrivé à destination', state: 'Trajet terminé avec WestGo' },
+        details: _t('Arrivé à {0}', this.to.label), state: _t('Trajet terminé avec WestGo'),
+        reseau: { details: _t('Arrivé à destination'), state: _t('Trajet terminé avec WestGo') },
       });
     }
   }
 
   lineName(l) {
-    const mode = (this.ui.MODE[l.route.type] || 'Bus').toLowerCase();
+    const label = this.ui.MODE[l.route.type] || _t('Bus');
+    const mode = LANG === 'de' ? label : label.toLowerCase(); // noms communs allemands : majuscule
     const name = l.route.short_name || '';
-    return name && !/^\d{3,}$/.test(name) ? `le ${mode} ${name}` : `le ${mode}`;
+    return name && !/^\d{3,}$/.test(name) ? _t('le {0} {1}', mode, name) : _t('le {0}', mode);
   }
 
   // ---------- carte
@@ -991,7 +993,7 @@ class Guidance {
     const on = this.follow === 'nav';
     this.followBtn.classList.toggle('on', on);
     this.followBtn.setAttribute('aria-pressed', String(on));
-    this.followBtn.textContent = on ? '➤ Suivi GPS' : '➤ Suivre';
+    this.followBtn.textContent = on ? _t('➤ Suivi GPS') : _t('➤ Suivre');
   }
 
   // ---------- panneau
@@ -1005,8 +1007,8 @@ class Guidance {
       this.sivObs = new ResizeObserver(() => { if (this.sivStale || this.siv.clientHeight) this.centerSiv(); });
       this.sivObs.observe(this.siv);
     }
-    this.recenterBtn = h('button', { class: 'guide-mapbtn', type: 'button', hidden: true, onclick: () => this.recenter() }, '◎ Recentrer');
-    this.followBtn = h('button', { class: 'guide-mapbtn guide-follow', type: 'button', 'aria-pressed': 'false', onclick: () => this.toggleNav() }, '➤ Suivre');
+    this.recenterBtn = h('button', { class: 'guide-mapbtn', type: 'button', hidden: true, onclick: () => this.recenter() }, _t('◎ Recentrer'));
+    this.followBtn = h('button', { class: 'guide-mapbtn guide-follow', type: 'button', 'aria-pressed': 'false', onclick: () => this.toggleNav() }, _t('➤ Suivre'));
     // boutons posés sur la carte (dans le panneau, qui défile, ils étaient rognés)
     this.mapBtns = h('div', { class: 'guide-mapbtns' }, this.recenterBtn, this.followBtn);
     // lecteur de musique (APK, réglage « Afficher le lecteur pendant le guidage »)
@@ -1014,15 +1016,15 @@ class Guidance {
     this.music = mountGuideMusic(this.musicSlot);
     this.panel = h('div', { class: 'guide' },
       h('div', { class: 'guide-bar' },
-        h('button', { class: 'guide-tool', type: 'button', 'aria-label': 'Étape précédente', onclick: () => this.prev() }, '‹'),
+        h('button', { class: 'guide-tool', type: 'button', 'aria-label': _t('Étape précédente'), onclick: () => this.prev() }, '‹'),
         h('span', { class: 'guide-count' }),
-        h('button', { class: 'guide-tool', type: 'button', 'aria-label': 'Étape suivante', onclick: () => this.next() }, '›'),
+        h('button', { class: 'guide-tool', type: 'button', 'aria-label': _t('Étape suivante'), onclick: () => this.next() }, '›'),
         this.voiceBtn,
-        h('button', { class: 'guide-stop', type: 'button', onclick: () => this.onExit() }, 'Arrêter')),
+        h('button', { class: 'guide-stop', type: 'button', onclick: () => this.onExit() }, _t('Arrêter'))),
       this.card,
       this.siv,
       this.musicSlot,
-      h('details', { class: 'guide-more' }, h('summary', {}, 'Tout le trajet'), this.list));
+      h('details', { class: 'guide-more' }, h('summary', {}, _t('Tout le trajet')), this.list));
     this.updateVoiceBtn();
     this.updateFollowBtns();
     this.pipBar = h('div', { class: 'guide-pip', 'aria-hidden': 'true' });
@@ -1047,7 +1049,7 @@ class Guidance {
       h('span', { class: 'siv-dot' }),
       h('span', { class: 'siv-tag' }),
       h('span', { class: 'siv-name' }, p.name),
-      h('span', { class: 'siv-time' }, k === last ? `Descente · ${fmtTime(p.time)}` : fmtTime(p.time))));
+      h('span', { class: 'siv-time' }, k === last ? _t('Descente · {0}', fmtTime(p.time)) : fmtTime(p.time))));
     this.sivList = h('ol', { class: 'siv-list' }, this.sivItems);
     this.siv.style.setProperty('--line', s.leg.route.color || '#5b6b80');
     this.siv.replaceChildren(this.sivList);
@@ -1064,7 +1066,7 @@ class Guidance {
     const n = this.sivItems.length;
     const st = s.kind === 'ride' ? this.stopState() : { next: 0, atStop: true };
     const cur = Math.min(n - 1, st.next);
-    const tag = st.atStop ? 'Arrêt en cours' : 'Prochain arrêt';
+    const tag = st.atStop ? _t('Arrêt en cours') : _t('Prochain arrêt');
     // heures recalculées pour les arrêts à venir (progression réelle), heure théorique pour les arrêts passés
     if (s.kind === 'ride') {
       const d = this.rideDelay();
@@ -1072,7 +1074,7 @@ class Guidance {
       this.sivItems.forEach((li, k) => {
         const el = li.querySelector('.siv-time');
         const t = k >= cur ? this.etaAt(k) : s.pts[k].time;
-        const txt = k === last ? `Descente · ${fmtTime(t)}` : fmtTime(t);
+        const txt = k === last ? _t('Descente · {0}', fmtTime(t)) : fmtTime(t);
         if (el.textContent !== txt) el.textContent = txt;
         el.classList.toggle('siv-late', k >= cur && d >= 1);
         el.classList.toggle('siv-live', k >= cur && this.gpsDelay != null);
@@ -1109,7 +1111,7 @@ class Guidance {
     this.voice = !this.voice;
     setSetting(VOICE_KEY, this.voice).catch(() => {});
     this.updateVoiceBtn();
-    if (this.voice) speak('Annonces vocales activées.');
+    if (this.voice) speak(_t('Annonces vocales activées.'));
     else { if (webSpeech()) speechSynthesis.cancel(); nativeSilence(); }
     // le suivi natif (APK) apprend tout de suite que le son est coupé
     this.notifAt = 0;
@@ -1119,7 +1121,7 @@ class Guidance {
   updateVoiceBtn() {
     const on = this.voice && canSpeak();
     this.voiceBtn.textContent = on ? '🔊' : '🔇';
-    this.voiceBtn.setAttribute('aria-label', on ? 'Couper le son (bips et annonces vocales)' : 'Activer le son (bips et annonces vocales)');
+    this.voiceBtn.setAttribute('aria-label', on ? _t('Couper le son (bips et annonces vocales)') : _t('Activer le son (bips et annonces vocales)'));
     this.voiceBtn.disabled = !canSpeak();
   }
 
@@ -1128,29 +1130,29 @@ class Guidance {
     const s = this.step;
     const now = this.nowMin();
     const gps = this.gpsFresh() ? this.fix : null;
-    const route = (l) => [this.ui.badge(l.route), ` direction ${l.headsign}`];
+    const route = (l) => [this.ui.badge(l.route), _t(' direction {0}', l.headsign)];
     const m = { tone: 'info', lines: [] };
     if (s.kind === 'walk') {
       m.icon = '🚶';
-      m.title = `Marchez jusqu'à ${s.target.name}`;
+      m.title = _t('Marchez jusqu\'à {0}', s.target.name);
       if (gps) {
         const d = distanceM(gps.lat, gps.lon, s.target.lat, s.target.lon);
         const left = walkMinutes(d);
         m.big = distLabel(d * 1.15);
-        m.lines.push(`Environ ${minLabel(left)} à pied, vers ${cardinal(bearing(gps, s.target))}`);
+        m.lines.push(_t('Environ {0} à pied, vers {1}', minLabel(left), cardinal(bearing(gps, s.target))));
         if (s.next) {
           const margin = Math.floor(this.dep(s.next) - now - left);
-          m.lines.push([...route(s.next), ` à ${fmtTime(this.dep(s.next))}`, this.delay(s.next) >= 1 ? ` (retard ${Math.round(this.delay(s.next))} min)` : '']);
-          if (margin < 0) { m.tone = 'risk'; m.lines.push('Pressez le pas : le départ est très proche.'); } else m.lines.push(`Marge : ${minLabel(margin)}`);
+          m.lines.push([...route(s.next), _t(' à {0}', fmtTime(this.dep(s.next))), this.delay(s.next) >= 1 ? _t(' (retard {0} min)', Math.round(this.delay(s.next))) : '']);
+          if (margin < 0) { m.tone = 'risk'; m.lines.push(_t('Pressez le pas : le départ est très proche.')); } else m.lines.push(_t('Marge : {0}', minLabel(margin)));
         }
         if (d > 250 && d > this.minDist + 200) {
           m.tone = 'risk';
-          m.lines.push('Vous semblez vous éloigner du trajet.');
+          m.lines.push(_t('Vous semblez vous éloigner du trajet.'));
           m.action = 'replan';
         }
       } else {
         m.big = distLabel(s.leg.dist * 1.25);
-        if (s.next) m.lines.push([...route(s.next), ` à ${fmtTime(this.dep(s.next))}`, this.delay(s.next) >= 1 ? ` (retard ${Math.round(this.delay(s.next))} min)` : '']);
+        if (s.next) m.lines.push([...route(s.next), _t(' à {0}', fmtTime(this.dep(s.next))), this.delay(s.next) >= 1 ? _t(' (retard {0} min)', Math.round(this.delay(s.next))) : '']);
       }
     } else if (s.kind === 'wait') {
       const dep = this.dep(s.leg);
@@ -1158,16 +1160,16 @@ class Guidance {
       const left = Math.ceil(dep - now);
       m.icon = this.ui.ICON[s.leg.route.type] || '🚌';
       m.title = ['Prenez ', ...route(s.leg)];
-      m.big = left <= 0 ? 'Départ' : `${minLabel(left)}`;
-      m.lines.push(`À ${s.target.name}, départ prévu ${fmtTime(s.leg.dep)}`);
+      m.big = left <= 0 ? _t('Départ') : `${minLabel(left)}`;
+      m.lines.push(_t('À {0}, départ prévu {1}', s.target.name, fmtTime(s.leg.dep)));
       const live = this.delays.has(s.leg);
-      if (late >= 1) m.lines.push(`${live ? 'Temps réel' : 'Bus attendu'} : retard de ${Math.round(late)} min, passage vers ${fmtTime(dep)}`);
-      else if (live && late <= -1) m.lines.push(`Temps réel : en avance, passage vers ${fmtTime(dep)}`);
-      else if (live) m.lines.push('Temps réel : à l\'heure');
-      m.lines.push(`Descente à ${s.pts[s.pts.length - 1].name} (${s.pts.length - 1} arrêt${s.pts.length > 2 ? 's' : ''})`);
+      if (late >= 1) m.lines.push(_t('{0} : retard de {1} min, passage vers {2}', live ? _t('Temps réel') : _t('Bus attendu'), Math.round(late), fmtTime(dep)));
+      else if (live && late <= -1) m.lines.push(_t('Temps réel : en avance, passage vers {0}', fmtTime(dep)));
+      else if (live) m.lines.push(_t('Temps réel : à l\'heure'));
+      m.lines.push(_t('Descente à {0} ({1} arrêt{2})', s.pts[s.pts.length - 1].name, s.pts.length - 1, s.pts.length > 2 ? 's' : ''));
       if (gps && now > dep + 3 && distanceM(gps.lat, gps.lon, s.target.lat, s.target.lon) < 200) {
         m.tone = 'risk';
-        m.lines.push('Véhicule manqué ou en retard ?');
+        m.lines.push(_t('Véhicule manqué ou en retard ?'));
         m.action = 'late';
       } else if (left <= 2) m.tone = 'warn';
       m.action ||= 'board';
@@ -1178,61 +1180,61 @@ class Guidance {
       const alight = here || left <= 1;
       if (alight) {
         // descente : la consigne en titre, le nom de l'arrêt en grand, une seule fois
-        m.title = here ? 'Descendez ici' : 'Descendez au prochain arrêt';
+        m.title = here ? _t('Descendez ici') : _t('Descendez au prochain arrêt');
         m.big = s.target.name;
         // bus et cars : arrêt à la demande
         const t = s.leg.route.type;
-        if (!here && (t === 3 || t === 11 || (t >= 200 && t < 300) || (t >= 700 && t < 800))) m.lines.push([this.h('strong', { class: 'guide-ask' }, '🛑 Demandez l\'arrêt')]);
+        if (!here && (t === 3 || t === 11 || (t >= 200 && t < 300) || (t >= 700 && t < 800))) m.lines.push([this.h('strong', { class: 'guide-ask' }, _t('🛑 Demandez l\'arrêt'))]);
       } else {
-        m.title = `Descente à ${s.target.name}`;
-        m.big = `${left} arrêt${left > 1 ? 's' : ''}`;
+        m.title = _t('Descente à {0}', s.target.name);
+        m.big = _t('{0} arrêt{1}', left, left > 1 ? 's' : '');
         // petite mention au-dessus du nom : « Arrêt en cours » à l'arrêt, « Prochain arrêt » entre deux arrêts
-        m.lines.push(stopTag(this.h, atStop ? 'Arrêt en cours' : 'Prochain arrêt', s.pts[next].name));
+        m.lines.push(stopTag(this.h, atStop ? _t('Arrêt en cours') : _t('Prochain arrêt'), s.pts[next].name));
       }
       const d = this.rideDelay();
       const eta = fmtTime(this.etaAt(n - 1));
       const measured = this.gpsDelay != null && d === this.gpsDelay;
-      if (Math.round(d) >= 1) m.lines.push(`Arrivée estimée ${eta} (retard de ${Math.round(d)} min)`);
-      else if (Math.round(d) <= -1) m.lines.push(`Arrivée estimée ${eta} (en avance de ${-Math.round(d)} min)`);
-      else if (measured || this.delays.has(s.leg)) m.lines.push(`Arrivée estimée ${eta} · à l'heure`);
-      else m.lines.push(`Arrivée prévue ${fmtTime(s.leg.arr)}`);
+      if (Math.round(d) >= 1) m.lines.push(_t('Arrivée estimée {0} (retard de {1} min)', eta, Math.round(d)));
+      else if (Math.round(d) <= -1) m.lines.push(_t('Arrivée estimée {0} (en avance de {1} min)', eta, -Math.round(d)));
+      else if (measured || this.delays.has(s.leg)) m.lines.push(_t('Arrivée estimée {0} · à l\'heure', eta));
+      else m.lines.push(_t('Arrivée prévue {0}', fmtTime(s.leg.arr)));
       if (this.tripNote) m.lines.push(this.tripNote);
-      if (!gps) m.lines.push('Position estimée d\'après les horaires.');
-      else if (this.offLine) m.lines.push('Position éloignée de la ligne : avancement estimé.');
+      if (!gps) m.lines.push(_t('Position estimée d\'après les horaires.'));
+      else if (this.offLine) m.lines.push(_t('Position éloignée de la ligne : avancement estimé.'));
       const tr = this.transferAhead();
       if (tr) {
-        const lab = `${this.ui.badge(tr.next.route).textContent} à ${fmtTime(this.dep(tr.next))}`;
-        const txt = tr.margin < 0 ? `Correspondance compromise : ${lab}`
-          : tr.level === 'ok' ? `Correspondance assurée : ${lab}, ${tr.margin} min d'attente`
-            : `Correspondance ${tr.level === 'warn' ? 'serrée' : 'risquée'} : ${lab}, ${tr.margin} min`;
+        const lab = _t('{0} à {1}', this.ui.badge(tr.next.route).textContent, fmtTime(this.dep(tr.next)));
+        const txt = tr.margin < 0 ? _t('Correspondance compromise : {0}', lab)
+          : tr.level === 'ok' ? _t('Correspondance assurée : {0}, {1} min d\'attente', lab, tr.margin)
+            : _t('Correspondance {0} : {1}, {2} min', tr.level === 'warn' ? _t('serrée') : _t('risquée'), lab, tr.margin);
         m.lines.push([this.h('span', { class: `itin-wait itin-wait-${tr.level}` }, txt)]);
         if (tr.margin < 0) {
-          m.lines.push(tr.alt != null ? `Prochain départ à ${fmtTime(tr.alt)}, ou recalculez.` : 'C\'était le dernier départ : recalculez un trajet.');
+          m.lines.push(tr.alt != null ? _t('Prochain départ à {0}, ou recalculez.', fmtTime(tr.alt)) : _t('C\'était le dernier départ : recalculez un trajet.'));
           m.action = 'replan';
-          this.alert(`transfer-${this.i}`, `Attention, la correspondance avec ${this.lineName(tr.next)} est compromise.`, { strong: tr.alt == null });
+          this.alert(`transfer-${this.i}`, _t('Attention, la correspondance avec {0} est compromise.', this.lineName(tr.next)), { strong: tr.alt == null });
         }
       }
       if (here) {
         m.tone = 'alert';
-        this.alert(`alight-${this.i}`, `Descendez ici : ${s.target.name}.`, { strong: true });
+        this.alert(`alight-${this.i}`, _t('Descendez ici : {0}.', s.target.name), { strong: true });
       } else if (left <= 1) {
         m.tone = 'alert';
-        this.alert(`alight-${this.i}`, `Descendez au prochain arrêt : ${s.target.name}.`, { strong: true });
+        this.alert(`alight-${this.i}`, _t('Descendez au prochain arrêt : {0}.', s.target.name), { strong: true });
       } else if (left === 2) {
         m.tone = 'warn';
-        this.alert(`soon-${this.i}`, `Préparez-vous : descente dans deux arrêts, à ${s.target.name}.`);
+        this.alert(`soon-${this.i}`, _t('Préparez-vous : descente dans deux arrêts, à {0}.', s.target.name));
       }
     } else {
       m.icon = '🏁';
       m.tone = 'ok';
-      m.title = `Vous êtes arrivé : ${s.target.name}`;
-      m.lines.push(`Heure prévue ${fmtTime(this.journey.arrMin)}`);
+      m.title = _t('Vous êtes arrivé : {0}', s.target.name);
+      m.lines.push(_t('Heure prévue {0}', fmtTime(this.journey.arrMin)));
       m.action = 'done';
     }
     if (this.gpsError && s.kind !== 'arrived') {
       m.lines.push(this.gpsError === 'denied'
-        ? 'Localisation refusée : le guidage suit les horaires. Autorisez-la pour un suivi réel.'
-        : 'GPS indisponible : le guidage suit les horaires.');
+        ? _t('Localisation refusée : le guidage suit les horaires. Autorisez-la pour un suivi réel.')
+        : _t('GPS indisponible : le guidage suit les horaires.'));
     }
     return m;
   }
@@ -1287,16 +1289,16 @@ class Guidance {
     }
     if (!changed) return;
     this.lastKey = key;
-    this.panel.querySelector('.guide-count').textContent = `Étape ${Math.min(this.i + 1, this.steps.length)} / ${this.steps.length}`;
+    this.panel.querySelector('.guide-count').textContent = _t('Étape {0} / {1}', Math.min(this.i + 1, this.steps.length), this.steps.length);
     let action = null;
     if (m.action === 'replan') {
-      action = h('button', { class: 'guide-act', type: 'button', disabled: !this.fix, onclick: () => this.replan() }, 'Recalculer depuis ma position');
+      action = h('button', { class: 'guide-act', type: 'button', disabled: !this.fix, onclick: () => this.replan() }, _t('Recalculer depuis ma position'));
     } else if (m.action === 'late') {
       action = h('div', { class: 'guide-acts' },
-        h('button', { class: 'guide-act', type: 'button', disabled: !this.fix, onclick: () => this.replan() }, 'Recalculer depuis ma position'),
-        h('button', { class: 'guide-act guide-act-ghost', type: 'button', onclick: () => this.keepWaiting() }, 'J\'attends ce bus'));
-    } else if (m.action === 'board') action = h('button', { class: 'guide-act guide-act-ghost', type: 'button', onclick: () => this.next() }, 'Je suis à bord');
-    else if (m.action === 'done') action = h('button', { class: 'guide-act', type: 'button', onclick: () => this.onExit() }, 'Terminer');
+        h('button', { class: 'guide-act', type: 'button', disabled: !this.fix, onclick: () => this.replan() }, _t('Recalculer depuis ma position')),
+        h('button', { class: 'guide-act guide-act-ghost', type: 'button', onclick: () => this.keepWaiting() }, _t('J\'attends ce bus')));
+    } else if (m.action === 'board') action = h('button', { class: 'guide-act guide-act-ghost', type: 'button', onclick: () => this.next() }, _t('Je suis à bord'));
+    else if (m.action === 'done') action = h('button', { class: 'guide-act', type: 'button', onclick: () => this.onExit() }, _t('Terminer'));
     this.card.className = `guide-card guide-${m.tone}`;
     // sans les vides (replaceChildren écrirait « null » en texte)
     this.card.replaceChildren(...[
@@ -1308,9 +1310,9 @@ class Guidance {
     // liste des étapes
     this.list.replaceChildren(...this.steps.map((s, k) => {
       let label;
-      if (s.kind === 'walk') label = ['🚶 Marcher jusqu\'à ', s.target.name];
-      else if (s.kind === 'wait') label = [`${fmtTime(s.leg.dep)} `, this.ui.badge(s.leg.route), ` à ${s.target.name}`];
-      else if (s.kind === 'ride') label = [`${fmtTime(s.leg.arr)} Descendre à `, s.target.name];
+      if (s.kind === 'walk') label = [_t('🚶 Marcher jusqu\'à '), s.target.name];
+      else if (s.kind === 'wait') label = [`${fmtTime(s.leg.dep)} `, this.ui.badge(s.leg.route), _t(' à {0}', s.target.name)];
+      else if (s.kind === 'ride') label = [_t('{0} Descendre à ', fmtTime(s.leg.arr)), s.target.name];
       else label = ['🏁 ', s.target.name];
       return h('li', { class: k < this.i ? 'done' : k === this.i ? 'current' : '' }, ...label);
     }));

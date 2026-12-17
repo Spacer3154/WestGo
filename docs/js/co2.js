@@ -1,3 +1,4 @@
+import { t as _t, LOCALE } from './i18n.js';
 // Empreinte carbone d'un trajet, d'après les facteurs d'émission de l'ADEME
 // (Impact CO2 : https://impactco2.fr/outils/transport — données Base Empreinte®).
 //
@@ -89,18 +90,18 @@ export function journeyCo2(graph, journey, from, to) {
 
 /** « 320 g » ou « 1,4 kg » */
 export function co2Label(kg) {
-  if (kg < 0.0095) return '< 10 g';
-  if (kg < 1) return `${Math.round(kg * 100) * 10} g`;
-  return `${(Math.round(kg * 10) / 10).toLocaleString('fr-FR')} kg`;
+  if (kg < 0.0095) return _t('< 10 g');
+  if (kg < 1) return _t('{0} g', Math.round(kg * 100) * 10);
+  return _t('{0} kg', (Math.round(kg * 10) / 10).toLocaleString(LOCALE));
 }
 
 /** Comparaison courte avec la voiture : « 12× moins qu'en voiture », « −60 % vs voiture »… */
 export function carComparison({ kg, carKg }) {
   if (carKg < 0.01) return null;
-  if (kg <= 0.0005) return 'quasi nul, contre ' + co2Label(carKg) + ' en voiture';
+  if (kg <= 0.0005) return _t('quasi nul, contre ') + co2Label(carKg) + _t(' en voiture');
   const ratio = carKg / kg;
-  if (ratio >= 2) return `${ratio >= 10 ? Math.round(ratio) : (Math.round(ratio * 10) / 10).toLocaleString('fr-FR')}× moins qu'en voiture`;
-  if (ratio > 1.05) return `${Math.round((1 - kg / carKg) * 100)} % de moins qu'en voiture`;
-  if (ratio >= 0.95) return 'autant qu\'en voiture seul';
-  return 'plus qu\'en voiture seul';
+  if (ratio >= 2) return _t('{0}× moins qu\'en voiture', ratio >= 10 ? Math.round(ratio) : (Math.round(ratio * 10) / 10).toLocaleString(LOCALE));
+  if (ratio > 1.05) return _t('{0} % de moins qu\'en voiture', Math.round((1 - kg / carKg) * 100));
+  if (ratio >= 0.95) return _t('autant qu\'en voiture seul');
+  return _t('plus qu\'en voiture seul');
 }

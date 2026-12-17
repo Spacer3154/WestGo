@@ -6,6 +6,7 @@
 // Sans ce fichier (données anciennes), on reconstitue un ordre approximatif des arrêts.
 import { loadTimetable, loadShapes, isFakeStop } from './data.js';
 import { distance } from './networks.js';
+import { t as _t } from './i18n.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const isoDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -44,7 +45,7 @@ export async function lineData(net, routeId) {
         }
         const branchName = (c) => net.stops[c[0].stops[0]]?.name || '';
         const named = clusters.length > 1 && new Set(clusters.map(branchName)).size === clusters.length;
-        for (const c of clusters) groups.push([headsign, c, named ? `${headsign} (depuis ${branchName(c)})` : headsign]);
+        for (const c of clusters) groups.push([headsign, c, named ? _t('{0} (depuis {1})', headsign, branchName(c)) : headsign]);
       }
       const directions = groups.map(([headsign, patterns, label]) => {
         patterns.sort((a, b) => b.trips.length - a.trips.length);

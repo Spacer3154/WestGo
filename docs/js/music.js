@@ -4,6 +4,7 @@
 // un casque Bluetooth) : aucun compte ni SDK propre à chaque service. Sur le web, tout est sans effet.
 import { h, icon } from './ui.js';
 import { getSetting, setSetting } from './db.js';
+import { t as _t } from './i18n.js';
 
 const GUIDE_SETTING = 'music-guide';
 let plugin;
@@ -153,7 +154,7 @@ function ticker(fn) {
  * opts.hideIdle : masqué quand rien n'est en cours ni choisi.
  */
 export function miniPlayer({ href = '#/musique', hideIdle = true, cls = '' } = {}) {
-  const el = h(`div.mp${cls ? `.${cls}` : ''}`, { hidden: true, role: 'group', 'aria-label': 'Lecteur de musique' });
+  const el = h(`div.mp${cls ? `.${cls}` : ''}`, { hidden: true, role: 'group', 'aria-label': _t('Lecteur de musique') });
   if (!getPlugin()) return { el, destroy() {} };
   const bar = h('span.mp-fill');
   let cur = null;
@@ -169,15 +170,15 @@ export function miniPlayer({ href = '#/musique', hideIdle = true, cls = '' } = {
     const main = h(href ? 'a.mp-main' : 'div.mp-main', href ? { href } : {},
       artEl(s, 'mp-art'),
       h('div.mp-text',
-        h('div.mp-title', s.active ? (s.title || s.app || 'Lecture en cours') : (s.app || 'Musique')),
+        h('div.mp-title', s.active ? (s.title || s.app || _t('Lecture en cours')) : (s.app || _t('Musique'))),
         h('div.mp-sub', s.active
           ? [s.artist, s.app].filter(Boolean).join(' · ')
-          : (s.access === false && !s.package ? 'Touchez pour choisir votre app' : 'Touchez ▶ pour lancer la lecture'))));
+          : (s.access === false && !s.package ? _t('Touchez pour choisir votre app') : _t('Touchez ▶ pour lancer la lecture')))));
     const btns = s.active
-      ? [ctrlBtn('prev', 'Précédent', () => musicControl('previous'), { disabled: s.canPrevious === false }),
-        ctrlBtn(s.playing ? 'pause' : 'play', s.playing ? 'Pause' : 'Lecture', () => musicControl('toggle'), { big: true }),
-        ctrlBtn('next', 'Suivant', () => musicControl('next'), { disabled: s.canNext === false })]
-      : [ctrlBtn('play', `Lancer ${s.app || 'la musique'}`, async () => {
+      ? [ctrlBtn('prev', _t('Précédent'), () => musicControl('previous'), { disabled: s.canPrevious === false }),
+        ctrlBtn(s.playing ? 'pause' : 'play', s.playing ? _t('Pause') : _t('Lecture'), () => musicControl('toggle'), { big: true }),
+        ctrlBtn('next', _t('Suivant'), () => musicControl('next'), { disabled: s.canNext === false })]
+      : [ctrlBtn('play', _t('Lancer {0}', s.app || _t('la musique')), async () => {
         const r = await musicControl('play');
         if (!r?.ok) openPlayerApp(s.package);
       }, { big: true })];
@@ -211,22 +212,21 @@ export function mountGuideMusic(slot) {
 export async function renderMusic(view, { onCleanup, toast }) {
   view.classList.add('music-page');
   if (!getPlugin()) {
-    view.append(h('div.empty-state', icon('music', { size: 48 }), h('h2', 'Lecteur de musique'),
-      h('p', 'Disponible dans l\'application Android : WestGo pilote alors l\'app de musique de votre choix '
-        + '(Spotify, Deezer, Poweramp, Harmonoid, Napster, Nyx…) ou la radio avec Radio Garden, sans quitter le guidage.')));
+    view.append(h('div.empty-state', icon('music', { size: 48 }), h('h2', _t('Lecteur de musique')),
+      h('p', _t('Disponible dans l\'application Android : WestGo pilote alors l\'app de musique de votre choix (Spotify, Deezer, Poweramp, Harmonoid, Napster, Nyx…) ou la radio avec Radio Garden, sans quitter le guidage.'))));
     return;
   }
 
   const accessBox = h('section.section.music-access', { hidden: true });
   const now = h('section.music-now');
-  const choose = h('section.section', h('h2', 'App de musique'), h('p.small.muted', 'Recherche des apps installées…'));
+  const choose = h('section.section', h('h2', _t('App de musique')), h('p.small.muted', _t('Recherche des apps installées…')));
   const guideBox = h('input', { type: 'checkbox' });
   musicInGuide().then((on) => { guideBox.checked = on; });
   guideBox.addEventListener('change', () => setMusicInGuide(guideBox.checked));
   const opts = h('section.section',
-    h('h2', 'Guidage'),
-    h('label.setting-row', guideBox, ' Afficher le lecteur pendant le guidage (transports et voiture)'),
-    h('p.small.muted', 'Les annonces vocales du guidage baissent le son de la musique le temps de la consigne.'));
+    h('h2', _t('Guidage')),
+    h('label.setting-row', guideBox, _t(' Afficher le lecteur pendant le guidage (transports et voiture)')),
+    h('p.small.muted', _t('Les annonces vocales du guidage baissent le son de la musique le temps de la consigne.')));
   view.append(accessBox, now, choose, opts);
 
   // Accès aux notifications : nécessaire pour voir le titre en cours et le piloter.
@@ -234,18 +234,16 @@ export async function renderMusic(view, { onCleanup, toast }) {
     accessBox.hidden = s.access !== false;
     if (accessBox.hidden || accessBox.childElementCount) return;
     accessBox.append(
-      h('h2', 'Autoriser WestGo à voir la musique en cours'),
-      h('p', 'Android réserve le titre en cours et les commandes de lecture aux apps qui ont l\'« accès aux notifications ». '
-        + 'WestGo s\'en sert uniquement pour le lecteur : aucune notification n\'est lue, gardée ni envoyée.'),
-      h('button.btn', { type: 'button', onclick: () => openMusicAccess() }, 'Autoriser l\'accès'),
-      h('p.small.muted', 'Interrupteur grisé (« Paramètre restreint ») ? Android 13 et plus bloquent ce réglage pour les apps '
-        + 'installées hors Play Store : ouvrez ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); openAppSettings(); } }, 'les infos de l\'app WestGo'),
-      ', menu ⋮ en haut à droite > « Autoriser les paramètres restreints », puis revenez ici.'),
-      h('p.small.muted', 'Sans cet accès, le bouton ▶ lance quand même la lecture dans l\'app choisie.'));
+      h('h2', _t('Autoriser WestGo à voir la musique en cours')),
+      h('p', _t('Android réserve le titre en cours et les commandes de lecture aux apps qui ont l\'« accès aux notifications ». WestGo s\'en sert uniquement pour le lecteur : aucune notification n\'est lue, gardée ni envoyée.')),
+      h('button.btn', { type: 'button', onclick: () => openMusicAccess() }, _t('Autoriser l\'accès')),
+      h('p.small.muted', _t('Interrupteur grisé (« Paramètre restreint ») ? Android 13 et plus bloquent ce réglage pour les apps installées hors Play Store : ouvrez '), h('a', { href: '#', onclick: (e) => { e.preventDefault(); openAppSettings(); } }, _t('les infos de l\'app WestGo')),
+      _t(', menu ⋮ en haut à droite > « Autoriser les paramètres restreints », puis revenez ici.')),
+      h('p.small.muted', _t('Sans cet accès, le bouton ▶ lance quand même la lecture dans l\'app choisie.')));
   };
 
   // Lecture en cours, en grand.
-  const fill = h('input.music-seek', { type: 'range', min: 0, max: 1000, value: 0, 'aria-label': 'Position dans le titre' });
+  const fill = h('input.music-seek', { type: 'range', min: 0, max: 1000, value: 0, 'aria-label': _t('Position dans le titre') });
   const posEl = h('span');
   const durEl = h('span');
   let cur = null;
@@ -267,18 +265,18 @@ export async function renderMusic(view, { onCleanup, toast }) {
 
   const drawNow = (s) => {
     cur = s;
-    const app = s.app || 'votre app de musique';
+    const app = s.app || _t('votre app de musique');
     if (!s.active) {
       now.replaceChildren(
         artEl(s, 'music-art'),
-        h('div.music-meta', h('h1', s.package ? app : 'Rien en lecture'),
-          h('p.muted', s.package ? 'En pause ou fermée' : (s.access === false ? 'Choisissez votre app ci-dessous' : 'Lancez la musique dans une app, ou choisissez-la ci-dessous'))),
-        s.package ? h('div.music-ctrls', ctrlBtn('play', `Lancer ${app}`, async () => {
+        h('div.music-meta', h('h1', s.package ? app : _t('Rien en lecture')),
+          h('p.muted', s.package ? _t('En pause ou fermée') : (s.access === false ? _t('Choisissez votre app ci-dessous') : _t('Lancez la musique dans une app, ou choisissez-la ci-dessous')))),
+        s.package ? h('div.music-ctrls', ctrlBtn('play', _t('Lancer {0}', app), async () => {
           const r = await musicControl('play');
           if (!r?.ok) openPlayerApp(s.package);
-          else toast?.(`Lecture demandée à ${app}`);
+          else toast?.(_t('Lecture demandée à {0}', app));
         }, { big: true })) : null,
-        s.package ? h('button.btn.btn-ghost', { type: 'button', onclick: () => openPlayerApp(s.package) }, icon('external', { size: 18 }), `Ouvrir ${app}`) : null);
+        s.package ? h('button.btn.btn-ghost', { type: 'button', onclick: () => openPlayerApp(s.package) }, icon('external', { size: 18 }), _t('Ouvrir {0}', app)) : null);
       tick.set(false);
       return;
     }
@@ -286,15 +284,15 @@ export async function renderMusic(view, { onCleanup, toast }) {
     now.replaceChildren(
       artEl(s, 'music-art'),
       h('div.music-meta',
-        h('h1', s.title || 'Titre inconnu'),
+        h('h1', s.title || _t('Titre inconnu')),
         h('p', s.artist || ''),
-        h('p.small.muted', [s.album, app, s.duration ? null : 'En direct'].filter(Boolean).join(' · '))),
+        h('p.small.muted', [s.album, app, s.duration ? null : _t('En direct')].filter(Boolean).join(' · '))),
       s.duration ? h('div.music-progress', fill, h('div.music-times', posEl, durEl)) : null,
       h('div.music-ctrls',
-        ctrlBtn('prev', 'Précédent', () => musicControl('previous'), { disabled: s.canPrevious === false }),
-        ctrlBtn(s.playing ? 'pause' : 'play', s.playing ? 'Pause' : 'Lecture', () => musicControl('toggle'), { big: true }),
-        ctrlBtn('next', 'Suivant', () => musicControl('next'), { disabled: s.canNext === false })),
-      h('button.btn.btn-ghost', { type: 'button', onclick: () => openPlayerApp(s.package) }, icon('external', { size: 18 }), `Ouvrir ${app}`));
+        ctrlBtn('prev', _t('Précédent'), () => musicControl('previous'), { disabled: s.canPrevious === false }),
+        ctrlBtn(s.playing ? 'pause' : 'play', s.playing ? _t('Pause') : _t('Lecture'), () => musicControl('toggle'), { big: true }),
+        ctrlBtn('next', _t('Suivant'), () => musicControl('next'), { disabled: s.canNext === false })),
+      h('button.btn.btn-ghost', { type: 'button', onclick: () => openPlayerApp(s.package) }, icon('external', { size: 18 }), _t('Ouvrir {0}', app)));
     updatePos();
     tick.set(!!(s.playing && s.duration));
   };
@@ -308,21 +306,19 @@ export async function renderMusic(view, { onCleanup, toast }) {
       input.addEventListener('change', async () => {
         if (!input.checked) return;
         await setPlayer(pkg);
-        toast?.(pkg ? `WestGo pilote ${name}` : 'WestGo pilote l\'app qui joue');
+        toast?.(pkg ? _t('WestGo pilote {0}', name) : _t('WestGo pilote l\'app qui joue'));
       });
       return h('label.music-player', input,
         img ? h('img.music-app-ico', { src: img, alt: '', width: 36, height: 36 }) : h('span.music-app-ico.mp-noart', icon('music', { size: 20 })),
         h('span', h('strong', name), sub ? h('span.small.muted', sub) : null));
     };
     choose.replaceChildren(
-      h('h2', 'App de musique'),
-      h('div.music-players', { role: 'radiogroup', 'aria-label': 'App de musique pilotée' },
-        row('', 'Automatique', 'L\'app qui joue en ce moment'),
-        players.map((p) => row(p.package, p.name, p.active ? 'En cours de lecture' : '', p.icon))),
-      players.length ? null : h('p.small.muted', 'Aucune app de musique trouvée sur ce téléphone.'),
-      h('p.small.muted', 'Toute app qui se pilote depuis l\'écran de verrouillage ou un casque Bluetooth fonctionne : '
-        + 'Spotify, Deezer, Poweramp, Harmonoid, Napster, Nyx, YouTube Music, VLC… Pour la radio en direct, installez Radio Garden '
-        + '(radios du monde entier) : WestGo affiche la station écoutée et la met en pause ou la relance.'));
+      h('h2', _t('App de musique')),
+      h('div.music-players', { role: 'radiogroup', 'aria-label': _t('App de musique pilotée') },
+        row('', _t('Automatique'), _t('L\'app qui joue en ce moment')),
+        players.map((p) => row(p.package, p.name, p.active ? _t('En cours de lecture') : '', p.icon))),
+      players.length ? null : h('p.small.muted', _t('Aucune app de musique trouvée sur ce téléphone.')),
+      h('p.small.muted', _t('Toute app qui se pilote depuis l\'écran de verrouillage ou un casque Bluetooth fonctionne : Spotify, Deezer, Poweramp, Harmonoid, Napster, Nyx, YouTube Music, VLC… Pour la radio en direct, installez Radio Garden (radios du monde entier) : WestGo affiche la station écoutée et la met en pause ou la relance.')));
   };
 
   let lastPlayer;

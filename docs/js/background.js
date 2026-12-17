@@ -79,3 +79,8 @@ export async function stopBackground(handles = []) {
   for (const h of handles) h.remove?.();
   await getPlugin()?.stop().catch(() => {});
 }
+
+/** Transmet la langue de l'app au natif (notifications, Android Auto, voix). */
+export function syncNativeLanguage(lang) {
+  getPlugin()?.setLanguage?.({ lang }).catch(() => {});
+}

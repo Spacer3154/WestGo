@@ -16,6 +16,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        I18n.init(this);
         registerPlugin(UpdaterPlugin.class);
         registerPlugin(BackgroundGuidancePlugin.class);
         registerPlugin(VigilancePlugin.class);

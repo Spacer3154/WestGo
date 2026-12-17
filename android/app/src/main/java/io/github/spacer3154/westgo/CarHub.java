@@ -165,7 +165,7 @@ final class CarHub {
         if (!d.located() || d.off > 150) return;
         double v = l.hasSpeed() ? l.getSpeed() : 0;
         if (d.arrived()) {
-            say("arrive", "Vous êtes arrivé" + (destName.isEmpty() ? "." : " : " + destName + "."), true);
+            say("arrive", destName.isEmpty() ? I18n.t("Vous êtes arrivé.") : I18n.t("Vous êtes arrivé : {0}", destName) + ".", true);
             return;
         }
         int k = d.nextMan();
@@ -174,11 +174,11 @@ final class CarHub {
             String ins = CarDrive.instruction(d.mans.get(k));
             double far = v > 22 ? 1000 : 500;
             if (m <= Math.max(60, v * 5)) say("man-" + k + "-near", ins + ".", false);
-            else if (m <= far && m > Math.max(150, v * 12)) say("man-" + k + "-far", "Dans " + CarDrive.spokenDist(m) + ", " + lower(ins) + ".", false);
+            else if (m <= far && m > Math.max(150, v * 12)) say("man-" + k + "-far", I18n.t("Dans {0}, {1}", CarDrive.spokenDist(m), lower(ins)) + ".", false);
         }
         CarDrive.Zone z = d.zoneAhead(Math.max(400, v * 20));
         if (z != null) {
-            String sp = z.speed > 0 ? ", vitesse limitée à " + z.speed : "";
+            String sp = z.speed > 0 ? I18n.t(", vitesse limitée à {0}", z.speed) : "";
             String t = z.startM > d.along ? z.label + " dans " + CarDrive.spokenDist(z.startM - d.along) + sp + "." : z.label + sp + ".";
             say("zone-" + z.id, t, true);
         }
@@ -202,19 +202,19 @@ final class CarHub {
         GuidanceService.Look lk = new GuidanceService.Look();
         lk.icon = "🚗";
         long eta = System.currentTimeMillis() + d.remainingSec() * 1000;
-        String arr = "Arrivée à " + GuidanceTracker.fmtTime((eta - dayMs) / 60000.0);
+        String arr = I18n.t("Arrivée à {0}", GuidanceTracker.fmtTime((eta - dayMs) / 60000.0));
         if (!d.located()) {
-            n.title = "En route vers " + (destName.isEmpty() ? "la destination" : destName);
+            n.title = I18n.t("En voiture vers {0}", destName.isEmpty() ? I18n.t("la destination") : destName);
             n.text = arr;
         } else if (d.arrived()) {
-            n.title = "Vous êtes arrivé" + (destName.isEmpty() ? "" : " : " + destName);
-            n.text = "Trajet terminé";
+            n.title = destName.isEmpty() ? I18n.t("Vous êtes arrivé.") : I18n.t("Vous êtes arrivé : {0}", destName);
+            n.text = I18n.t("Trajet terminé");
             lk.icon = "🏁";
-            lk.chip = "Arrivé";
+            lk.chip = I18n.t("Arrivé");
         } else {
             int k = d.nextMan();
             double m = d.distTo(k);
-            n.title = k >= 0 ? CarDrive.instruction(d.mans.get(k)) : "Continuez vers " + destName;
+            n.title = k >= 0 ? CarDrive.instruction(d.mans.get(k)) : I18n.t("Continuez vers {0}", destName);
             lk.chip = CarDrive.distLabel(m);
             n.text = lk.chip + " · " + arr;
         }

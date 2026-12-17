@@ -218,7 +218,7 @@ final class CarNavScreen extends Screen implements CarHub.Listener, DefaultLifec
         CarDrive.Zone z = d.zoneAhead(Math.max(500, v * 25));
         if (z != null && shown.add("zone-" + z.id)) {
             String title = z.label + (z.speed > 0 ? " · " + z.speed + " km/h" : "");
-            String sub = z.startM > d.along ? "Dans " + CarDrive.distLabel(z.startM - d.along) : "Vous entrez dans la zone";
+            String sub = z.startM > d.along ? I18n.t("Dans {0}", CarDrive.distLabel(z.startM - d.along)) : I18n.t("Vous entrez dans la zone");
             show(("zone-" + z.id).hashCode(), title, sub);
         }
         for (int k = 0; k < d.traffic.size(); k++) {
@@ -227,7 +227,7 @@ final class CarNavScreen extends Screen implements CarHub.Listener, DefaultLifec
             double ahead = t.atM - d.along;
             if (ahead <= 0 || ahead > 2000) continue;
             String key = "traffic-" + k + "-" + Math.round(t.atM);
-            if (shown.add(key)) show(key.hashCode(), t.label, "Dans " + CarDrive.distLabel(ahead));
+            if (shown.add(key)) show(key.hashCode(), t.label, I18n.t("Dans {0}", CarDrive.distLabel(ahead)));
         }
     }
 
@@ -258,7 +258,7 @@ final class CarNavScreen extends Screen implements CarHub.Listener, DefaultLifec
 
         ActionStrip.Builder strip = new ActionStrip.Builder();
         if (CarHub.active()) {
-            strip.addAction(new Action.Builder().setTitle("Arrêter").setOnClickListener(this::stopGuidance).build());
+            strip.addAction(new Action.Builder().setTitle(I18n.t("Arrêter")).setOnClickListener(this::stopGuidance).build());
         } else {
             strip.addAction(new Action.Builder().setTitle("Aide").setOnClickListener(
                 () -> getScreenManager().push(new HelpScreen(getCarContext()))).build());
@@ -286,7 +286,7 @@ final class CarNavScreen extends Screen implements CarHub.Listener, DefaultLifec
                 else transitInfo(b);
             } else {
                 b.setNavigationInfo(new MessageInfo.Builder("WestGo")
-                    .setText("Lancez un trajet dans WestGo sur le téléphone : le guidage s'affichera ici.")
+                    .setText(I18n.t("Lancez un trajet dans WestGo sur le téléphone : le guidage s'affichera ici."))
                     .build());
             }
         } catch (Exception e) {
@@ -308,14 +308,14 @@ final class CarNavScreen extends Screen implements CarHub.Listener, DefaultLifec
             return;
         }
         if (d.arrived()) {
-            b.setNavigationInfo(new MessageInfo.Builder("Vous êtes arrivé").setText(dest).build());
+            b.setNavigationInfo(new MessageInfo.Builder(I18n.t("Vous êtes arrivé.")).setText(dest).build());
             return;
         }
         long eta = System.currentTimeMillis() + d.remainingSec() * 1000;
         TravelEstimate est = estimate(d.remaining(), eta, d.remainingSec());
         int k = d.nextMan();
         if (k < 0) {
-            b.setNavigationInfo(new MessageInfo.Builder("Continuez vers " + dest).build());
+            b.setNavigationInfo(new MessageInfo.Builder(I18n.t("Continuez vers {0}", dest)).build());
         } else {
             Step cur = step(d.mans.get(k));
             RoutingInfo.Builder r = new RoutingInfo.Builder().setCurrentStep(cur, distance(d.distTo(k)));
@@ -337,7 +337,7 @@ final class CarNavScreen extends Screen implements CarHub.Listener, DefaultLifec
     }
 
     private void transitInfo(NavigationTemplate.Builder b) {
-        String title = CarHub.title != null && !CarHub.title.isEmpty() ? CarHub.title : "Guidage WestGo";
+        String title = CarHub.title != null && !CarHub.title.isEmpty() ? CarHub.title : I18n.t("Guidage WestGo");
         MessageInfo.Builder m = new MessageInfo.Builder(title);
         if (CarHub.text != null && !CarHub.text.isEmpty()) m.setText(CarHub.text);
         m.setImage(CarIcons.badge(CarHub.look));
@@ -381,8 +381,7 @@ final class CarNavScreen extends Screen implements CarHub.Listener, DefaultLifec
         @Override
         public Template onGetTemplate() {
             return new MessageTemplate.Builder(
-                "Choisissez un itinéraire dans WestGo sur le téléphone (voiture ou transports) et lancez le guidage : "
-                    + "les consignes, l'heure d'arrivée et les zones de contrôle s'affichent ici.")
+                I18n.t("Choisissez un itinéraire dans WestGo sur le téléphone (voiture ou transports) et lancez le guidage : les consignes, l'heure d'arrivée et les zones de contrôle s'affichent ici."))
                 .setTitle("WestGo")
                 .setHeaderAction(Action.BACK)
                 .build();

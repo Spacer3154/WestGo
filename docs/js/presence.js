@@ -3,6 +3,7 @@
 // l'app Discord installée sur le téléphone : aucun token ni identifiant n'est demandé à l'utilisateur).
 // Sur le web ou sans le plugin, toutes les fonctions sont sans effet.
 import { getSetting, setSetting } from './db.js';
+import { t as _t } from './i18n.js';
 
 // Niveau de détail du statut, choisi dans « Paramètres ». Du plus discret au plus précis :
 //   off     : rien n'est affiché sur Discord ;
@@ -10,10 +11,10 @@ import { getSetting, setSetting } from './db.js';
 //   reseau  : le mode et le réseau (« En bus sur Bibus »), sans ligne, arrêt, direction ni horaire ;
 //   complet : ligne, direction, arrêt de descente et minuteur jusqu'à l'arrivée.
 export const PRESENCE_LEVELS = [
-  ['off', 'Désactivé', 'Rien n\'apparaît dans votre statut Discord.'],
-  ['app', 'Discret', 'Seulement « Utilise WestGo », sans page consultée ni trajet.'],
-  ['reseau', 'Réseau', 'Le mode et le réseau (« En bus sur Bibus »), sans ligne, arrêt, direction ni horaire.'],
-  ['complet', 'Complet', 'Ligne, direction, arrêt de descente et minuteur jusqu\'à l\'arrivée.'],
+  ['off', _t('Désactivé'), _t('Rien n\'apparaît dans votre statut Discord.')],
+  ['app', _t('Discret'), _t('Seulement « Utilise WestGo », sans page consultée ni trajet.')],
+  ['reseau', _t('Réseau'), _t('Le mode et le réseau (« En bus sur Bibus »), sans ligne, arrêt, direction ni horaire.')],
+  ['complet', _t('Complet'), _t('Ligne, direction, arrêt de descente et minuteur jusqu\'à l\'arrivée.')],
 ];
 const DEFAULT_LEVEL = 'reseau';
 const SETTING = 'discordPresenceLevel';
@@ -76,7 +77,7 @@ function forLevel(a, lvl) {
   if (!a) return null;
   if (lvl === 'complet') return clean(a);
   if (lvl === 'reseau' && a.reseau) return clean({ ...a.reseau, start: sessionStart });
-  return clean({ details: 'Utilise WestGo', state: 'Transports du Grand Ouest', start: sessionStart });
+  return clean({ details: _t('Utilise WestGo'), state: _t('Transports du Grand Ouest'), start: sessionStart });
 }
 
 async function push() {
@@ -116,7 +117,7 @@ export function clearPresence() {
  * reseau = { details, state } pour le niveau « Réseau » (sans nom d'arrêt ni de ligne) ; à défaut,
  * details et state ne doivent rien dévoiler de plus que le type de page.
  */
-export function setBrowsing(details, state = 'WestGo, transports du Grand Ouest', reseau) {
+export function setBrowsing(details, state = _t('WestGo, transports du Grand Ouest'), reseau) {
   browse = { details, state, start: sessionStart, reseau: reseau || { details, state } };
   return push();
 }

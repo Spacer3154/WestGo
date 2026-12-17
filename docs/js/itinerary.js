@@ -25,9 +25,10 @@ import { startGuidance, whenStyleReady } from './guidance.js';
 import { recordTrip } from './stats.js';
 import { loadAlerts, hasAlertsSource } from './alerts.js';
 import { buildBlocked, activeBetween, legAlerts, cleanTitle } from './disruptions.js';
+import { t as _t, DEC, LOCALE } from './i18n.js';
 
 const RECENT_KEY = 'itinerary-recent';
-const MODE = { 0: 'Tram', 1: 'Métro', 2: 'Train', 3: 'Bus', 4: 'Bateau', 5: 'Tram', 6: 'Téléphérique', 7: 'Funiculaire', 11: 'Trolley', 12: 'Monorail' };
+const MODE = { 0: _t('Tram'), 1: _t('Métro'), 2: _t('Train'), 3: _t('Bus'), 4: _t('Bateau'), 5: _t('Tram'), 6: _t('Téléphérique'), 7: _t('Funiculaire'), 11: _t('Trolley'), 12: _t('Monorail') };
 const ICON = { 0: '🚊', 1: '🚇', 2: '🚆', 3: '🚌', 4: '⛴️', 5: '🚋', 6: '🚡', 7: '🚞', 11: '🚎', 12: '🚝' };
 const LAYERS = ['itin-walk', 'itin-casing', 'itin-line', 'itin-inner', 'itin-labels', 'itin-points', 'itin-ends', 'itin-target', 'itin-me-acc', 'itin-me'];
 const SOURCES = ['itin-lines', 'itin-points', 'itin-target', 'itin-me'];
@@ -36,17 +37,17 @@ const MAX_VIAS = 5;
 const LONG_PRESS_MS = 550;
 const PAX_KEY = 'itinerary-passengers';
 const CAR_OPTS_KEY = 'car-options'; // { toll, motorway, ferry, tunnel, young }
-const TRAVEL_MODES = [['all', 'Tous'], ['transit', '🚌 Transports'], ['car', '🚗 Voiture']];
+const TRAVEL_MODES = [['all', _t('Tous')], ['transit', _t('🚌 Transports')], ['car', _t('🚗 Voiture')]];
 const CAR_LAYERS = ['itin-carp-alt', 'itin-carp-hit', 'itin-carp-casing', 'itin-carp-line', 'itin-carp-ends', 'itin-carp-st', 'itin-carp-st-label'];
 const CAR_SOURCES = ['itin-carp', 'itin-carp-pts', 'itin-carp-st'];
-const SORTS = [['dep', 'Départ'], ['dur', 'Plus rapide'], ['transfers', 'Moins de changements'], ['walk', 'Moins de marche']];
+const SORTS = [['dep', _t('Départ')], ['dur', _t('Plus rapide')], ['transfers', _t('Moins de changements')], ['walk', _t('Moins de marche')]];
 
 // Libellé d'une correspondance (voir transferChecks)
 export function transferLabel(tc) {
   const m = Math.max(0, tc.margin);
-  if (tc.level === 'ok') return `Correspondance assurée · ${m} min d'attente`;
-  if (tc.level === 'warn') return `Correspondance serrée · ${m} min`;
-  return m > 0 ? `Correspondance risquée · ${m} min` : 'Correspondance risquée';
+  if (tc.level === 'ok') return _t('Correspondance assurée · {0} min d\'attente', m);
+  if (tc.level === 'warn') return _t('Correspondance serrée · {0} min', m);
+  return m > 0 ? _t('Correspondance risquée · {0} min', m) : _t('Correspondance risquée');
 }
 
 // ---------------------------------------------------------------- petits utilitaires DOM
@@ -75,7 +76,7 @@ function badge(route) {
 // Pictogramme piéton (même tracé que l'icône « directions_walk » de Material, Apache 2.0)
 const WALK_SVG = '<svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false"><path fill="currentColor" d="M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9 7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7"/></svg>';
 function walkIcon(cls = 'itin-walk-ico') {
-  const el = h('span', { class: cls, role: 'img', 'aria-label': 'À pied' });
+  const el = h('span', { class: cls, role: 'img', 'aria-label': _t('À pied') });
   el.innerHTML = WALK_SVG;
   return el;
 }
@@ -91,11 +92,11 @@ async function loadTraffic(nets, fromSec, toSec) {
   return out;
 }
 
-const duration = (min) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`);
-const timeLabel = (min) => fmtTime(min) + (min >= 1440 ? ' (+1 j)' : min < 0 ? ' (veille)' : '');
+const duration = (min) => (min < 60 ? _t('{0} min', min) : _t('{0} h {1}', Math.floor(min / 60), String(min % 60).padStart(2, '0')));
+const timeLabel = (min) => fmtTime(min) + (min >= 1440 ? _t(' (+1 j)') : min < 0 ? ' (veille)' : '');
 const walkDist = (j) => j.legs.reduce((acc, l) => acc + (l.mode === 'walk' ? l.dist * 1.25 : 0), 0);
 const toLocalInput = (d) => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-const distLabel = (m) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`);
+const distLabel = (m) => (m < 1000 ? _t('{0} m', Math.round(m / 10) * 10) : _t('{0} km', (m / 1000).toFixed(1).replace('.', DEC)));
 
 function ensureCss() {
   if (document.getElementById('itinerary-css')) return;
@@ -155,7 +156,7 @@ const inBox = (b, p, m = 0.02) => b && p.lon >= b[0] - m && p.lon <= b[2] + m &&
 // ---------------------------------------------------------------- voiture : petits utilitaires
 
 const EVENT_ICON = { accident: '💥', bouchon: '🚗', travaux: '🚧', fermeture: '⛔', autre: '⚠' };
-const EVENT_LABEL = { accident: 'Accident', bouchon: 'Bouchon', travaux: 'Travaux', fermeture: 'Route fermée', autre: 'Événement' };
+const EVENT_LABEL = { accident: _t('Accident'), bouchon: _t('Bouchon'), travaux: _t('Travaux'), fermeture: _t('Route fermée'), autre: _t('Événement') };
 function maneuverArrowLite({ type, modifier }) {
   if (type === 'arrive') return '🏁';
   if (/roundabout|rotary/.test(type || '')) return '⟳';
@@ -200,25 +201,25 @@ class ItineraryView {
 
   // ---------- écran 1 : formulaire
   render() {
-    this.fromInput = h('input', { type: 'search', class: 'itin-input', placeholder: 'Départ : arrêt, adresse, lieu…', autocomplete: 'off', 'aria-label': 'Départ' });
-    this.toInput = h('input', { type: 'search', class: 'itin-input', placeholder: 'Arrivée : arrêt, adresse, lieu…', autocomplete: 'off', 'aria-label': 'Arrivée' });
+    this.fromInput = h('input', { type: 'search', class: 'itin-input', placeholder: _t('Départ : arrêt, adresse, lieu…'), autocomplete: 'off', 'aria-label': _t('Départ') });
+    this.toInput = h('input', { type: 'search', class: 'itin-input', placeholder: _t('Arrivée : arrêt, adresse, lieu…'), autocomplete: 'off', 'aria-label': _t('Arrivée') });
     const now = new Date();
     now.setSeconds(0, 0);
-    this.when = h('input', { type: 'datetime-local', class: 'itin-when', value: toLocalInput(now), 'aria-label': 'Date et heure' });
-    this.mode = h('select', { class: 'itin-mode-select', 'aria-label': 'Partir ou arriver' },
-      h('option', { value: 'dep' }, 'Départ'), h('option', { value: 'arr' }, 'Arrivée'));
+    this.when = h('input', { type: 'datetime-local', class: 'itin-when', value: toLocalInput(now), 'aria-label': _t('Date et heure') });
+    this.mode = h('select', { class: 'itin-mode-select', 'aria-label': _t('Partir ou arriver') },
+      h('option', { value: 'dep' }, _t('Départ')), h('option', { value: 'arr' }, _t('Arrivée')));
     this.sort = 'dep';
     this.vias = []; // étapes : [{ id, place, input, row }]
     this.viaSeq = 0;
     this.viaBox = h('div', { class: 'itin-vias' });
-    this.addViaBtn = h('button', { class: 'itin-icon itin-addvia', type: 'button', 'aria-label': 'Ajouter une étape', title: 'Ajouter une étape', onclick: () => this.addVia() }, '+');
+    this.addViaBtn = h('button', { class: 'itin-icon itin-addvia', type: 'button', 'aria-label': _t('Ajouter une étape'), title: _t('Ajouter une étape'), onclick: () => this.addVia() }, '+');
     this.travel = 'all';
     this.passengers = 1;
     this.paxLabel = h('span', { class: 'itin-pax-n', 'aria-live': 'polite' }, '1');
     const paxBtn = (d, label, txt) => h('button', { class: 'itin-pax-btn', type: 'button', 'aria-label': label, onclick: () => this.setPassengers(this.passengers + d) }, txt);
-    this.paxBox = h('div', { class: 'itin-pax', title: 'Nombre de personnes (coût du trajet)' },
-      h('span', { 'aria-hidden': 'true' }, '👥'), paxBtn(-1, 'Une personne de moins', '−'), this.paxLabel, paxBtn(1, 'Une personne de plus', '+'));
-    this.travelBox = h('div', { class: 'itin-travel', role: 'radiogroup', 'aria-label': 'Modes de transport' });
+    this.paxBox = h('div', { class: 'itin-pax', title: _t('Nombre de personnes (coût du trajet)') },
+      h('span', { 'aria-hidden': 'true' }, '👥'), paxBtn(-1, _t('Une personne de moins'), '−'), this.paxLabel, paxBtn(1, _t('Une personne de plus'), '+'));
+    this.travelBox = h('div', { class: 'itin-travel', role: 'radiogroup', 'aria-label': _t('Modes de transport') });
     this.drawTravel();
     getSetting(MODES_KEY).then((v) => { if (v && v !== this.travel && !this.ctx.travel) { this.travel = v; this.drawTravel(); } }).catch(() => {});
     getSetting(PAX_KEY).then((v) => { if (v > 1) this.setPassengers(v, { silent: true }); }).catch(() => {});
@@ -229,23 +230,23 @@ class ItineraryView {
     this.status = h('p', { class: 'itin-status', role: 'status' });
     this.list = h('div', { class: 'itin-results' });
 
-    const back = this.ctx.close ? h('button', { class: 'itin-icon', type: 'button', 'aria-label': 'Retour', onclick: () => this.ctx.close() }, '‹') : null;
+    const back = this.ctx.close ? h('button', { class: 'itin-icon', type: 'button', 'aria-label': _t('Retour'), onclick: () => this.ctx.close() }, '‹') : null;
     this.header = h('div', { class: 'itin-head' },
-      h('div', { class: 'itin-title' }, back, h('h1', {}, 'Itinéraire')),
+      h('div', { class: 'itin-title' }, back, h('h1', {}, _t('Itinéraire'))),
       h('div', { class: 'itin-fields' },
         h('div', { class: 'itin-dots', 'aria-hidden': 'true' }, h('span', { class: 'dot-from' }), h('span', { class: 'dot-line' }), h('span', { class: 'dot-to' })),
         h('div', { class: 'itin-inputs' }, this.fromInput, this.viaBox, this.toInput),
         h('div', { class: 'itin-field-btns' },
-          h('button', { class: 'itin-icon itin-swap', type: 'button', 'aria-label': 'Inverser départ et arrivée', onclick: () => this.swap() }, '⇅'),
+          h('button', { class: 'itin-icon itin-swap', type: 'button', 'aria-label': _t('Inverser départ et arrivée'), onclick: () => this.swap() }, '⇅'),
           this.addViaBtn),
       ),
       h('div', { class: 'itin-row' },
         h('div', { class: 'itin-when-label' }, this.mode, this.when),
-        h('button', { class: 'itin-now', type: 'button', title: 'Partir maintenant', 'aria-label': 'Partir maintenant', onclick: () => { this.mode.value = 'dep'; this.when.value = toLocalInput(new Date()); this.search(); } }, '⟳'),
+        h('button', { class: 'itin-now', type: 'button', title: _t('Partir maintenant'), 'aria-label': _t('Partir maintenant'), onclick: () => { this.mode.value = 'dep'; this.when.value = toLocalInput(new Date()); this.search(); } }, '⟳'),
       ),
       h('div', { class: 'itin-row' }, this.travelBox, this.paxBox),
-      h('button', { class: 'itin-expand', type: 'button', onclick: () => this.root.classList.remove('itin-compact') }, 'Heure, personnes, modes… ▾'),
-      h('button', { class: 'itin-go', type: 'button', onclick: () => this.search() }, 'Rechercher'),
+      h('button', { class: 'itin-expand', type: 'button', onclick: () => this.root.classList.remove('itin-compact') }, _t('Heure, personnes, modes… ▾')),
+      h('button', { class: 'itin-go', type: 'button', onclick: () => this.search() }, _t('Rechercher')),
     );
     this.body = h('div', { class: 'itin-body' }, this.suggest, this.status, this.list, this.carBox);
     this.root = h('div', { class: 'itin' }, this.header, this.body);
@@ -298,9 +299,9 @@ class ItineraryView {
   addVia({ place = null, index = this.vias.length, focus = !place } = {}) {
     if (this.vias.length >= MAX_VIAS) return null;
     const id = `via${++this.viaSeq}`;
-    const input = h('input', { type: 'search', class: 'itin-input itin-input-via', placeholder: 'Étape : adresse, lieu…', autocomplete: 'off', 'aria-label': 'Étape' });
+    const input = h('input', { type: 'search', class: 'itin-input itin-input-via', placeholder: _t('Étape : adresse, lieu…'), autocomplete: 'off', 'aria-label': _t('Étape') });
     const row = h('div', { class: 'itin-via' }, input,
-      h('button', { class: 'itin-via-del', type: 'button', 'aria-label': 'Retirer l\'étape', title: 'Retirer l\'étape', onclick: () => this.removeVia(id) }, '×'));
+      h('button', { class: 'itin-via-del', type: 'button', 'aria-label': _t('Retirer l\'étape'), title: _t('Retirer l\'étape'), onclick: () => this.removeVia(id) }, '×'));
     const v = { id, place, input, row };
     this.vias.splice(Math.max(0, Math.min(index, this.vias.length)), 0, v);
     this.viaBox.replaceChildren(...this.vias.map((x) => x.row));
@@ -334,7 +335,7 @@ class ItineraryView {
       const cost = d(seq[k], { lat, lon }) + d({ lat, lon }, seq[k + 1]) - d(seq[k], seq[k + 1]);
       if (cost < bestCost) { bestCost = cost; best = k; }
     }
-    const place = { kind: 'place', icon: '📍', label: 'Point sur la carte', lat, lon };
+    const place = { kind: 'place', icon: '📍', label: _t('Point sur la carte'), lat, lon };
     const v = this.addVia({ place, index: best, focus: false });
     if (!v) return;
     navigator.vibrate?.(30);
@@ -369,7 +370,7 @@ class ItineraryView {
   setPassengers(n, { silent = false } = {}) {
     this.passengers = Math.max(1, Math.min(9, n | 0));
     this.paxLabel.textContent = String(this.passengers);
-    this.paxBox.title = `${this.passengers} personne${this.passengers > 1 ? 's' : ''} (coût du trajet)`;
+    this.paxBox.title = _t('{0} personne{1} (coût du trajet)', this.passengers, this.passengers > 1 ? 's' : '');
     if (silent) return;
     setSetting(PAX_KEY, this.passengers).catch(() => {});
     // le coût se recalcule sans relancer la recherche
@@ -418,7 +419,7 @@ class ItineraryView {
 
     if (!q) {
       if ('geolocation' in navigator || this.ctx.position) {
-        items.push(row('◎', 'Ma position', 'Position GPS actuelle', () => ({ kind: 'position', label: 'Ma position', pending: true })));
+        items.push(row('◎', _t('Ma position'), _t('Position GPS actuelle'), () => ({ kind: 'position', label: _t('Ma position'), pending: true })));
       }
       const recent = (await getSetting(RECENT_KEY).catch(() => null)) || [];
       for (const r of recent.slice(0, 6)) items.push(row(r.kind === 'stop' ? '🚏' : r.icon || '🕘', r.label, r.detail, () => r));
@@ -431,11 +432,11 @@ class ItineraryView {
     if (input.value.trim() !== q) return;
     for (const { net, stop } of stops.slice(0, 8)) {
       const routes = net.routesById ? (stop.routes || []).slice(0, 5).map((id) => badge(net.routesById.get(id))) : [];
-      items.push(row('🚏', stop.name, `Arrêt · ${net.name}${net.city && net.city !== net.name ? ` (${net.city})` : ''}`,
-        () => ({ kind: 'stop', label: stop.name, detail: `Arrêt · ${net.name}`, lat: stop.lat, lon: stop.lon, netId: net.id, stopId: stop.id }),
+      items.push(row('🚏', stop.name, _t('Arrêt · {0}{1}', net.name, net.city && net.city !== net.name ? ` (${net.city})` : ''),
+        () => ({ kind: 'stop', label: stop.name, detail: _t('Arrêt · {0}', net.name), lat: stop.lat, lon: stop.lon, netId: net.id, stopId: stop.id }),
         h('span', { class: 'itin-sbadges' }, routes)));
     }
-    this.renderSuggest(items, q.length >= 3 ? 'Recherche des adresses et des lieux…' : null);
+    this.renderSuggest(items, q.length >= 3 ? _t('Recherche des adresses et des lieux…') : null);
 
     // adresses (après une courte pause de frappe)
     clearTimeout(this.geoTimer);
@@ -456,9 +457,9 @@ class ItineraryView {
       if (input.value.trim() !== q) return;
       for (const a of addrs) items.push(row(a.icon || '📍', a.label, a.detail, () => ({ ...a })));
       this.renderSuggest(items, addrs.length ? null
-        : !navigator.onLine ? 'Hors-ligne : seuls les arrêts sont proposés'
-          : failed ? 'Recherche d\'adresses indisponible pour le moment. Réessayez dans un instant.'
-            : stops.length ? null : 'Aucun résultat');
+        : !navigator.onLine ? _t('Hors-ligne : seuls les arrêts sont proposés')
+          : failed ? _t('Recherche d\'adresses indisponible pour le moment. Réessayez dans un instant.')
+            : stops.length ? null : _t('Aucun résultat'));
     }, 300);
   }
 
@@ -515,17 +516,17 @@ class ItineraryView {
     this.suggest.hidden = true;
     this.showLists();
     if (!this.from || !this.to) {
-      this.status.textContent = 'Choisissez un départ et une arrivée.';
+      this.status.textContent = _t('Choisissez un départ et une arrivée.');
       return;
     }
     const token = (this.token = {});
     this.list.replaceChildren();
-    this.status.textContent = 'Calcul en cours…';
+    this.status.textContent = _t('Calcul en cours…');
     try {
       this.from = await this.resolvePosition(this.from);
       this.to = await this.resolvePosition(this.to);
     } catch {
-      this.status.textContent = 'Position GPS indisponible : autorisez la localisation ou choisissez un arrêt.';
+      this.status.textContent = _t('Position GPS indisponible : autorisez la localisation ou choisissez un arrêt.');
       return;
     }
     this.remember(this.from);
@@ -547,18 +548,18 @@ class ItineraryView {
     if (!metas.length) {
       const any = (await this.networks()).some((m) => m.files?.timetable);
       this.status.textContent = any
-        ? 'Aucun réseau de WestGo ne dessert ce secteur.'
-        : 'Les données d\'itinéraire ne sont pas encore publiées. Elles arrivent avec la prochaine mise à jour nocturne.';
+        ? _t('Aucun réseau de WestGo ne dessert ce secteur.')
+        : _t('Les données d\'itinéraire ne sont pas encore publiées. Elles arrivent avec la prochaine mise à jour nocturne.');
       return;
     }
     const key = metas.map((m) => `${m.id}@${m.updated_at || ''}`).sort().join(',');
     let graph = graphCache.get(key);
     if (!graph) {
-      this.status.textContent = `Chargement des horaires (${metas.length} réseau${metas.length > 1 ? 'x' : ''})…`;
+      this.status.textContent = _t('Chargement des horaires ({0} réseau{1})…', metas.length, metas.length > 1 ? 'x' : '');
       const nets = (await Promise.all(metas.map((m) => loadNet(m).catch(() => null)))).filter(Boolean);
       if (token !== this.token) return;
       if (!nets.length) {
-        this.status.textContent = 'Horaires indisponibles hors-ligne pour ce secteur. Réessayez avec une connexion.';
+        this.status.textContent = _t('Horaires indisponibles hors-ligne pour ce secteur. Réessayez avec une connexion.');
         return;
       }
       graph = buildGraph(nets);
@@ -588,7 +589,7 @@ class ItineraryView {
 
     const arriveBy = this.mode.value === 'arr';
 
-    this.status.textContent = 'Calcul en cours…';
+    this.status.textContent = _t('Calcul en cours…');
     // perturbations : arrêts non desservis, courses supprimées, fins de service anticipées
     const windowStart = (day.getTime() + (depMin - (arriveBy ? 480 : 0)) * 60000) / 1000;
     const traffic = await loadTraffic(graph.networks, windowStart, windowStart + 18 * 3600);
@@ -676,7 +677,7 @@ class ItineraryView {
     this.carError = null;
     this.carOpen = this.travel === 'car';
     if (this.travel === 'transit') { this.carBox.replaceChildren(); this.showLists(); return; }
-    this.carBox.replaceChildren(h('p', { class: 'itin-car-wait' }, '🚗 Calcul des itinéraires en voiture…'));
+    this.carBox.replaceChildren(h('p', { class: 'itin-car-wait' }, _t('🚗 Calcul des itinéraires en voiture…')));
     this.showLists();
     const ctl = (this.carAbort = new AbortController());
     const when = new Date(this.when.value || Date.now());
@@ -694,9 +695,9 @@ class ItineraryView {
     } catch (e) {
       if (token !== this.token || ctl.signal.aborted) return;
       console.warn('[WestGo] itinéraire voiture', e, e?.errors);
-      this.carError = !navigator.onLine ? 'Itinéraire en voiture indisponible hors-ligne.'
-        : e?.avoided ? 'Aucun itinéraire en voiture ne respecte ces options. Essayez d\'en retirer une.'
-          : 'Itinéraire en voiture indisponible pour le moment.';
+      this.carError = !navigator.onLine ? _t('Itinéraire en voiture indisponible hors-ligne.')
+        : e?.avoided ? _t('Aucun itinéraire en voiture ne respecte ces options. Essayez d\'en retirer une.')
+          : _t('Itinéraire en voiture indisponible pour le moment.');
     }
     this.renderCar();
   }
@@ -716,23 +717,23 @@ class ItineraryView {
     const routes = this.carRoutes || [];
     const out = [];
     const head = h('div', { class: 'itin-car-head' },
-      h('h2', {}, '🚗 En voiture'),
-      h('a', { class: 'itin-car-profile', href: '#/ma-voiture' }, this.car ? carLabel(this.car) : 'Renseigner ma voiture'));
+      h('h2', {}, _t('🚗 En voiture')),
+      h('a', { class: 'itin-car-profile', href: '#/ma-voiture' }, this.car ? carLabel(this.car) : _t('Renseigner ma voiture')));
     out.push(head, this.carOptionsRow());
     if (this.carError) out.push(h('p', { class: 'itin-car-wait' }, this.carError));
     const shown = this.carOpen || this.travel === 'car' ? routes : routes.slice(0, 1);
     shown.forEach((r, i) => out.push(this.carCard(r, i)));
     if (!this.carOpen && this.travel !== 'car' && routes.length > 1) {
-      out.push(h('button', { class: 'itin-more', type: 'button', onclick: () => { this.carOpen = true; this.renderCar(); } }, `Voir les ${routes.length} itinéraires en voiture`));
+      out.push(h('button', { class: 'itin-more', type: 'button', onclick: () => { this.carOpen = true; this.renderCar(); } }, _t('Voir les {0} itinéraires en voiture', routes.length)));
     }
     if (routes.length) {
       const p = this.prices;
       out.push(h('p', { class: 'itin-car-note' },
-        `Coûts estimés pour ${this.passengers} personne${this.passengers > 1 ? 's' : ''} : `,
-        p?.source === 'live' ? `prix moyens à la pompe autour du départ (${p.n} stations)` : 'prix moyens indicatifs (flux des prix indisponible)',
-        ', péages au km, dénivelé compris. Trafic estimé selon l\'heure',
-        routes.some((r) => r.events?.length) ? ' et les événements routiers signalés.' : '.'));
-      if (!this.car) out.push(h('p', { class: 'itin-car-note' }, 'Profil de voiture par défaut (compacte essence). ', h('a', { href: '#/ma-voiture' }, 'Renseignez votre voiture'), ' pour un coût plus juste.'));
+        _t('Coûts estimés pour {0} personne{1} : ', this.passengers, this.passengers > 1 ? 's' : ''),
+        p?.source === 'live' ? _t('prix moyens à la pompe autour du départ ({0} stations)', p.n) : _t('prix moyens indicatifs (flux des prix indisponible)'),
+        _t(', péages au km, dénivelé compris. Trafic estimé selon l\'heure'),
+        routes.some((r) => r.events?.length) ? _t(' et les événements routiers signalés.') : '.'));
+      if (!this.car) out.push(h('p', { class: 'itin-car-note' }, _t('Profil de voiture par défaut (compacte essence). '), h('a', { href: '#/ma-voiture' }, _t('Renseignez votre voiture')), _t(' pour un coût plus juste.')));
     }
     this.carBox.replaceChildren(...out);
     this.showLists();
@@ -746,16 +747,16 @@ class ItineraryView {
     if (!(this.carSel >= 0 && this.carSel < routes.length)) this.carSel = 0;
     const r = routes[this.carSel];
     const { dep, arr } = this.carTimes(r);
-    const hm = (t) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const hm = (t) => new Date(t).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
     const c = r.cost;
     const nOpts = avoidCount(this.carOpts) + (this.carOpts.young ? 1 : 0);
     const optsPanel = h('div', { class: 'itin-cmap-opts', hidden: !this.carOptsShown }, this.carOptionsInner());
     const optsBtn = h('button', { class: `itin-cmap-btn${nOpts ? ' on' : ''}`, type: 'button', 'aria-expanded': String(!!this.carOptsShown),
       onclick: () => { this.carOptsShown = !this.carOptsShown; optsPanel.hidden = !this.carOptsShown; optsBtn.setAttribute('aria-expanded', String(this.carOptsShown)); } },
-    `Éviter${nOpts ? ` (${nOpts})` : ''} ▾`);
+    _t('Éviter{0} ▾', nOpts ? ` (${nOpts})` : ''));
     this.carMapSlot = h('div', { class: 'itin-cmap' },
       h('div', { class: 'itin-cmap-over' }, optsBtn, optsPanel),
-      h('div', { class: 'itin-cmap-hint' }, 'Appui long sur une route : ajouter une étape'));
+      h('div', { class: 'itin-cmap-hint' }, _t('Appui long sur une route : ajouter une étape')));
     const evs = (r.events || []).filter((e) => e.kind !== 'fermeture');
     const panel = h('div', { class: 'itin-cmap-panel' },
       h('div', { class: 'itin-card-top' },
@@ -763,26 +764,26 @@ class ItineraryView {
         h('span', { class: 'itin-muted' }, `${distLabel(r.distM)} · ${hm(dep)} → ${hm(arr)}`)),
       viaLabel(r) ? h('strong', { class: 'itin-cmap-via' }, 'Via ', roadNodes(viaLabel(r))) : null,
       h('div', { class: 'itin-tags' }, r.tags.map((t, k) => h('span', { class: `itin-tag${k ? ' itin-tag-soft' : ''}` }, t)),
-        r.closed ? h('span', { class: 'itin-tag itin-tag-closed' }, '⛔ Route fermée signalée') : null,
-        evs.length ? h('span', { class: 'itin-tag itin-tag-traffic' }, `⚠ ${evs.length} événement${evs.length > 1 ? 's' : ''}`) : null,
-        r.young ? h('span', { class: 'itin-tag itin-tag-soft' }, '🔰 Jeune permis') : null),
+        r.closed ? h('span', { class: 'itin-tag itin-tag-closed' }, _t('⛔ Route fermée signalée')) : null,
+        evs.length ? h('span', { class: 'itin-tag itin-tag-traffic' }, _t('⚠ {0} événement{1}', evs.length, evs.length > 1 ? 's' : '')) : null,
+        r.young ? h('span', { class: 'itin-tag itin-tag-soft' }, _t('🔰 Jeune permis')) : null),
       h('div', { class: 'itin-car-sum' },
-        h('span', {}, '💶 ', h('strong', {}, euros(c.eur)), this.passengers > 1 ? ` (${euros(c.perPerson)} / pers.)` : ''),
-        r.gainM != null ? h('span', {}, `⛰ ↗ ${r.gainM} m`) : null,
-        h('span', {}, `🌱 ${co2Label(c.kgPerPerson)} / pers.`)),
+        h('span', {}, '💶 ', h('strong', {}, euros(c.eur)), this.passengers > 1 ? _t(' ({0} / pers.)', euros(c.perPerson)) : ''),
+        r.gainM != null ? h('span', {}, _t('⛰ ↗ {0} m', r.gainM)) : null,
+        h('span', {}, _t('🌱 {0} / pers.', co2Label(c.kgPerPerson)))),
       h('div', { class: 'itin-cmap-actions' },
-        h('button', { class: 'itin-cmap-more', type: 'button', onclick: () => this.renderCarDetail(r) }, 'Détails'),
-        h('button', { class: 'itin-go', type: 'button', onclick: () => this.startCarGuide(r) }, '➤ Y aller')));
+        h('button', { class: 'itin-cmap-more', type: 'button', onclick: () => this.renderCarDetail(r) }, _t('Détails')),
+        h('button', { class: 'itin-go', type: 'button', onclick: () => this.startCarGuide(r) }, _t('➤ Y aller'))));
     const others = routes.map((o, i) => (i === this.carSel ? null : h('button', { class: 'itin-cmap-alt', type: 'button', onclick: () => this.selectCar(i) },
       h('strong', {}, duration(Math.round(o.trafficDurS / 60))),
-      h('span', {}, `${o.label} · ${distLabel(o.distM)}`, viaLabel(o, 2) ? [' · via ', roadNodes(viaLabel(o, 2))] : null),
+      h('span', {}, `${o.label} · ${distLabel(o.distM)}`, viaLabel(o, 2) ? [_t(' · via '), roadNodes(viaLabel(o, 2))] : null),
       h('span', { class: 'itin-muted' }, euros(o.cost.eur))))).filter(Boolean);
     const p = this.prices;
     this.carBox.replaceChildren(this.carMapSlot, panel,
-      others.length ? h('div', { class: 'itin-cmap-others' }, h('small', { class: 'itin-muted' }, 'Autres itinéraires (touchez-les aussi sur la carte)'), others) : null,
+      others.length ? h('div', { class: 'itin-cmap-others' }, h('small', { class: 'itin-muted' }, _t('Autres itinéraires (touchez-les aussi sur la carte)')), others) : null,
       this.carError ? h('p', { class: 'itin-car-wait' }, this.carError) : null,
-      h('p', { class: 'itin-car-note' }, h('a', { class: 'itin-car-profile', href: '#/ma-voiture' }, this.car ? carLabel(this.car) : 'Renseigner ma voiture'),
-        ` · coûts pour ${this.passengers} pers., `, p?.source === 'live' ? `prix à la pompe (${p.n} stations)` : 'prix indicatifs', ', trafic estimé.'));
+      h('p', { class: 'itin-car-note' }, h('a', { class: 'itin-car-profile', href: '#/ma-voiture' }, this.car ? carLabel(this.car) : _t('Renseigner ma voiture')),
+        _t(' · coûts pour {0} pers., ', this.passengers), p?.source === 'live' ? _t('prix à la pompe ({0} stations)', p.n) : _t('prix indicatifs'), _t(', trafic estimé.')));
     this.showLists();
     this.root.classList.add('itin-compact'); // en-tête réduit : la carte tient dans l'écran
     this.carMapActive = true;
@@ -869,9 +870,9 @@ class ItineraryView {
     this.carMarkers = routes.map((o, i) => {
       const at = labelPoint(o, routes.filter((x) => x !== o));
       const delta = Math.round((o.trafficDurS - best) / 60);
-      const el = h('button', { class: `itin-bubble${o === sel ? ' on' : ''}`, type: 'button', 'aria-label': `Itinéraire ${duration(Math.round(o.trafficDurS / 60))}` },
+      const el = h('button', { class: `itin-bubble${o === sel ? ' on' : ''}`, type: 'button', 'aria-label': _t('Itinéraire {0}', duration(Math.round(o.trafficDurS / 60))) },
         h('strong', {}, duration(Math.round(o.trafficDurS / 60))),
-        o === sel ? h('small', {}, o.label) : delta > 0 ? h('small', {}, `+${delta} min`) : null);
+        o === sel ? h('small', {}, o.label) : delta > 0 ? h('small', {}, _t('+{0} min', delta)) : null);
       el.addEventListener('click', (e) => { e.stopPropagation(); this.selectCar(i); });
       return new ML.Marker({ element: el, anchor: 'bottom' }).setLngLat(at).addTo(map);
     });
@@ -894,10 +895,10 @@ class ItineraryView {
       },
     }, this.carOpts[key] ? `✓ ${label}` : label);
     return [
-      h('div', { class: 'itin-car-opts-row' }, h('span', { class: 'itin-muted' }, 'Éviter :'),
+      h('div', { class: 'itin-car-opts-row' }, h('span', { class: 'itin-muted' }, _t('Éviter :')),
         AVOID_OPTIONS.map(([k, label, title]) => chip(k, label, title))),
       h('div', { class: 'itin-car-opts-row' },
-        chip('young', '🔰 Jeune permis', 'Vitesses du permis probatoire : 110 sur autoroute, 100 sur voie express, 80 sur route')),
+        chip('young', _t('🔰 Jeune permis'), _t('Vitesses du permis probatoire : 110 sur autoroute, 100 sur voie express, 80 sur route'))),
     ];
   }
 
@@ -911,17 +912,17 @@ class ItineraryView {
 
   carCard(r, i) {
     const { dep, arr } = this.carTimes(r);
-    const hm = (t) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const hm = (t) => new Date(t).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
     const tags = r.tags.map((t, k) => h('span', { class: `itin-tag${k ? ' itin-tag-soft' : ''}` }, t));
-    if (r.young) tags.push(h('span', { class: 'itin-tag itin-tag-soft' }, '🔰 Vitesses jeune permis'));
-    if (r.closed) tags.unshift(h('span', { class: 'itin-tag itin-tag-closed' }, '⛔ Route fermée signalée'));
+    if (r.young) tags.push(h('span', { class: 'itin-tag itin-tag-soft' }, _t('🔰 Vitesses jeune permis')));
+    if (r.closed) tags.unshift(h('span', { class: 'itin-tag itin-tag-closed' }, _t('⛔ Route fermée signalée')));
     const evs = (r.events || []).filter((e) => e.kind !== 'fermeture');
-    if (evs.length) tags.push(h('span', { class: 'itin-tag itin-tag-traffic' }, `⚠ ${evs.length} événement${evs.length > 1 ? 's' : ''} sur la route`));
+    if (evs.length) tags.push(h('span', { class: 'itin-tag itin-tag-traffic' }, _t('⚠ {0} événement{1} sur la route', evs.length, evs.length > 1 ? 's' : '')));
     const via = viaLabel(r);
     const c = r.cost;
     const bits = [distLabel(r.distM)];
     if (via) bits.push(['via ', roadNodes(via)]);
-    if (r.gainM != null) bits.push(`↗ ${r.gainM} m`);
+    if (r.gainM != null) bits.push(_t('↗ {0} m', r.gainM));
     const card = h('button', { class: 'itin-card itin-card-car', type: 'button', onclick: () => this.renderCarDetail(r) },
       h('div', { class: 'itin-card-top' },
         h('span', { class: 'itin-times' }, `${hm(dep)} → ${hm(arr)}`),
@@ -929,9 +930,9 @@ class ItineraryView {
       h('div', { class: 'itin-tags' }, tags),
       h('div', { class: 'itin-card-bottom' }, bits.flatMap((b, k) => (k ? [' · ', b] : [b]))),
       h('div', { class: 'itin-cost' }, h('span', { 'aria-hidden': 'true' }, '💶'),
-        ` ${euros(c.eur)}`, this.passengers > 1 ? h('span', { class: 'itin-muted' }, ` · ${euros(c.perPerson)} / pers.`) : null,
-        c.tollEur >= 0.5 ? h('span', { class: 'itin-muted' }, ` · dont péages ${euros(c.tollEur)}`) : null),
-      h('div', { class: 'itin-co2' }, h('span', { 'aria-hidden': 'true' }, '🌱'), ` ${co2Label(c.kgPerPerson)} CO₂e / pers.`));
+        ` ${euros(c.eur)}`, this.passengers > 1 ? h('span', { class: 'itin-muted' }, _t(' · {0} / pers.', euros(c.perPerson))) : null,
+        c.tollEur >= 0.5 ? h('span', { class: 'itin-muted' }, _t(' · dont péages {0}', euros(c.tollEur))) : null),
+      h('div', { class: 'itin-co2' }, h('span', { 'aria-hidden': 'true' }, '🌱'), _t(' {0} CO₂e / pers.', co2Label(c.kgPerPerson))));
     if (i === 0) card.classList.add('itin-first');
     return card;
   }
@@ -943,23 +944,23 @@ class ItineraryView {
     this.root.classList.add('itin-detail');
     this.carBox.hidden = true;
     const { dep, arr } = this.carTimes(r);
-    const hm = (t) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const hm = (t) => new Date(t).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
     const c = r.cost;
-    const fuelLines = c.fuel.map((u) => h('li', {}, `${FUELS[u.fuel]?.label || u.fuel} : ${u.qty.toFixed(1).replace('.', ',')} ${FUELS[u.fuel]?.unit || 'L'} · ${euros(u.eur)}`));
-    if (c.tollEur >= 0.01) fuelLines.push(h('li', {}, `Péages (~${Math.round(r.tollKm)} km à péage) : ${euros(c.tollEur)}`));
+    const fuelLines = c.fuel.map((u) => h('li', {}, `${FUELS[u.fuel]?.label || u.fuel} : ${u.qty.toFixed(1).replace('.', DEC)} ${FUELS[u.fuel]?.unit || 'L'} · ${euros(u.eur)}`));
+    if (c.tollEur >= 0.01) fuelLines.push(h('li', {}, _t('Péages (~{0} km à péage) : {1}', Math.round(r.tollKm), euros(c.tollEur))));
     const steps = r.steps.filter((s, k) => k === 0 || s.distM > 0 || s.type === 'arrive').map((s) => h('li', { class: 'itin-car-step' },
       h('span', { class: 'itin-car-arrow', 'aria-hidden': 'true' }, s.type === 'depart' ? '🚗' : maneuverArrowLite(s)),
-      h('span', {}, h('span', {}, roadNodes(s.text)), s.distM >= 50 ? h('small', { class: 'itin-muted' }, ` · puis ${distLabel(s.distM)}`) : null)));
-    const evs = (r.events || []).map((e) => h('li', {}, `${EVENT_ICON[e.kind] || '⚠'} `, roadNodes(e.label || EVENT_LABEL[e.kind] || 'Événement')));
+      h('span', {}, h('span', {}, roadNodes(s.text)), s.distM >= 50 ? h('small', { class: 'itin-muted' }, _t(' · puis {0}', distLabel(s.distM))) : null)));
+    const evs = (r.events || []).map((e) => h('li', {}, `${EVENT_ICON[e.kind] || '⚠'} `, roadNodes(e.label || EVENT_LABEL[e.kind] || _t('Événement'))));
     const risk = r.risk / Math.max(1, r.distM / 1000);
-    const riskLabel = risk < 0.55 ? 'faible' : risk < 0.85 ? 'moyen' : 'plus élevé';
-    const start = h('button', { class: 'itin-go itin-start', type: 'button', onclick: () => this.startCarGuide(r) }, '➤ Démarrer le guidage voiture');
+    const riskLabel = risk < 0.55 ? 'faible' : risk < 0.85 ? 'moyen' : _t('plus élevé');
+    const start = h('button', { class: 'itin-go itin-start', type: 'button', onclick: () => this.startCarGuide(r) }, _t('➤ Démarrer le guidage voiture'));
     this.mapSlot = (this.ctx.map || this.ctx.showMap) ? h('div', { class: 'itin-map-slot' }) : null;
     this.status.textContent = '';
     this.list.replaceChildren(
       h('div', { class: 'itin-tripbar' },
-        h('button', { class: 'itin-tb-btn', type: 'button', 'aria-label': 'Autres trajets', onclick: () => this.backToResults() }, '‹'),
-        h('button', { class: 'itin-tb-route', type: 'button', title: 'Modifier la recherche', onclick: () => this.backToResults() },
+        h('button', { class: 'itin-tb-btn', type: 'button', 'aria-label': _t('Autres trajets'), onclick: () => this.backToResults() }, '‹'),
+        h('button', { class: 'itin-tb-route', type: 'button', title: _t('Modifier la recherche'), onclick: () => this.backToResults() },
           h('span', {}, this.from.label), h('span', { class: 'itin-tb-arrow' }, '→'), h('span', {}, this.to.label))),
       this.mapSlot,
       h('div', { class: 'itin-summary' },
@@ -968,29 +969,29 @@ class ItineraryView {
           h('span', { class: 'itin-dur' }, duration(Math.round(r.trafficDurS / 60)))),
         h('div', { class: 'itin-tags' }, r.tags.map((t) => h('span', { class: 'itin-tag' }, t))),
         h('small', {}, `🚗 ${distLabel(r.distM)}`, viaLabel(r) ? [' via ', roadNodes(viaLabel(r))] : '',
-          ` · sans trafic ${duration(Math.round(r.durS / 60))}`, (r.fastKm ?? r.motorwayKm) >= 1 ? ` · ${Math.round(r.fastKm ?? r.motorwayKm)} km de voie rapide` : ''),
+          _t(' · sans trafic {0}', duration(Math.round(r.durS / 60))), (r.fastKm ?? r.motorwayKm) >= 1 ? _t(' · {0} km de voie rapide', Math.round(r.fastKm ?? r.motorwayKm)) : ''),
         h('div', { class: 'itin-car-sum' },
-          h('span', {}, '💶 ', h('strong', {}, euros(c.eur)), this.passengers > 1 ? ` (${euros(c.perPerson)} / pers.)` : ''),
-          r.gainM != null ? h('span', {}, `⛰ ↗ ${r.gainM} m`) : null,
-          h('span', {}, `🌱 ${co2Label(c.kgPerPerson)} / pers.`)),
+          h('span', {}, '💶 ', h('strong', {}, euros(c.eur)), this.passengers > 1 ? _t(' ({0} / pers.)', euros(c.perPerson)) : ''),
+          r.gainM != null ? h('span', {}, _t('⛰ ↗ {0} m', r.gainM)) : null,
+          h('span', {}, _t('🌱 {0} / pers.', co2Label(c.kgPerPerson)))),
         h('div', { class: 'itin-start-wrap' }, start)),
       h('details', { class: 'itin-co2-box' },
         h('summary', {}, h('span', { 'aria-hidden': 'true' }, '💶'),
-          h('span', {}, h('strong', {}, euros(c.eur)), this.passengers > 1 ? ` · ${euros(c.perPerson)} par personne (${this.passengers})` : ''),
+          h('span', {}, h('strong', {}, euros(c.eur)), this.passengers > 1 ? _t(' · {0} par personne ({1})', euros(c.perPerson), this.passengers) : ''),
           h('span', { class: 'itin-rs-chev', 'aria-hidden': 'true' })),
         h('ul', { class: 'itin-car-list' }, fuelLines),
-        h('p', { class: 'itin-muted' }, `Avec ${carLabel(this.car)}. Estimation : consommation moyenne, dénivelé, charge et trafic compris.`)),
+        h('p', { class: 'itin-muted' }, _t('Avec {0}. Estimation : consommation moyenne, dénivelé, charge et trafic compris.', carLabel(this.car)))),
       h('details', { class: 'itin-co2-box' },
         h('summary', {}, h('span', { 'aria-hidden': 'true' }, '⛰'),
-          h('span', {}, r.gainM != null ? `Dénivelé : ↗ ${r.gainM} m · ↘ ${r.lossM} m` : 'Dénivelé indisponible', ` · risque d'accident ${riskLabel}`),
+          h('span', {}, r.gainM != null ? _t('Dénivelé : ↗ {0} m · ↘ {1} m', r.gainM, r.lossM) : _t('Dénivelé indisponible'), _t(' · risque d\'accident {0}', riskLabel)),
           h('span', { class: 'itin-rs-chev', 'aria-hidden': 'true' })),
         r.profile ? elevationSvg(r.profile) : null,
-        h('p', { class: 'itin-muted' }, 'Risque relatif selon le type de route (les voies rapides sont les plus sûres au km, d\'après l\'ONISR) et les accidents signalés.')),
+        h('p', { class: 'itin-muted' }, _t('Risque relatif selon le type de route (les voies rapides sont les plus sûres au km, d\'après l\'ONISR) et les accidents signalés.'))),
       evs.length ? h('details', { class: 'itin-ride-alert', open: true },
-        h('summary', {}, h('span', { 'aria-hidden': 'true' }, '⚠'), h('span', {}, `Sur la route : ${evs.length} événement${evs.length > 1 ? 's' : ''}`), h('span', { class: 'itin-rs-chev', 'aria-hidden': 'true' })),
+        h('summary', {}, h('span', { 'aria-hidden': 'true' }, '⚠'), h('span', {}, _t('Sur la route : {0} événement{1}', evs.length, evs.length > 1 ? 's' : '')), h('span', { class: 'itin-rs-chev', 'aria-hidden': 'true' })),
         h('ul', { class: 'itin-car-list' }, evs)) : null,
       this.stationsBox(r),
-      h('h2', { class: 'itin-trip-title' }, 'Étapes du trajet'),
+      h('h2', { class: 'itin-trip-title' }, _t('Étapes du trajet')),
       h('ol', { class: 'itin-car-steps' }, steps),
     );
     this.body.scrollTop = 0;
@@ -1005,31 +1006,31 @@ class ItineraryView {
     if (car?.powertrain === 'elec') return null;
     const fuel = car ? (car.powertrain === 'bicarbu' && car.useFuel2 ? car.fuel2 : car.fuel) : 'e10';
     if (!FUEL_LABEL[fuel]) return null;
-    const list = h('ol', { class: 'itin-car-list itin-st-list' }, h('li', { class: 'itin-muted' }, 'Recherche des stations…'));
+    const list = h('ol', { class: 'itin-car-list itin-st-list' }, h('li', { class: 'itin-muted' }, _t('Recherche des stations…')));
     const box = h('details', { class: 'itin-co2-box' },
-      h('summary', {}, h('span', { 'aria-hidden': 'true' }, '⛽'), h('span', {}, `Stations sur le trajet (${FUEL_LABEL[fuel]})`), h('span', { class: 'itin-rs-chev', 'aria-hidden': 'true' })),
-      list, h('p', { class: 'itin-muted' }, 'À moins d\'1 km de l\'itinéraire, les moins chères d\'abord. Prix officiels prix-carburants.gouv.fr.'));
+      h('summary', {}, h('span', { 'aria-hidden': 'true' }, '⛽'), h('span', {}, _t('Stations sur le trajet ({0})', FUEL_LABEL[fuel])), h('span', { class: 'itin-rs-chev', 'aria-hidden': 'true' })),
+      list, h('p', { class: 'itin-muted' }, _t('À moins d\'1 km de l\'itinéraire, les moins chères d\'abord. Prix officiels prix-carburants.gouv.fr.')));
     stationsAlong(r, fuel, 1).then((st) => {
       if (!box.isConnected && !list.isConnected) return;
       const top = st.slice(0, 6);
       const render = () => list.replaceChildren(...(top.length ? top.map((s, k) => h('li', {},
-        h('strong', {}, priceLabel(s.price)), ` · ${s.name ? `${s.name}, ` : ''}${s.address || 'Station'}, ${s.city}`,
-        h('small', { class: 'itin-muted' }, ` · au km ${Math.round(s.alongM / 1000)}${s.offM > 150 ? ` (détour ${distLabel(s.offM * 2)})` : ''} · ${freshness(s.updated[fuel])}`),
-        k === 0 && this.car ? h('small', { class: 'itin-muted' }, ` · plein de 40 L : ${euros(s.price * 40)}`) : null))
-        : [h('li', { class: 'itin-muted' }, 'Aucune station trouvée le long du trajet.')]));
+        h('strong', {}, priceLabel(s.price)), ` · ${s.name ? `${s.name}, ` : ''}${s.address || _t('Station')}, ${s.city}`,
+        h('small', { class: 'itin-muted' }, _t(' · au km {0}{1} · {2}', Math.round(s.alongM / 1000), s.offM > 150 ? _t(' (détour {0})', distLabel(s.offM * 2)) : '', freshness(s.updated[fuel]))),
+        k === 0 && this.car ? h('small', { class: 'itin-muted' }, _t(' · plein de 40 L : {0}', euros(s.price * 40))) : null))
+        : [h('li', { class: 'itin-muted' }, _t('Aucune station trouvée le long du trajet.'))]));
       render();
       // enseignes (OpenStreetMap) ajoutées dès qu'elles arrivent
       if (top.length) withNames(top).then(() => { if (list.isConnected && top.some((s) => s.name)) render(); });
-      if (top.length) box.querySelector('summary span:nth-child(2)').textContent = `Stations sur le trajet (${FUEL_LABEL[fuel]}) · dès ${priceLabel(top[0].price)}`;
+      if (top.length) box.querySelector('summary span:nth-child(2)').textContent = _t('Stations sur le trajet ({0}) · dès {1}', FUEL_LABEL[fuel], priceLabel(top[0].price));
       this.drawStations(top);
-    }).catch(() => list.replaceChildren(h('li', { class: 'itin-muted' }, 'Prix des carburants indisponibles pour le moment.')));
+    }).catch(() => list.replaceChildren(h('li', { class: 'itin-muted' }, _t('Prix des carburants indisponibles pour le moment.'))));
     return box;
   }
 
   drawStations(list) {
     const map = this.ctx.map;
     if (!map) return;
-    const data = { type: 'FeatureCollection', features: list.map((s) => ({ type: 'Feature', properties: { price: s.price.toFixed(3).replace('.', ',') }, geometry: { type: 'Point', coordinates: [s.lon, s.lat] } })) };
+    const data = { type: 'FeatureCollection', features: list.map((s) => ({ type: 'Feature', properties: { price: s.price.toFixed(3).replace('.', DEC) }, geometry: { type: 'Point', coordinates: [s.lon, s.lat] } })) };
     whenStyleReady(map, () => {
       if (map.getSource('itin-carp-st')) { map.getSource('itin-carp-st').setData(data); return; }
       map.addSource('itin-carp-st', { type: 'geojson', data });
@@ -1133,10 +1134,10 @@ class ItineraryView {
   fareLine(j) {
     const f = this.fare(j);
     if (!f || (!f.eur && !f.unknown)) return null;
-    return h('div', { class: 'itin-cost', title: 'Estimation : tickets à l\'unité plein tarif' }, h('span', { 'aria-hidden': 'true' }, '🎫'),
-      f.eur ? ` ~${euros(f.eur)}` : ' Tarif inconnu',
-      this.passengers > 1 && f.eur ? h('span', { class: 'itin-muted' }, ` pour ${this.passengers} pers.`) : null,
-      f.unknown && f.eur ? h('span', { class: 'itin-muted' }, ' · hors traversée') : null);
+    return h('div', { class: 'itin-cost', title: _t('Estimation : tickets à l\'unité plein tarif') }, h('span', { 'aria-hidden': 'true' }, '🎫'),
+      f.eur ? ` ~${euros(f.eur)}` : _t(' Tarif inconnu'),
+      this.passengers > 1 && f.eur ? h('span', { class: 'itin-muted' }, _t(' pour {0} pers.', this.passengers)) : null,
+      f.unknown && f.eur ? h('span', { class: 'itin-muted' }, _t(' · hors traversée')) : null);
   }
 
   // ---------- écran 2 : résultats
@@ -1168,7 +1169,7 @@ class ItineraryView {
     j.legs.forEach((l, k) => {
       if (k) parts.push(h('span', { class: 'itin-chev' }, '›'));
       if (l.mode === 'walk') parts.push(h('span', { class: 'itin-walk' }, walkIcon(), l.minutes >= 3 ? h('small', {}, l.minutes) : null));
-      else parts.push(h('span', { class: 'itin-mode' }, h('span', { class: 'itin-micon', 'aria-label': MODE[l.route.type] || 'Bus' }, ICON[l.route.type] || '🚌'), badge(l.route)));
+      else parts.push(h('span', { class: 'itin-mode' }, h('span', { class: 'itin-micon', 'aria-label': MODE[l.route.type] || _t('Bus') }, ICON[l.route.type] || '🚌'), badge(l.route)));
     });
     return parts;
   }
@@ -1196,19 +1197,19 @@ class ItineraryView {
       const soon = this.startsIn(j);
       const walked = walkDist(j);
       const tags = [];
-      if (journeys.length > 1 && j.arrMin - j.depMin === fastest && journeys.some((o) => o.arrMin - o.depMin > fastest)) tags.push(h('span', { class: 'itin-tag' }, 'Le plus rapide'));
+      if (journeys.length > 1 && j.arrMin - j.depMin === fastest && journeys.some((o) => o.arrMin - o.depMin > fastest)) tags.push(h('span', { class: 'itin-tag' }, _t('Le plus rapide')));
       // correspondance la plus fragile du trajet (protection des derniers départs)
       const weak = transferChecks(this.graph, j, this.day, (l) => l.lateBy || 0)
         .sort((a, b) => (a.level === 'risk' ? 0 : a.level === 'warn' ? 1 : 2) - (b.level === 'risk' ? 0 : b.level === 'warn' ? 1 : 2) || b.last - a.last)[0];
       if (weak && weak.level !== 'ok') {
         tags.push(h('span', { class: `itin-tag itin-tag-tr-${weak.last ? 'risk' : weak.level}` },
-          weak.last ? '⚠ Dernier départ : correspondance risquée' : weak.level === 'risk' ? 'Correspondance risquée' : 'Correspondance serrée'));
+          weak.last ? _t('⚠ Dernier départ : correspondance risquée') : weak.level === 'risk' ? _t('Correspondance risquée') : _t('Correspondance serrée')));
       }
-      if (j.lateBy != null) tags.push(h('span', { class: 'itin-tag itin-tag-late' }, j.lateBy >= 1 ? `Votre bus · retard ${Math.round(j.lateBy)} min${j.lateLive ? ' (temps réel)' : ''}` : 'Votre bus · temps réel'));
-      if (soon != null) tags.push(h('span', { class: 'itin-tag itin-tag-soon' }, soon === 0 ? 'Maintenant' : `Dans ${soon} min`));
-      if (j.legs.some((l) => this.alertsFor(l).length)) tags.push(h('span', { class: 'itin-tag itin-tag-traffic' }, '⚠ Info trafic'));
+      if (j.lateBy != null) tags.push(h('span', { class: 'itin-tag itin-tag-late' }, j.lateBy >= 1 ? _t('Votre bus · retard {0} min{1}', Math.round(j.lateBy), j.lateLive ? _t(' (temps réel)') : '') : _t('Votre bus · temps réel')));
+      if (soon != null) tags.push(h('span', { class: 'itin-tag itin-tag-soon' }, soon === 0 ? _t('Maintenant') : _t('Dans {0} min', soon)));
+      if (j.legs.some((l) => this.alertsFor(l).length)) tags.push(h('span', { class: 'itin-tag itin-tag-traffic' }, _t('⚠ Info trafic')));
       const skipped = j.legs.reduce((n, l) => n + (l.stops || []).filter((st) => st.closed).length, 0);
-      if (skipped) tags.push(h('span', { class: 'itin-tag itin-tag-closed' }, `${skipped} arrêt${skipped > 1 ? 's' : ''} non desservi${skipped > 1 ? 's' : ''} sur le trajet`));
+      if (skipped) tags.push(h('span', { class: 'itin-tag itin-tag-closed' }, _t('{0} arrêt{1} non desservi{2} sur le trajet', skipped, skipped > 1 ? 's' : '', skipped > 1 ? 's' : '')));
       const card = h('button', { class: 'itin-card', type: 'button', onclick: () => this.renderDetail(j) },
         h('div', { class: 'itin-card-top' },
           h('span', { class: 'itin-times' }, `${timeLabel(j.depMin)} → ${timeLabel(j.arrMin)}`),
@@ -1217,9 +1218,9 @@ class ItineraryView {
         h('div', { class: 'itin-legs' }, parts),
         this.timeline(j),
         h('div', { class: 'itin-card-bottom' },
-          firstRide ? `Départ ${fmtTime(firstRide.dep)} de ${this.graph.stops[firstRide.from].name}` : '',
-          ' · ', j.transfers === 0 ? 'Direct' : `${j.transfers} correspondance${j.transfers > 1 ? 's' : ''}`,
-          walked >= 50 ? ` · ${distLabel(walked)} à pied` : ''),
+          firstRide ? _t('Départ {0} de {1}', fmtTime(firstRide.dep), this.graph.stops[firstRide.from].name) : '',
+          ' · ', j.transfers === 0 ? _t('Direct') : _t('{0} correspondance{1}', j.transfers, j.transfers > 1 ? 's' : ''),
+          walked >= 50 ? _t(' · {0} à pied', distLabel(walked)) : ''),
         this.fareLine(j),
         this.co2Line(j),
       );
@@ -1231,12 +1232,12 @@ class ItineraryView {
       : walkOnly.depMin + walkOnly.walk <= Math.min(...journeys.map((j) => j.arrMin))));
     if (walkWins) {
       cards.unshift(h('div', { class: 'itin-card itin-card-walk' },
-        h('div', { class: 'itin-card-top' }, h('span', { class: 'itin-times' }, '🚶 À pied'), h('span', { class: 'itin-dur' }, duration(walkOnly.walk))),
-        h('div', { class: 'itin-card-bottom' }, `${distLabel(walkOnly.dist * 1.25)} environ`),
-        h('div', { class: 'itin-co2' }, h('span', { 'aria-hidden': 'true' }, '🌱'), ' 0 g CO₂e · aucune émission')));
+        h('div', { class: 'itin-card-top' }, h('span', { class: 'itin-times' }, _t('🚶 À pied')), h('span', { class: 'itin-dur' }, duration(walkOnly.walk))),
+        h('div', { class: 'itin-card-bottom' }, _t('{0} environ', distLabel(walkOnly.dist * 1.25))),
+        h('div', { class: 'itin-co2' }, h('span', { 'aria-hidden': 'true' }, '🌱'), _t(' 0 g CO₂e · aucune émission'))));
     }
     if (journeys.length > 1) {
-      cards.unshift(h('div', { class: 'itin-sorts', role: 'radiogroup', 'aria-label': 'Trier les trajets' }, SORTS.map(([key, label]) => h('button', {
+      cards.unshift(h('div', { class: 'itin-sorts', role: 'radiogroup', 'aria-label': _t('Trier les trajets') }, SORTS.map(([key, label]) => h('button', {
         class: `itin-chip${this.sort === key ? ' on' : ''}`, type: 'button', role: 'radio', 'aria-checked': String(this.sort === key),
         onclick: () => { this.sort = key; this.renderResults(...this.lastRender); },
       }, label))));
@@ -1244,23 +1245,23 @@ class ItineraryView {
     const b = this.blocked;
     if (b && (b.closedCount || b.cancelledCount)) {
       const bits = [];
-      if (b.closedCount) bits.push(`${b.closedCount} arrêt${b.closedCount > 1 ? 's' : ''} non desservi${b.closedCount > 1 ? 's' : ''}`);
-      if (b.suspended.length) bits.push(`ligne${b.suspended.length > 1 ? 's' : ''} ${b.suspended.join(', ')} interrompue${b.suspended.length > 1 ? 's' : ''}`);
-      else if (b.cancelledCount) bits.push('courses supprimées');
-      cards.push(h('p', { class: 'itin-traffic-note' }, `⚠ Info trafic prise en compte : ${bits.join(', ')}.`));
+      if (b.closedCount) bits.push(_t('{0} arrêt{1} non desservi{2}', b.closedCount, b.closedCount > 1 ? 's' : '', b.closedCount > 1 ? 's' : ''));
+      if (b.suspended.length) bits.push(_t('ligne{0} {1} interrompue{2}', b.suspended.length > 1 ? 's' : '', b.suspended.join(', '), b.suspended.length > 1 ? 's' : ''));
+      else if (b.cancelledCount) bits.push(_t('courses supprimées'));
+      cards.push(h('p', { class: 'itin-traffic-note' }, _t('⚠ Info trafic prise en compte : {0}.', bits.join(', '))));
     }
     this.list.replaceChildren(...cards);
     if (journeys.length) {
-      this.status.textContent = this.arriveBy ? `Arrivée avant ${fmtTime(Math.round((new Date(this.when.value) - this.day) / 60000))}` : '';
+      this.status.textContent = this.arriveBy ? _t('Arrivée avant {0}', fmtTime(Math.round((new Date(this.when.value) - this.day) / 60000))) : '';
       this.drawOnMap(this.sorted(journeys)[0], { fit: false });
     } else if (!origins.length) {
-      this.status.textContent = 'Aucun arrêt desservi près du départ.';
+      this.status.textContent = _t('Aucun arrêt desservi près du départ.');
     } else if (!targets.length) {
-      this.status.textContent = 'Aucun arrêt desservi près de l\'arrivée.';
+      this.status.textContent = _t('Aucun arrêt desservi près de l\'arrivée.');
     } else {
       this.status.textContent = this.arriveBy
-        ? 'Aucun trajet n\'arrive à temps. Essayez une heure plus tardive.'
-        : 'Aucun trajet trouvé dans les prochaines heures. Essayez une autre heure ou un arrêt voisin.';
+        ? _t('Aucun trajet n\'arrive à temps. Essayez une heure plus tardive.')
+        : _t('Aucun trajet trouvé dans les prochaines heures. Essayez une autre heure ou un arrêt voisin.');
     }
     if (journeys.length) {
       const earlier = this.arriveBy;
@@ -1270,7 +1271,7 @@ class ItineraryView {
         else d.setMinutes(journeys[journeys.length - 1].depMin + 1);
         this.when.value = toLocalInput(d);
         this.search();
-      } }, earlier ? 'Trajets plus tôt' : 'Trajets suivants'));
+      } }, earlier ? _t('Trajets plus tôt') : _t('Trajets suivants')));
     }
   }
 
@@ -1289,10 +1290,10 @@ class ItineraryView {
     const checks = transferChecks(g, j, this.day, (l) => l.lateBy || 0);
     j.legs.forEach((l, k) => {
       if (l.mode === 'walk') {
-        const dest = l.to == null ? toLabel : l.to === l.from ? `l'autre quai de ${stopName(l.to)}` : stopName(l.to);
+        const dest = l.to == null ? toLabel : l.to === l.from ? _t('l\'autre quai de {0}', stopName(l.to)) : stopName(l.to);
         steps.push(row('itin-tl-walk', '', walkIcon('itin-walk-chip'),
-          h('span', {}, h('strong', {}, `${walkMinutes(l.dist)} min à pied`), h('span', { class: 'itin-muted' }, ` · ${distLabel(l.dist * 1.25)}`)),
-          h('small', {}, `jusqu'à ${dest}`)));
+          h('span', {}, h('strong', {}, _t('{0} min à pied', walkMinutes(l.dist))), h('span', { class: 'itin-muted' }, ` · ${distLabel(l.dist * 1.25)}`)),
+          h('small', {}, _t('jusqu\'à {0}', dest))));
         return;
       }
       // correspondance intelligente : battement (attente réelle, marche déduite) vert ≥ 5 min, orange 2-4,
@@ -1302,8 +1303,8 @@ class ItineraryView {
         steps.push(row('itin-tl-wait', '', '⏱',
           h('span', { class: `itin-wait itin-wait-${tc.level}` }, transferLabel(tc)),
           tc.last
-            ? h('small', { class: tc.level === 'ok' ? 'itin-muted' : 'itin-wait-note-risk' }, `Dernier départ de la ligne ${l.route.short_name || ''} aujourd'hui : pas de repli si vous le manquez.`)
-            : tc.level !== 'ok' && tc.alt != null ? h('small', { class: 'itin-muted' }, `Si vous le manquez : prochain départ à ${fmtTime(tc.alt)}.`) : null));
+            ? h('small', { class: tc.level === 'ok' ? 'itin-muted' : 'itin-wait-note-risk' }, _t('Dernier départ de la ligne {0} aujourd\'hui : pas de repli si vous le manquez.', l.route.short_name || ''))
+            : tc.level !== 'ok' && tc.alt != null ? h('small', { class: 'itin-muted' }, _t('Si vous le manquez : prochain départ à {0}.', fmtTime(tc.alt))) : null));
       }
       const inner = l.stops.slice(1, -1);
       const shut = inner.filter((st) => st.closed).length;
@@ -1318,25 +1319,25 @@ class ItineraryView {
           e.currentTarget.setAttribute('aria-expanded', String(open));
         },
       }, h('span', { class: 'itin-rs-chev', 'aria-hidden': 'true' }),
-      h('span', {}, `${inner.length} arrêt${inner.length > 1 ? 's' : ''} · ${duration(l.arr - l.dep)}`,
-        shut ? h('span', { class: 'itin-rs-shut' }, ` · dont ${shut} non desservi${shut > 1 ? 's' : ''}`) : null)) : null;
+      h('span', {}, _t('{0} arrêt{1} · {2}', inner.length, inner.length > 1 ? 's' : '', duration(l.arr - l.dep)),
+        shut ? h('span', { class: 'itin-rs-shut' }, _t(' · dont {0} non desservi{1}', shut, shut > 1 ? 's' : '')) : null)) : null;
       stopsList.append(
-        stopRow('itin-rs-board', fmtTime(l.dep), h('small', {}, 'Monter à'), h('strong', {}, stopName(l.from))),
+        stopRow('itin-rs-board', fmtTime(l.dep), h('small', {}, _t('Monter à')), h('strong', {}, stopName(l.from))),
         inner.length ? stopRow('itin-rs-toggle', '', toggle) : '',
         ...inner.map((st) => stopRow(`itin-rs-stop${st.closed ? ' itin-rs-closed' : ''}`, st.closed ? '' : fmtTime(st.time),
           h('span', { class: 'itin-rs-label' }, stopName(st.stop)),
-          st.closed ? h('span', { class: 'itin-rs-badge' }, 'Non desservi') : null)),
-        stopRow('itin-rs-alight', fmtTime(l.arr), h('small', {}, 'Descendre à'), h('strong', {}, stopName(l.to))),
+          st.closed ? h('span', { class: 'itin-rs-badge' }, _t('Non desservi')) : null)),
+        stopRow('itin-rs-alight', fmtTime(l.arr), h('small', {}, _t('Descendre à')), h('strong', {}, stopName(l.to))),
       );
       const alerts = this.alertsFor(l);
       const ride = h('li', { class: 'itin-ride', style: { '--line': color } },
         h('div', { class: 'itin-ride-head' },
           h('span', { class: 'itin-micon' }, ICON[l.route.type] || '🚌'), badge(l.route),
-          h('span', { class: 'itin-ride-dir' }, h('small', {}, 'Direction'), h('strong', {}, l.headsign),
-            h('small', {}, `${MODE[l.route.type] || 'Bus'} · ${l.net.name}`))),
+          h('span', { class: 'itin-ride-dir' }, h('small', {}, _t('Direction')), h('strong', {}, l.headsign),
+            h('small', {}, `${MODE[l.route.type] || _t('Bus')} · ${l.net.name}`))),
         alerts.length ? h('details', { class: 'itin-ride-alert' },
           h('summary', {}, h('span', { 'aria-hidden': 'true' }, '⚠'),
-            h('span', {}, alerts.length > 1 ? `Info trafic : ${alerts.length} perturbations sur ce trajet` : cleanTitle(alerts[0].title || alerts[0].text)),
+            h('span', {}, alerts.length > 1 ? _t('Info trafic : {0} perturbations sur ce trajet', alerts.length) : cleanTitle(alerts[0].title || alerts[0].text)),
             h('span', { class: 'itin-rs-chev', 'aria-hidden': 'true' })),
           alerts.map((a) => h('div', { class: 'itin-ride-alert-item' },
             alerts.length > 1 ? h('strong', {}, cleanTitle(a.title)) : null,
@@ -1348,15 +1349,15 @@ class ItineraryView {
 
     const soon = this.startsIn(j);
     const start = h('button', { class: 'itin-go itin-start', type: 'button', onclick: () => this.startGuide(j) },
-      '➤ Démarrer le guidage', soon != null ? h('small', {}, soon === 0 ? 'Départ maintenant' : `Départ dans ${soon} min`) : null);
+      _t('➤ Démarrer le guidage'), soon != null ? h('small', {}, soon === 0 ? _t('Départ maintenant') : _t('Départ dans {0} min', soon)) : null);
     this.mapSlot = (this.ctx.map || this.ctx.showMap) ? h('div', { class: 'itin-map-slot' }) : null;
     this.status.textContent = '';
     this.list.replaceChildren(
       h('div', { class: 'itin-tripbar' },
-        h('button', { class: 'itin-tb-btn', type: 'button', 'aria-label': 'Autres trajets', onclick: () => this.backToResults() }, '‹'),
-        h('button', { class: 'itin-tb-route', type: 'button', title: 'Modifier la recherche', onclick: () => this.backToResults() },
+        h('button', { class: 'itin-tb-btn', type: 'button', 'aria-label': _t('Autres trajets'), onclick: () => this.backToResults() }, '‹'),
+        h('button', { class: 'itin-tb-route', type: 'button', title: _t('Modifier la recherche'), onclick: () => this.backToResults() },
           h('span', {}, fromLabel), h('span', { class: 'itin-tb-arrow' }, '→'), h('span', {}, toLabel)),
-        navigator.share ? h('button', { class: 'itin-tb-btn', type: 'button', 'aria-label': 'Partager', onclick: () => this.share(j) }, '⤴') : null),
+        navigator.share ? h('button', { class: 'itin-tb-btn', type: 'button', 'aria-label': _t('Partager'), onclick: () => this.share(j) }, '⤴') : null),
       this.mapSlot,
       h('div', { class: 'itin-summary' },
         h('div', { class: 'itin-summary-top' },
@@ -1364,12 +1365,12 @@ class ItineraryView {
           h('span', { class: 'itin-dur' }, duration(j.arrMin - j.depMin))),
         h('div', { class: 'itin-legs' }, this.legChips(j)),
         this.timeline(j),
-        h('small', {}, j.transfers === 0 ? 'Direct' : `${j.transfers} correspondance${j.transfers > 1 ? 's' : ''}`,
-          walkDist(j) >= 50 ? ` · ${distLabel(walkDist(j))} à pied` : '', ' · horaires théoriques'),
+        h('small', {}, j.transfers === 0 ? _t('Direct') : _t('{0} correspondance{1}', j.transfers, j.transfers > 1 ? 's' : ''),
+          walkDist(j) >= 50 ? _t(' · {0} à pied', distLabel(walkDist(j))) : '', _t(' · horaires théoriques')),
         this.fareLine(j),
         this.co2Detail(j),
         h('div', { class: 'itin-start-wrap' }, start)),
-      h('h2', { class: 'itin-trip-title' }, 'Étapes du trajet'),
+      h('h2', { class: 'itin-trip-title' }, _t('Étapes du trajet')),
       h('ol', { class: 'itin-trip' }, steps),
     );
     this.body.scrollTop = 0;
@@ -1392,8 +1393,8 @@ class ItineraryView {
     const c = this.co2(j);
     if (!c) return null;
     const cmp = carComparison(c);
-    return h('div', { class: 'itin-co2', title: 'Émissions par personne, d\'après l\'ADEME (Impact CO2)' },
-      h('span', { 'aria-hidden': 'true' }, '🌱'), ` ${co2Label(c.kg)} CO₂e`, cmp ? h('span', { class: 'itin-muted' }, ` · ${cmp}`) : null);
+    return h('div', { class: 'itin-co2', title: _t('Émissions par personne, d\'après l\'ADEME (Impact CO2)') },
+      h('span', { 'aria-hidden': 'true' }, '🌱'), _t(' {0} CO₂e', co2Label(c.kg)), cmp ? h('span', { class: 'itin-muted' }, ` · ${cmp}`) : null);
   }
 
   co2Detail(j) {
@@ -1402,15 +1403,15 @@ class ItineraryView {
     const cmp = carComparison(c);
     return h('details', { class: 'itin-co2-box' },
       h('summary', {}, h('span', { 'aria-hidden': 'true' }, '🌱'),
-        h('span', {}, h('strong', {}, `${co2Label(c.kg)} CO₂e`), cmp ? ` · ${cmp}` : ''),
+        h('span', {}, h('strong', {}, _t('{0} CO₂e', co2Label(c.kg))), cmp ? ` · ${cmp}` : ''),
         h('span', { class: 'itin-rs-chev', 'aria-hidden': 'true' })),
-      h('p', {}, `En voiture thermique seul : ${co2Label(c.carKg)} CO₂e`,
-        c.saved >= 0.01 ? `, soit ${co2Label(c.saved)} évités en prenant les transports.` : '.'),
+      h('p', {}, _t('En voiture thermique seul : {0} CO₂e', co2Label(c.carKg)),
+        c.saved >= 0.01 ? _t(', soit {0} évités en prenant les transports.', co2Label(c.saved)) : '.'),
       h('p', { class: 'itin-muted' },
-        `Estimation par personne pour environ ${Math.max(1, Math.round(c.km + c.unknownKm))} km en transport,`,
-        ' fabrication des véhicules et infrastructures comprises',
-        c.unknownKm >= 0.5 ? ' (traversée en bateau non comptée)' : '',
-        '. Facteurs d\'émission : ', h('a', { href: CO2_SOURCE, target: '_blank', rel: 'noopener' }, 'ADEME, Impact CO2'), '.'));
+        _t('Estimation par personne pour environ {0} km en transport,', Math.max(1, Math.round(c.km + c.unknownKm))),
+        _t(' fabrication des véhicules et infrastructures comprises'),
+        c.unknownKm >= 0.5 ? _t(' (traversée en bateau non comptée)') : '',
+        _t('. Facteurs d\'émission : '), h('a', { href: CO2_SOURCE, target: '_blank', rel: 'noopener' }, _t('ADEME, Impact CO2')), '.'));
   }
 
   // Alertes d'info trafic qui concernent ce tronçon (mémorisées par tronçon).
@@ -1450,13 +1451,13 @@ class ItineraryView {
   }
 
   share(j) {
-    const lines = [`Trajet ${this.from.label} → ${this.to.label}`, `${timeLabel(j.depMin)} → ${timeLabel(j.arrMin)} (${duration(j.arrMin - j.depMin)})`];
+    const lines = [_t('Trajet {0} → {1}', this.from.label, this.to.label), `${timeLabel(j.depMin)} → ${timeLabel(j.arrMin)} (${duration(j.arrMin - j.depMin)})`];
     for (const l of j.legs) {
-      if (l.mode === 'walk') lines.push(`🚶 ${walkMinutes(l.dist)} min à pied jusqu'à ${l.to == null ? this.to.label : this.graph.stops[l.to].name}`);
-      else lines.push(`${ICON[l.route.type] || '🚌'} ${fmtTime(l.dep)} ${l.route.short_name || MODE[l.route.type] || ''} direction ${l.headsign}, de ${this.graph.stops[l.from].name} à ${this.graph.stops[l.to].name} (${fmtTime(l.arr)})`);
+      if (l.mode === 'walk') lines.push(_t('🚶 {0} min à pied jusqu\'à {1}', walkMinutes(l.dist), l.to == null ? this.to.label : this.graph.stops[l.to].name));
+      else lines.push(_t('{0} {1} {2} direction {3}, de {4} à {5} ({6})', ICON[l.route.type] || '🚌', fmtTime(l.dep), l.route.short_name || MODE[l.route.type] || '', l.headsign, this.graph.stops[l.from].name, this.graph.stops[l.to].name, fmtTime(l.arr)));
     }
-    lines.push('Horaires théoriques, via WestGo');
-    navigator.share({ title: 'Mon trajet', text: lines.join('\n') }).catch(() => {});
+    lines.push(_t('Horaires théoriques, via WestGo'));
+    navigator.share({ title: _t('Mon trajet'), text: lines.join('\n') }).catch(() => {});
   }
 
   // ---------- écran 4 : guidage GPS
@@ -1475,7 +1476,7 @@ class ItineraryView {
       onReplan: (p) => {
         this.stopGuide();
         this.late = p.late || null; // bus attendu encore rattrapable : reste proposé par le calcul
-        this.setPlace('from', { kind: 'position', label: 'Ma position', lat: p.lat, lon: p.lon });
+        this.setPlace('from', { kind: 'position', label: _t('Ma position'), lat: p.lat, lon: p.lon });
         this.mode.value = 'dep';
         this.when.value = toLocalInput(new Date());
         this.search();
@@ -1615,9 +1616,9 @@ export async function openItinerary(container, ctx = {}) {
   ensureCss();
   const view = new ItineraryView(container, ctx);
   view.render();
-  const asPlace = (x) => (x?.stop ? { kind: 'stop', label: x.stop.name, detail: `Arrêt · ${x.net?.name || ''}`, lat: x.stop.lat, lon: x.stop.lon, netId: x.net?.id, stopId: x.stop.id } : null);
+  const asPlace = (x) => (x?.stop ? { kind: 'stop', label: x.stop.name, detail: _t('Arrêt · {0}', x.net?.name || ''), lat: x.stop.lat, lon: x.stop.lon, netId: x.net?.id, stopId: x.stop.id } : null);
   if (ctx.from) view.setPlace('from', asPlace(ctx.from));
-  else if (ctx.position || 'geolocation' in navigator) view.setPlace('from', { kind: 'position', label: 'Ma position', pending: true });
+  else if (ctx.position || 'geolocation' in navigator) view.setPlace('from', { kind: 'position', label: _t('Ma position'), pending: true });
   if (ctx.to) view.setPlace('to', asPlace(ctx.to));
   else if (ctx.toPlace) view.setPlace('to', ctx.toPlace);
   if (ctx.travel && TRAVEL_MODES.some(([k]) => k === ctx.travel)) { view.travel = ctx.travel; view.drawTravel(); }

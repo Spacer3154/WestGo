@@ -1,6 +1,6 @@
 // Service Worker WestGo : coquille de l'app en cache, données réseau et carte disponibles hors-ligne.
 // Pensez à incrémenter VERSION à chaque modification des fichiers de la coquille.
-const VERSION = 'v51';
+const VERSION = 'v52';
 const SHELL_CACHE = `westgo-shell-${VERSION}`;
 const DATA_CACHE = 'westgo-data';
 const MAP_CACHE = 'westgo-map';
@@ -48,6 +48,15 @@ const SHELL = [
   'js/story.js',
   'js/retro.js',
   'js/music.js',
+  'js/i18n.js',
+  'i18n/br.json',
+  'i18n/nrf-cotentin.json',
+  'i18n/nrf-guernesey.json',
+  'i18n/nrf-jersey.json',
+  'i18n/nrf-caux.json',
+  'i18n/en.json',
+  'i18n/de.json',
+  'i18n/ja.json',
   'css/itinerary.css',
   'vendor/maplibre-gl/maplibre-gl.js',
   'vendor/maplibre-gl/maplibre-gl.css',

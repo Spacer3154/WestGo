@@ -10,7 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="README.md">🇫🇷 Français</a> · <a href="README.en.md">🇬🇧 English</a>
+  <a href="README.md">🇫🇷 Français</a> · <a href="README.br.md">Brezhoneg</a> ·
+  Normand : <a href="README.nrf-cotentin.md">Cotentinais</a> · <a href="README.nrf-guernesey.md">Dgèrnésiais</a> · <a href="README.nrf-jersey.md">Jèrriais</a> · <a href="README.nrf-caux.md">Cauchois</a> ·
+  <a href="README.en.md">🇬🇧 English</a> · <a href="README.de.md">🇩🇪 Deutsch</a> · <a href="README.ja.md">🇯🇵 日本語</a>
 </p>
 
 <p align="center">
@@ -76,6 +78,11 @@ Elle existe en deux versions qui partagent le même code :
   - *Réseau* : `En bus sur Bibus` ;
   - *Complet* : ligne, direction, arrêt de descente et minuteur jusqu'à l'arrivée.
 
+### 🌍 Neuf langues (nouveau en 0.6.5)
+- **Français, breton, normand (cotentinais, guernésiais, jèrriais, cauchois), anglais, allemand et japonais** : la langue se choisit au **tout premier lancement**, puis à tout moment dans **Paramètres › Langue**.
+- Notifications, Android Auto et annonces vocales suivent la langue choisie (voix française pour le breton et le normand, faute de voix dédiée sur Android).
+- Un texte pas encore traduit s'affiche en français. Les traductions en **breton** et surtout en **normand** sont des premiers jets qui **méritent une relecture par des locuteurs** : le normand ne couvre pour l'instant que les écrans principaux. Corrections bienvenues (fichiers `docs/i18n/*.json`).
+
 ### ⭐ Favoris et confort
 - **Favoris** et recherches récentes stockés sur l'appareil, avec **export / import** en JSON.
 - **Thème clair ou sombre** selon le réglage du téléphone.
@@ -122,7 +129,7 @@ Ces idées font partie de la vision de WestGo mais ne sont **pas encore** dans l
 
 - les réseaux des **îles Anglo-Normandes** (LibertyBus à Jersey, buses.gg à Guernesey) et les liaisons maritimes vers les îles bretonnes et anglo-normandes ;
 - les **vélos en libre-service** en direct (VéloZef, STAR le vélo, Bicloo…), déjà recensés par le pipeline ;
-- le guidage dans les **langues régionales** (breton, gallo, normand, jèrriais, guernésiais) ;
+- des traductions **relues par des locuteurs** du breton et du normand, la traduction complète du normand, et le **gallo** ;
 - le **modèle exact du véhicule** (tram, bus…) d'après son numéro de parc ;
 - le **téléchargement des horaires par département** pour un usage entièrement hors connexion.
 
@@ -133,6 +140,10 @@ Ces idées font partie de la vision de WestGo mais ne sont **pas encore** dans l
 - **Aucun compte, aucune collecte** : favoris, trajets, statistiques et positions GPS restent sur votre appareil.
 - Les seules requêtes vers l'extérieur servent à charger les horaires, le temps réel, la carte et à rechercher une adresse.
 - Le statut Discord est désactivable à tout moment. Voir aussi la [politique de confidentialité](https://spacer3154.github.io/WestGo/legal/confidentialite.html).
+
+## 🤖 Avec l'aide de Claude
+
+Le code de WestGo est relu et corrigé avec l'aide de **Claude**, l'assistant d'IA d'Anthropic (correction de bugs, revues de code, traductions).
 
 ## ⚖️ Mentions
 

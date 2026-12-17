@@ -25,20 +25,21 @@ import {
   prepareRoute, project, nearBbox, capDiff, slice, pointAt, distToLine, lineBbox, bboxOverlap, distM, distLabel,
 } from './roadgeo.js';
 import { trafficAlong } from './roadtraffic.js';
+import { t as _t } from './i18n.js';
 
 export const RADARS_URL = 'https://raw.githubusercontent.com/spacer3154/westgo/realtime/roads/radars.json';
 const TTL = 6 * 3600 * 1000;
 const MAX_AGE = 30 * 86400 * 1000;
 
 export const ZONE_KINDS = {
-  zone: { label: 'Zone de contrôle', color: '#e8710a' },
-  troncon: { label: 'Zone de contrôle tronçon', color: '#d93025' },
-  carrefour: { label: 'Carrefour contrôlé', color: '#c5221f' },
-  itineraire: { label: 'Zone sécurisée, radars déplaçables', color: '#9334e6' },
-  chantier: { label: 'Zone de chantier, contrôle possible', color: '#f9ab00' },
+  zone: { label: _t('Zone de contrôle'), color: '#e8710a' },
+  troncon: { label: _t('Zone de contrôle tronçon'), color: '#d93025' },
+  carrefour: { label: _t('Carrefour contrôlé'), color: '#c5221f' },
+  itineraire: { label: _t('Zone sécurisée, radars déplaçables'), color: '#9334e6' },
+  chantier: { label: _t('Zone de chantier, contrôle possible'), color: '#f9ab00' },
 };
 
-const labelOf = (z) => (z.kind === 'carrefour' && z.sub === 'passage-niveau' ? 'Passage à niveau contrôlé' : ZONE_KINDS[z.kind]?.label || 'Zone de contrôle');
+const labelOf = (z) => (z.kind === 'carrefour' && z.sub === 'passage-niveau' ? _t('Passage à niveau contrôlé') : ZONE_KINDS[z.kind]?.label || _t('Zone de contrôle'));
 
 let cache = null; // { at, promise }
 /** { generated_at, zones: [...] } ou null (voir docs/data/ROADS.md). */
@@ -212,7 +213,7 @@ function zoneBanner(z, remainingM, speedKmh) {
   const title = document.createElement('strong');
   title.textContent = `⚠️ ${z.label}`;
   const info = document.createElement('span');
-  info.textContent = [z.speed ? `${z.speed} km/h` : null, `encore ${distLabel(remainingM)}`].filter(Boolean).join(' · ');
+  info.textContent = [z.speed ? _t('{0} km/h', z.speed) : null, _t('encore {0}', distLabel(remainingM))].filter(Boolean).join(' · ');
   el.append(title, info);
   return el;
 }
@@ -239,7 +240,7 @@ registerDriveHook({
       if (!drive.said.has(key)) {
         drive.said.add(key);
         const sp = speedFor(z);
-        const limit = sp ? ` Vitesse limitée à ${sp}.` : '';
+        const limit = sp ? _t(' Vitesse limitée à {0}.', sp) : '';
         drive.ctx?.speak?.(`${z.label}.${limit}`, key);
       }
     }
@@ -479,6 +480,6 @@ export function addRadarLayer(map, { before } = {}) {
 
 /** Texte d'une zone de la couche (clic sur la carte). */
 export function zonePopupText(props) {
-  const sens = props.sens === 'double' ? 'les deux sens' : props.dir ? `sens ${props.dir}` : '';
-  return [`⚠️ ${props.label}`, props.speed ? `${props.speed} km/h` : null, sens || null].filter(Boolean).join(' · ');
+  const sens = props.sens === 'double' ? _t('les deux sens') : props.dir ? _t('sens {0}', props.dir) : '';
+  return [`⚠️ ${props.label}`, props.speed ? _t('{0} km/h', props.speed) : null, sens || null].filter(Boolean).join(' · ');
 }
