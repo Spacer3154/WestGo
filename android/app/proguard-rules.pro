@@ -43,3 +43,6 @@
 # Android Auto : service déclaré dans le manifeste, session, écran, carte et relais (CarHub), gardés tels quels.
 -keep class io.github.spacer3154.westgo.Car** { *; }
 -keep class * extends androidx.car.app.CarAppService { <init>(); }
+
+# Lecteur de musique : service d'accès aux notifications déclaré dans le manifeste.
+-keep class io.github.spacer3154.westgo.Music** { *; }

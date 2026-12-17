@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.location.Location;
 import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.media.ToneGenerator;
 import android.os.Build;
@@ -15,6 +16,7 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.util.Log;
 import androidx.core.content.ContextCompat;
 import com.getcapacitor.JSObject;
@@ -50,6 +52,8 @@ public class BackgroundGuidancePlugin extends Plugin implements GuidanceService.
     private boolean ttsReady = false;
     private String pendingSpeech;
     private ToneGenerator tone;
+    /** Musique baissée (et non coupée) le temps d'une consigne vocale. */
+    private AudioFocusRequest duckRequest;
 
     /** Suivi natif : prend le relais de la notification quand le JavaScript de la WebView est gelé. */
     private final GuidanceTracker tracker = new GuidanceTracker(new GuidanceTracker.Out() {
@@ -369,6 +373,12 @@ public class BackgroundGuidancePlugin extends Plugin implements GuidanceService.
                     .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                     .build());
+                tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                    @Override public void onStart(String id) { main.post(() -> duck(true)); }
+                    @Override public void onDone(String id) { main.postDelayed(() -> duck(false), 250); }
+                    @Override public void onError(String id) { main.post(() -> duck(false)); }
+                    @Override public void onStop(String id, boolean interrupted) { main.postDelayed(() -> duck(false), 250); }
+                });
                 ttsReady = true;
                 if (pendingSpeech != null) {
                     tts.speak(pendingSpeech, TextToSpeech.QUEUE_FLUSH, null, "westgo");
@@ -387,6 +397,32 @@ public class BackgroundGuidancePlugin extends Plugin implements GuidanceService.
         }, delayMs);
     }
 
+    /**
+     * Pendant une consigne vocale, demande à l'app de musique (Spotify, Deezer…) de baisser le son, puis
+     * de le remonter : sans cette demande, Android joue la voix par-dessus la musique à plein volume.
+     */
+    private void duck(boolean on) {
+        AudioManager am = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+        if (am == null) return;
+        try {
+            if (on) {
+                if (duckRequest != null) return;
+                duckRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                    .setAudioAttributes(new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build())
+                    .build();
+                am.requestAudioFocus(duckRequest);
+            } else if (duckRequest != null && (tts == null || !tts.isSpeaking())) {
+                am.abandonAudioFocusRequest(duckRequest);
+                duckRequest = null;
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Musique baissée pendant la voix", e);
+        }
+    }
+
     @Override
     protected void handleOnDestroy() {
         if (current == this) current = null;
@@ -397,6 +433,7 @@ public class BackgroundGuidancePlugin extends Plugin implements GuidanceService.
             tts.shutdown();
             tts = null;
         }
+        duck(false);
         if (tone != null) {
             tone.release();
             tone = null;

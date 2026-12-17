@@ -15,6 +15,7 @@ import { setPresence, clearPresence } from './presence.js';
 import { backgroundSupported, startBackground, updateBackground, setNativePlan, nativeAlert, nativeSilence, stopBackground } from './background.js';
 import { whenStyleReady } from './guidance.js';
 import { roadNodes } from './roadnames.js';
+import { mountGuideMusic } from './music.js';
 import { driveHooks, roadEvents } from './roadhooks.js';
 import { applyEvents, fastestRoute, limitAt, locate, maneuverArrow, maneuverText, cumulative, dist, sample } from './carroute.js';
 
@@ -49,6 +50,7 @@ class CarGuidance {
     this.alerted = new Set();
     this.follow = true;
     this.startedAt = Date.now();
+    this.drivenM = 0;
     this.viasLeft = [...(o.vias || [])]; // étapes pas encore atteintes (gardées lors des recalculs)
     this.setRoute(o.route, { initial: true });
   }
@@ -137,6 +139,17 @@ class CarGuidance {
     } else { this.gpsError = 'GPS indisponible'; this.update(); }
   }
 
+  // Résumé pour les statistiques (stats.js) : distance roulée d'après le GPS, null sous 300 m.
+  summary() {
+    const m = this.arrived ? Math.max(this.drivenM, this.along) : this.drivenM;
+    if (m < 300) return null;
+    return {
+      kind: 'car', startedAt: this.startedAt, endedAt: Date.now(), complete: !!this.arrived,
+      from: this.from?.label || '', to: this.to?.label || '',
+      km: Math.round(m / 10) / 100, min: Math.max(1, Math.round((Date.now() - this.startedAt) / 60000)),
+    };
+  }
+
   stop() {
     if (this.stopped) return;
     this.stopped = true;
@@ -159,6 +172,7 @@ class CarGuidance {
       if (this.onDrag) { map.off('dragstart', this.onDrag); map.off('rotatestart', this.onDrag); }
       map.easeTo({ bearing: 0, pitch: 0, duration: 300 });
     }
+    this.music?.destroy();
     this.panel?.remove();
   }
 
@@ -184,6 +198,11 @@ class CarGuidance {
     }
     if (!Number.isFinite(f.speed) && old && f.at > old.at) f.speed = dist([old.lon, old.lat], p) / ((f.at - old.at) / 1000);
     if (f.speed > 70) f.speed = null; // > 250 km/h : saut du GPS, pas une vitesse
+    // compteur kilométrique (statistiques) : déplacements entre deux positions précises, sans les sauts du GPS
+    if (old && (f.accuracy || 30) <= 60 && f.at > old.at) {
+      const d = dist([old.lon, old.lat], p);
+      if (d >= 3 && d / ((f.at - old.at) / 1000) < 70) this.drivenM += d;
+    }
     this.fix = f;
     this.gpsError = null;
     const loc = locate(p, this.route.coords, this.route.cum, this.segI);
@@ -401,9 +420,13 @@ class CarGuidance {
     this.noteEl = h('small', { class: 'cg-note' });
     this.voiceBtn = h('button', { class: 'guide-tool', type: 'button', onclick: () => this.toggleVoice() });
     this.followBtn = h('button', { class: 'guide-tool', type: 'button', 'aria-label': 'Recentrer', title: 'Recentrer', onclick: () => { this.follow = true; this.drawMe(true); } }, '◎');
+    // lecteur de musique (APK, réglage « Afficher le lecteur pendant le guidage »)
+    this.musicSlot = h('div', { class: 'guide-music' });
+    this.music = mountGuideMusic(this.musicSlot);
     this.panel = h('div', { class: 'guide cg' },
       h('div', { class: 'cg-man' }, this.arrowEl, h('div', { class: 'cg-man-main' }, this.distEl, this.textEl, this.thenEl)),
       this.hookBanner,
+      this.musicSlot,
       h('div', { class: 'cg-bottom' },
         this.speedEl,
         h('div', { class: 'cg-times' }, this.etaEl, this.leftEl, this.noteEl),
@@ -530,5 +553,5 @@ const lower = (s) => (s ? s[0].toLowerCase() + s.slice(1) : '');
 export function startCarGuidance(opts) {
   const g = new CarGuidance(opts);
   g.start();
-  return { stop: () => g.stop(), guidance: g };
+  return { stop: () => g.stop(), summary: () => g.summary(), guidance: g };
 }
