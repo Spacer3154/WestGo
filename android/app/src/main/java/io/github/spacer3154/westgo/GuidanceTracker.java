@@ -347,18 +347,18 @@ final class GuidanceTracker {
         String key = "step-" + i;
         switch (s.kind) {
             case "walk":
-                alert(key, "Marchez jusqu'à " + s.name + ".", false);
+                alert(key, I18n.t("Marchez jusqu'à {0}.", s.name), false);
                 break;
             case "wait":
-                alert(key, "Prenez " + s.line + " direction " + s.headsign + ", à " + fmtTime(s.dep) + ".", false);
+                alert(key, I18n.t("Prenez {0} direction {1}, à {2}.", s.line, s.headsign, fmtTime(s.dep)), false);
                 break;
             case "ride": {
                 int n = s.pts.length;
-                alert(key, "Vous êtes à bord. Descente à " + s.name + ", dans " + (n - 1) + " arrêt" + (n > 2 ? "s" : "") + ".", false);
+                alert(key, I18n.t("Vous êtes à bord. Descente à {0}, dans {1} arrêt{2}.", s.name, n - 1, n > 2 ? "s" : ""), false);
                 break;
             }
             default:
-                alert(key, "Vous êtes arrivé.", true);
+                alert(key, I18n.t("Vous êtes arrivé."), true);
         }
     }
 
@@ -378,16 +378,16 @@ final class GuidanceTracker {
         String big = null;
         switch (s.kind) {
             case "walk": {
-                title = s.title != null ? s.title : "Marchez jusqu'à " + s.name;
+                title = s.title != null ? s.title : I18n.t("Marchez jusqu'à {0}", s.name);
                 double d = gps ? dist(fixLat, fixLon, s.lat, s.lon) * 1.15 : s.dist * 1.25;
                 big = distLabel(d);
                 look.icon = "🚶";
                 break;
             }
             case "wait": {
-                title = s.title != null ? s.title : "Prenez " + s.line;
+                title = s.title != null ? s.title : I18n.t("Prenez {0}", s.line);
                 long left = (long) Math.ceil(s.dep + s.delay - now);
-                big = left <= 0 ? "Départ" : minLabel(left);
+                big = left <= 0 ? I18n.t("Départ") : minLabel(left);
                 break;
             }
             case "ride": {
@@ -395,21 +395,21 @@ final class GuidanceTracker {
                 int n = s.pts.length;
                 boolean here = st[1] == 1 && st[0] == n - 1;
                 if (here) {
-                    title = "Descendez ici : " + s.name;
+                    title = I18n.t("Descendez ici : {0}.", s.name).replaceAll("\\.$", "");
                     big = "Descendez";
                 } else {
-                    title = st[2] <= 1 ? "Descendez au prochain arrêt : " + s.name : "Descente à " + s.name;
-                    big = st[2] <= 1 ? "Prochain arrêt" : st[2] + " arrêt" + (st[2] > 1 ? "s" : "");
+                    title = st[2] <= 1 ? I18n.t("Descendez au prochain arrêt : {0}.", s.name).replaceAll("\\.$", "") : I18n.t("Descente à {0}", s.name);
+                    big = st[2] <= 1 ? I18n.t("Prochain arrêt") : I18n.t("{0} arrêt{1}", st[2], st[2] > 1 ? "s" : "");
                 }
                 if (here || st[2] <= 1) {
-                    alert("alight-" + i, (here ? "Descendez ici : " : "Descendez au prochain arrêt : ") + s.name + ".", true);
+                    alert("alight-" + i, here ? I18n.t("Descendez ici : {0}.", s.name) : I18n.t("Descendez au prochain arrêt : {0}.", s.name), true);
                 } else if (st[2] == 2) {
-                    alert("soon-" + i, "Préparez-vous : descente dans deux arrêts, à " + s.name + ".", false);
+                    alert("soon-" + i, I18n.t("Préparez-vous : descente dans deux arrêts, à {0}.", s.name), false);
                 }
                 break;
             }
             default:
-                title = "Vous êtes arrivé : " + s.name;
+                title = I18n.t("Vous êtes arrivé : {0}", s.name);
                 look.icon = "🏁";
         }
         if ("wait".equals(s.kind) || "ride".equals(s.kind)) {
@@ -419,10 +419,10 @@ final class GuidanceTracker {
             look.badgeText = s.badgeText;
         }
         boolean arrived = "arrived".equals(s.kind);
-        look.chip = arrived ? "Arrivé" : big != null && big.length() <= 12 ? big : "";
+        look.chip = arrived ? I18n.t("Arrivé") : big != null && big.length() <= 12 ? big : "";
         boolean lastRide = "ride".equals(s.kind);
         for (int k = i + 1; lastRide && k < steps.size(); k++) if ("ride".equals(steps.get(k).kind)) lastRide = false;
-        String arr = arrived ? "Trajet terminé" : "Arrivée à " + fmtTime(arrMin + (lastRide ? Math.max(0, Math.round(rideDelay())) : 0));
+        String arr = arrived ? I18n.t("Trajet terminé") : I18n.t("Arrivée à {0}", fmtTime(arrMin + (lastRide ? Math.max(0, Math.round(rideDelay())) : 0)));
         look.progress = (int) Math.round(progressBar(s, now) * 1000);
         look.segLen = segLen;
         look.segColor = segColor;
@@ -501,7 +501,7 @@ final class GuidanceTracker {
 
     private static String distLabel(double m) {
         if (m < 1000) return Math.max(10, Math.round(m / 10) * 10) + " m";
-        return String.format(Locale.FRANCE, "%.1f km", m / 1000);
+        return String.format(I18n.numberLocale(), "%.1f km", m / 1000);
     }
 
     private static String minLabel(long m) {

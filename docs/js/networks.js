@@ -1,6 +1,7 @@
 // Tous les réseaux fusionnés : plus de sélecteur, on charge les réseaux utiles autour de
 // l'utilisateur (ou de la carte) et on cherche dans tous à la fois.
 import { loadNetworks, loadNetwork, normalize, isFakeStop } from './data.js';
+import { t as _t, DEC } from './i18n.js';
 
 const MERGE_RADIUS_M = 300; // arrêts de même nom à moins de 300 m (réseaux différents) = un seul lieu
 const CONCURRENCY = 4;
@@ -62,7 +63,7 @@ export function distance(lat1, lon1, lat2, lon2) {
   return 2 * R * Math.asin(Math.sqrt(a));
 }
 
-export const formatDistance = (m) => (m < 1000 ? `${Math.round(m / 10) * 10 || 10} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', ',')} km`);
+export const formatDistance = (m) => (m < 1000 ? _t('{0} m', Math.round(m / 10) * 10 || 10) : _t('{0} km', (m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', DEC)));
 
 const area = (b) => (b[2] - b[0]) * (b[3] - b[1]);
 

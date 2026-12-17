@@ -10,7 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="README.md">🇫🇷 Français</a> · <a href="README.en.md">🇬🇧 English</a>
+  <a href="README.md">🇫🇷 Français</a> · <a href="README.br.md">Brezhoneg</a> ·
+  Normand : <a href="README.nrf-cotentin.md">Cotentinais</a> · <a href="README.nrf-guernesey.md">Dgèrnésiais</a> · <a href="README.nrf-jersey.md">Jèrriais</a> · <a href="README.nrf-caux.md">Cauchois</a> ·
+  <a href="README.en.md">🇬🇧 English</a> · <a href="README.de.md">🇩🇪 Deutsch</a> · <a href="README.ja.md">🇯🇵 日本語</a>
 </p>
 
 <p align="center">
@@ -23,7 +25,7 @@
 
 **WestGo** brings timetables, real-time departures, journey planning and turn-by-turn GPS guidance for **70 public transport networks** in western France into a single app. It is **free, with no account, no ads and no server**: timetables are built every night from open data, and everything else (search, routing, favourites, statistics) runs on your phone.
 
-> The app itself is in French.
+> The app is available in French, Breton, Norman (Cotentinais, Guernésiais, Jèrriais, Cauchois), English, German and Japanese.
 
 It comes in two versions built from the same code:
 
@@ -78,6 +80,11 @@ It comes in two versions built from the same code:
   - *Network*: `En bus sur Bibus` ("On the bus with Bibus");
   - *Full*: line, direction, stop to get off at and a countdown to arrival.
 
+### 🌍 Nine languages (new in 0.6.5)
+- **French, Breton, Norman (Cotentinais, Guernésiais, Jèrriais, Cauchois), English, German and Japanese**: pick your language on the **very first launch**, then any time in **Settings › Language**.
+- Notifications, Android Auto and voice announcements follow the chosen language (French voice for Breton and Norman, as Android has no dedicated voice).
+- Any text not yet translated is shown in French. The **Breton** and especially the **Norman** translations are first drafts that **need review by native speakers**: Norman currently covers the main screens only. Corrections are welcome (`docs/i18n/*.json` files).
+
 ### ⭐ Favourites and comfort
 - **Favourites** and recent searches stored on the device, with JSON **export / import**.
 - **Light or dark theme** following your phone's setting.
@@ -124,7 +131,7 @@ These ideas are part of WestGo's vision but are **not in the app yet**:
 
 - the **Channel Islands** networks (LibertyBus in Jersey, buses.gg in Guernsey) and ferry links to the Breton and Channel islands;
 - live **bike sharing** (VéloZef, STAR le vélo, Bicloo…), already listed by the pipeline;
-- guidance in **regional languages** (Breton, Gallo, Norman, Jèrriais, Guernésiais);
+- Breton and Norman translations **reviewed by native speakers**, a complete Norman translation, and **Gallo**;
 - the **exact vehicle model** (tram, bus…) from its fleet number;
 - **downloading timetables by département** for fully offline use.
 
@@ -135,6 +142,10 @@ These ideas are part of WestGo's vision but are **not in the app yet**:
 - **No account, no data collection**: favourites, trips, statistics and GPS positions stay on your device.
 - The only outgoing requests load timetables, real-time data and the map, and search for addresses.
 - Discord status can be turned off at any time. See also the [privacy policy](https://spacer3154.github.io/WestGo/legal/confidentialite.html) (in French).
+
+## 🤖 With help from Claude
+
+WestGo's code is reviewed and corrected with the help of **Claude**, Anthropic's AI assistant (bug fixes, code reviews, translations).
 
 ## ⚖️ Disclaimer
 

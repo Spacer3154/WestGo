@@ -5,6 +5,7 @@ import {
   getCar, saveCar, removeCar, defaultCar, suggestedConso, fuelPrices, priceOf, tripCost, euros,
   FUELS, POWERTRAINS, CATEGORIES, MODELS, PRICES_SOURCE,
 } from './car.js';
+import { t as _t, DEC } from './i18n.js';
 
 export async function renderMyCar(view, { h, toast, position }) {
   const saved = await getCar();
@@ -21,14 +22,14 @@ export async function renderMyCar(view, { h, toast, position }) {
   const num = (value, step, min, max) => h('input.car-input', { type: 'number', inputmode: 'decimal', step: String(step), min: String(min), max: String(max), value: value ?? '' });
 
   const listId = 'car-models';
-  const name = h('input.car-input', { type: 'text', value: car.name || '', placeholder: 'Ex. : La voiture de la famille', maxlength: '40' });
-  const model = h('input.car-input', { type: 'text', value: car.model || '', placeholder: 'Ex. : Dacia Sandero ECO-G', list: listId, autocomplete: 'off' });
+  const name = h('input.car-input', { type: 'text', value: car.name || '', placeholder: _t('Ex. : La voiture de la famille'), maxlength: '40' });
+  const model = h('input.car-input', { type: 'text', value: car.model || '', placeholder: _t('Ex. : Dacia Sandero ECO-G'), list: listId, autocomplete: 'off' });
   const datalist = h('datalist', { id: listId }, MODELS.map(([m]) => h('option', { value: m })));
   const category = select(Object.entries(CATEGORIES).map(([k, v]) => [k, v.label]), car.category);
   const powertrain = select(Object.entries(POWERTRAINS), car.powertrain);
   const thermalFuels = ['e10', 'sp98', 'gazole', 'e85', 'gpl'];
   const fuel = select(thermalFuels.map((k) => [k, FUELS[k].label]), car.fuel);
-  const fuel2 = select([['gpl', 'GPL'], ['e85', 'Superéthanol E85']], car.fuel2 || 'gpl');
+  const fuel2 = select([['gpl', 'GPL'], ['e85', _t('Superéthanol E85')]], car.fuel2 || 'gpl');
   const useFuel2 = h('input', { type: 'checkbox', checked: car.useFuel2 !== false });
   const conso = num(car.conso, 0.1, 1, 30);
   const conso2 = num(car.conso2, 0.1, 1, 30);
@@ -36,16 +37,16 @@ export async function renderMyCar(view, { h, toast, position }) {
   const elecShare = num(car.elecShare ?? 40, 5, 0, 100);
   const priceInputs = Object.fromEntries(Object.keys(FUELS).map((k) => [k, h('input.car-input.car-price', {
     type: 'number', inputmode: 'decimal', step: '0.001', min: '0', max: '5', value: car.customPrices?.[k] ?? '',
-    placeholder: (prices?.[k] ?? '').toString().replace('.', ','),
+    placeholder: (prices?.[k] ?? '').toString().replace('.', DEC),
   })]));
 
-  const rowFuel = field('Carburant', fuel);
-  const rowConso = field('Consommation (L / 100 km)', conso, 'Valeur moyenne constatée, ou celle du constructeur.');
-  const rowFuel2 = field('Second carburant', fuel2);
-  const rowUse2 = h('label.setting-row', useFuel2, ' Je roule surtout avec le second carburant');
-  const rowConso2 = field('Consommation au second carburant (L / 100 km)', conso2, 'Le GPL consomme environ 20 % de plus en volume que l\'essence.');
-  const rowElec = field('Consommation électrique (kWh / 100 km)', consoElec);
-  const rowShare = field('Part des km roulés en électrique (%)', elecShare, 'Hybride rechargeable : selon vos recharges et la longueur des trajets.');
+  const rowFuel = field(_t('Carburant'), fuel);
+  const rowConso = field(_t('Consommation (L / 100 km)'), conso, _t('Valeur moyenne constatée, ou celle du constructeur.'));
+  const rowFuel2 = field(_t('Second carburant'), fuel2);
+  const rowUse2 = h('label.setting-row', useFuel2, _t(' Je roule surtout avec le second carburant'));
+  const rowConso2 = field(_t('Consommation au second carburant (L / 100 km)'), conso2, _t('Le GPL consomme environ 20 % de plus en volume que l\'essence.'));
+  const rowElec = field(_t('Consommation électrique (kWh / 100 km)'), consoElec);
+  const rowShare = field(_t('Part des km roulés en électrique (%)'), elecShare, _t('Hybride rechargeable : selon vos recharges et la longueur des trajets.'));
   const sync = () => {
     const pt = powertrain.value;
     rowFuel.hidden = pt === 'elec';
@@ -55,7 +56,7 @@ export async function renderMyCar(view, { h, toast, position }) {
     rowConso2.hidden = pt !== 'bicarbu';
     rowElec.hidden = pt !== 'elec' && pt !== 'phev';
     rowShare.hidden = pt !== 'phev';
-    rowConso.querySelector('.car-label').textContent = pt === 'bicarbu' ? 'Consommation à l\'essence (L / 100 km)' : 'Consommation (L / 100 km)';
+    rowConso.querySelector('.car-label').textContent = pt === 'bicarbu' ? _t('Consommation à l\'essence (L / 100 km)') : _t('Consommation (L / 100 km)');
     if (pt === 'bicarbu' && !['e10', 'sp98'].includes(fuel.value)) fuel.value = 'e10';
     preview();
   };
@@ -99,40 +100,40 @@ export async function renderMyCar(view, { h, toast, position }) {
   function preview() {
     const c = read();
     const t = tripCost(c, prices, { distM: 100000 }, 1);
-    previewEl.textContent = `Pour 100 km : environ ${euros(t.eur)} et ${Math.round(t.kg)} kg CO₂e (${t.liters ? `${t.liters.toFixed(1).replace('.', ',')} L` : ''}${t.liters && t.kwh ? ' + ' : ''}${t.kwh ? `${t.kwh.toFixed(1).replace('.', ',')} kWh` : ''}).`;
+    previewEl.textContent = _t('Pour 100 km : environ {0} et {1} kg CO₂e ({2}{3}{4}).', euros(t.eur), Math.round(t.kg), t.liters ? _t('{0} L', t.liters.toFixed(1).replace('.', DEC)) : '', t.liters && t.kwh ? ' + ' : '', t.kwh ? _t('{0} kWh', t.kwh.toFixed(1).replace('.', DEC)) : '');
   }
 
   const saveBtn = h('button.btn', { type: 'button', onclick: async () => {
     await saveCar(read());
-    toast('Voiture enregistrée');
+    toast(_t('Voiture enregistrée'));
     delBtn.hidden = false;
-  } }, 'Enregistrer');
+  } }, _t('Enregistrer'));
   const delBtn = h('button.btn.btn-ghost', { type: 'button', hidden: !saved, onclick: async () => {
     await removeCar();
-    toast('Profil de voiture supprimé');
+    toast(_t('Profil de voiture supprimé'));
     delBtn.hidden = true;
-  } }, 'Supprimer');
+  } }, _t('Supprimer'));
 
   const priceRows = Object.entries(FUELS).map(([k, f]) => h('label.car-price-row',
     h('span', f.label), priceInputs[k],
-    h('small.muted', `${prices?.source === 'live' ? 'pompe' : 'indicatif'} : ${priceOf(null, prices, k).toFixed(3).replace('.', ',')} € / ${f.unit}`)));
+    h('small.muted', `${prices?.source === 'live' ? 'pompe' : 'indicatif'} : ${priceOf(null, prices, k).toFixed(3).replace('.', DEC)} € / ${f.unit}`)));
 
   view.append(
     h('div.prose.car-form',
-      h('p', 'Votre voiture sert à estimer le coût (carburant, péages) et l\'empreinte carbone des itinéraires en voiture. Tout reste sur ce téléphone.'),
-      field('Nom (facultatif)', name),
-      field('Modèle', h('div', model, datalist), 'Choisissez dans la liste pour préremplir, ou tapez librement.'),
-      field('Catégorie', category),
-      field('Motorisation', powertrain),
+      h('p', _t('Votre voiture sert à estimer le coût (carburant, péages) et l\'empreinte carbone des itinéraires en voiture. Tout reste sur ce téléphone.')),
+      field(_t('Nom (facultatif)'), name),
+      field(_t('Modèle'), h('div', model, datalist), _t('Choisissez dans la liste pour préremplir, ou tapez librement.')),
+      field(_t('Catégorie'), category),
+      field(_t('Motorisation'), powertrain),
       rowFuel, rowConso, rowFuel2, rowUse2, rowConso2, rowElec, rowShare,
       previewEl,
       h('div.car-actions', saveBtn, delBtn),
-      h('h2', 'Prix des carburants'),
+      h('h2', _t('Prix des carburants')),
       h('p.small.muted', prices?.source === 'live'
-        ? `Moyenne de ${prices.n} stations autour de vous (flux officiel `
-        : 'Prix moyens indicatifs : le flux officiel est injoignable pour le moment (',
+        ? _t('Moyenne de {0} stations autour de vous (flux officiel ', prices.n)
+        : _t('Prix moyens indicatifs : le flux officiel est injoignable pour le moment ('),
       h('a', { href: PRICES_SOURCE, target: '_blank', rel: 'noopener' }, 'prix-carburants.gouv.fr'),
-      '). Saisissez votre propre prix pour le remplacer.'),
+      _t('). Saisissez votre propre prix pour le remplacer.')),
       h('div.car-prices', priceRows),
     ),
   );

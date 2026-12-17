@@ -234,12 +234,21 @@ public class BackgroundGuidancePlugin extends Plugin implements GuidanceService.
     @Override
     public void load() {
         current = this;
+        I18n.init(getContext());
         // annonces du guidage voiture quand le JavaScript est gelé (CarHub)
         CarHub.voice = (text, strong) -> {
             vibrate(strong);
             if (strong) beep(2);
             speak(text, strong ? 900 : 0);
         };
+    }
+
+    /** Langue choisie dans l'app : notifications, Android Auto et voix natives la suivent. */
+    @PluginMethod
+    public void setLanguage(PluginCall call) {
+        I18n.setLang(getContext(), call.getString("lang", "fr"));
+        if (tts != null) tts.setLanguage(I18n.speechLocale());
+        call.resolve();
     }
 
     /** Active / coupe le passage en fenêtre flottante quand on quitte l'app pendant le guidage. */
@@ -368,7 +377,7 @@ public class BackgroundGuidancePlugin extends Plugin implements GuidanceService.
                     Log.w(TAG, "Synthèse vocale indisponible");
                     return;
                 }
-                tts.setLanguage(Locale.FRANCE);
+                tts.setLanguage(I18n.speechLocale());
                 tts.setAudioAttributes(new AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)

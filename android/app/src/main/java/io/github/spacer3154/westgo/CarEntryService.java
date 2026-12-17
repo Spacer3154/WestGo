@@ -28,6 +28,7 @@ public final class CarEntryService extends CarAppService {
     @NonNull
     @Override
     public Session onCreateSession() {
+        I18n.init(this);
         // Diagnostic (Paramètres > Android Auto) : la voiture a bien ouvert WestGo à cette date.
         getSharedPreferences(PREFS, MODE_PRIVATE).edit().putLong("lastSession", System.currentTimeMillis()).apply();
         return new CarNavSession();

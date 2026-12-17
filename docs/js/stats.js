@@ -13,6 +13,7 @@
 
 import { addTrip, listTrips, getSetting, setSetting } from './db.js';
 import { FACTORS } from './co2.js';
+import { t as _t, LOCALE } from './i18n.js';
 
 const CAR_KG_KM = FACTORS.car;
 
@@ -57,11 +58,11 @@ export function periodRange(kind, now = new Date()) {
   if (kind === 'week') {
     const d = new Date(y, now.getMonth(), now.getDate());
     d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); // lundi
-    return { from: d.getTime(), to: now.getTime(), label: 'Cette semaine' };
+    return { from: d.getTime(), to: now.getTime(), label: _t('Cette semaine') };
   }
-  if (kind === 'month') return { from: new Date(y, now.getMonth(), 1).getTime(), to: now.getTime(), label: now.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }) };
+  if (kind === 'month') return { from: new Date(y, now.getMonth(), 1).getTime(), to: now.getTime(), label: now.toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' }) };
   if (kind === 'year') return { from: new Date(y, 0, 1).getTime(), to: now.getTime(), label: String(y) };
-  return { from: 0, to: now.getTime(), label: 'Depuis le début' };
+  return { from: 0, to: now.getTime(), label: _t('Depuis le début') };
 }
 
 /** Année de la Rétro : l'année en cours à partir de décembre, sinon l'année précédente si elle a des trajets. */
@@ -173,21 +174,21 @@ export function aggregate(trips) {
 
 // ---------------------------------------------------------------- libellés
 
-export const WEEKDAYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
-export const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+export const WEEKDAYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'].map((d) => _t(d));
+export const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'].map((m) => _t(m));
 
-const nf = (n, d = 0) => n.toLocaleString('fr-FR', { maximumFractionDigits: d, minimumFractionDigits: 0 });
-export const kmLabel = (km) => (km < 1 ? `${nf(Math.round(km * 1000 / 10) * 10)} m` : `${nf(km, km < 10 ? 1 : 0)} km`);
+const nf = (n, d = 0) => n.toLocaleString(LOCALE, { maximumFractionDigits: d, minimumFractionDigits: 0 });
+export const kmLabel = (km) => (km < 1 ? _t('{0} m', nf(Math.round(km * 1000 / 10) * 10)) : _t('{0} km', nf(km, km < 10 ? 1 : 0)));
 export function minLabel(min) {
   const m = Math.round(min);
-  if (m < 60) return `${m} min`;
+  if (m < 60) return _t('{0} min', m);
   const hrs = Math.floor(m / 60);
-  return hrs >= 48 ? `${nf(Math.round(m / 60))} h` : `${hrs} h ${String(m % 60).padStart(2, '0')}`;
+  return hrs >= 48 ? _t('{0} h', nf(Math.round(m / 60))) : _t('{0} h {1}', hrs, String(m % 60).padStart(2, '0'));
 }
 export function kgLabel(kg) {
-  if (kg < 0.0095) return '0 g';
-  if (kg < 1) return `${Math.round(kg * 100) * 10} g`;
-  return `${nf(kg, kg < 100 ? 1 : 0)} kg`;
+  if (kg < 0.0095) return _t('0 g');
+  if (kg < 1) return _t('{0} g', Math.round(kg * 100) * 10);
+  return _t('{0} kg', nf(kg, kg < 100 ? 1 : 0));
 }
 export const argmax = (arr) => arr.reduce((best, v, i) => (v > arr[best] ? i : best), 0);
 
@@ -195,41 +196,41 @@ export const argmax = (arr) => arr.reduce((best, v, i) => (v > arr[best] ? i : b
 export function favoriteHour(s) {
   if (!s.trips) return null;
   const hr = argmax(s.hours);
-  const part = hr < 6 ? 'la nuit' : hr < 12 ? 'le matin' : hr < 14 ? 'le midi' : hr < 18 ? 'l\'après-midi' : hr < 22 ? 'le soir' : 'la nuit';
-  return { hour: hr, label: `${part} (${hr} h)` };
+  const part = hr < 6 ? _t('la nuit') : hr < 12 ? _t('le matin') : hr < 14 ? _t('le midi') : hr < 18 ? _t('l\'après-midi') : hr < 22 ? _t('le soir') : _t('la nuit');
+  return { hour: hr, label: _t('{0} ({1} h)', part, hr) };
 }
 
 /** Profil du voyageur, façon Rétro. */
 export function persona(s) {
-  if (!s.trips) return { title: 'Voyageur en devenir', emoji: '🌱', text: 'Lancez un guidage pour remplir vos statistiques.' };
+  if (!s.trips) return { title: _t('Voyageur en devenir'), emoji: '🌱', text: _t('Lancez un guidage pour remplir vos statistiques.') };
   const top = s.modes.filter((m) => m.key !== 'Marche')[0]?.key;
   const fav = favoriteHour(s)?.hour ?? 12;
-  if (top === 'Voiture' && s.carKm > s.transitKm * 2) return { title: 'Roi de la route', emoji: '🚗', text: 'Le volant, c\'est votre domaine.' };
-  if (top === 'Train') return { title: 'Globe-trotteur du rail', emoji: '🚆', text: 'Les grandes lignes n\'ont plus de secret pour vous.' };
-  if (top === 'Tram' || top === 'Métro') return { title: 'Citadin express', emoji: '🚊', text: 'Rapide, fréquent, efficace : votre style.' };
-  if (s.lines[0] && s.lines[0].n >= Math.max(5, s.rides * 0.5)) return { title: 'Fidèle de la ligne', emoji: '💙', text: `La ligne ${s.lines[0].line} vous connaît par cœur.` };
-  if (fav < 7 || fav >= 22) return { title: 'Oiseau de nuit', emoji: '🦉', text: 'Vous bougez quand la ville dort.' };
-  if (fav < 9) return { title: 'Lève-tôt', emoji: '🌅', text: 'Toujours dans le premier bus.' };
-  if (s.networks.length >= 3) return { title: 'Explorateur du Grand Ouest', emoji: '🧭', text: `${s.networks.length} réseaux différents, rien que ça.` };
-  if (s.savedKg >= 5) return { title: 'Héros du climat', emoji: '🌿', text: 'Chaque trajet compte, et les vôtres comptent double.' };
-  return { title: 'Voyageur malin', emoji: '✨', text: 'Les transports, vous les maîtrisez.' };
+  if (top === 'Voiture' && s.carKm > s.transitKm * 2) return { title: _t('Roi de la route'), emoji: '🚗', text: _t('Le volant, c\'est votre domaine.') };
+  if (top === 'Train') return { title: _t('Globe-trotteur du rail'), emoji: '🚆', text: _t('Les grandes lignes n\'ont plus de secret pour vous.') };
+  if (top === 'Tram' || top === 'Métro') return { title: _t('Citadin express'), emoji: '🚊', text: _t('Rapide, fréquent, efficace : votre style.') };
+  if (s.lines[0] && s.lines[0].n >= Math.max(5, s.rides * 0.5)) return { title: _t('Fidèle de la ligne'), emoji: '💙', text: _t('La ligne {0} vous connaît par cœur.', s.lines[0].line) };
+  if (fav < 7 || fav >= 22) return { title: _t('Oiseau de nuit'), emoji: '🦉', text: _t('Vous bougez quand la ville dort.') };
+  if (fav < 9) return { title: _t('Lève-tôt'), emoji: '🌅', text: _t('Toujours dans le premier bus.') };
+  if (s.networks.length >= 3) return { title: _t('Explorateur du Grand Ouest'), emoji: '🧭', text: _t('{0} réseaux différents, rien que ça.', s.networks.length) };
+  if (s.savedKg >= 5) return { title: _t('Héros du climat'), emoji: '🌿', text: _t('Chaque trajet compte, et les vôtres comptent double.') };
+  return { title: _t('Voyageur malin'), emoji: '✨', text: _t('Les transports, vous les maîtrisez.') };
 }
 
 /** Équivalence du CO2 évité, en km de voiture thermique seul (facteur ADEME de co2.js). */
 export function co2Equivalent(kg) {
   const km = kg / CAR_KG_KM;
-  if (km >= 1) return `autant que ${kmLabel(km)} seul en voiture`;
-  if (kg > 0) return 'un bon début : chaque trajet compte';
+  if (km >= 1) return _t('autant que {0} seul en voiture', kmLabel(km));
+  if (kg > 0) return _t('un bon début : chaque trajet compte');
   return null;
 }
 
 /** Comparaisons de distance parcourue. */
 export function distanceEquivalent(km) {
-  if (km >= 40075) return `${nf(km / 40075, 1)} fois le tour de la Terre`;
-  if (km >= 900) return `plus que Brest → Strasbourg (${nf(Math.round(km / 1050 * 10) / 10, 1)} fois)`;
-  if (km >= 240) return `${nf(Math.round(km / 245 * 10) / 10, 1)} fois Brest → Rennes`;
-  if (km >= 30) return `${nf(Math.round(km / 42.195 * 10) / 10, 1)} marathons`;
-  if (km > 0) return `${nf(Math.max(1, Math.round(km / 0.33)))} fois la hauteur de la tour Eiffel`;
+  if (km >= 40075) return _t('{0} fois le tour de la Terre', nf(km / 40075, 1));
+  if (km >= 900) return _t('plus que Brest → Strasbourg ({0} fois)', nf(Math.round(km / 1050 * 10) / 10, 1));
+  if (km >= 240) return _t('{0} fois Brest → Rennes', nf(Math.round(km / 245 * 10) / 10, 1));
+  if (km >= 30) return _t('{0} marathons', nf(Math.round(km / 42.195 * 10) / 10, 1));
+  if (km > 0) return _t('{0} fois la hauteur de la tour Eiffel', nf(Math.max(1, Math.round(km / 0.33))));
   return null;
 }
 

@@ -18,6 +18,7 @@ import { roadNodes } from './roadnames.js';
 import { mountGuideMusic } from './music.js';
 import { driveHooks, roadEvents } from './roadhooks.js';
 import { applyEvents, fastestRoute, limitAt, locate, maneuverArrow, maneuverText, cumulative, dist, sample } from './carroute.js';
+import { t as _t, DEC, LOCALE, SPEECH_LANG } from './i18n.js';
 
 const VOICE_KEY = 'guide-voice';
 const OFF_ROUTE_M = 50;
@@ -29,9 +30,9 @@ const LAYERS = ['itin-car-done', 'itin-car-casing', 'itin-car-line', 'itin-car-m
 let radarsModule = null;
 const loadRadars = () => (radarsModule ||= import('./radars.js').catch(() => null));
 
-const distLabel = (m) => (m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', ',')} km`);
-const minLabel = (s) => { const m = Math.max(0, Math.round(s / 60)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
-const clock = (ms) => new Date(ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+const distLabel = (m) => (m < 1000 ? _t('{0} m', Math.max(10, Math.round(m / 10) * 10)) : _t('{0} km', (m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', DEC)));
+const minLabel = (s) => { const m = Math.max(0, Math.round(s / 60)); return m < 60 ? _t('{0} min', m) : _t('{0} h {1}', Math.floor(m / 60), String(m % 60).padStart(2, '0')); };
+const clock = (ms) => new Date(ms).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
 
 const webSpeech = () => 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function';
 const canSpeak = () => backgroundSupported() || webSpeech();
@@ -122,8 +123,8 @@ class CarGuidance {
   async startGps() {
     if (backgroundSupported()) {
       const r = await startBackground({
-        title: 'Guidage voiture WestGo',
-        text: `Vers ${this.to.label}`,
+        title: _t('Guidage voiture WestGo'),
+        text: _t('Vers {0}', this.to.label),
         onFix: (f) => { if (!this.stopped) this.onFix({ ...f, accuracy: f.accuracy || 30, at: Date.now() }); },
         onStop: () => { if (!this.stopped) this.onExit(); },
       });
@@ -133,10 +134,10 @@ class CarGuidance {
     if ('geolocation' in navigator) {
       this.watchId = navigator.geolocation.watchPosition(
         (pos) => this.onFix({ lat: pos.coords.latitude, lon: pos.coords.longitude, accuracy: pos.coords.accuracy || 30, heading: pos.coords.heading, speed: pos.coords.speed, at: Date.now() }),
-        (err) => { this.gpsError = err.code === 1 ? 'Localisation refusée' : 'GPS indisponible'; this.update(); },
+        (err) => { this.gpsError = err.code === 1 ? _t('Localisation refusée') : _t('GPS indisponible'); this.update(); },
         { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 },
       );
-    } else { this.gpsError = 'GPS indisponible'; this.update(); }
+    } else { this.gpsError = _t('GPS indisponible'); this.update(); }
   }
 
   // Résumé pour les statistiques (stats.js) : distance roulée d'après le GPS, null sous 300 m.
@@ -221,7 +222,7 @@ class CarGuidance {
     const via = this.viasLeft[0];
     if (via && dist(p, [via.lon, via.lat]) < 80) {
       this.viasLeft.shift();
-      this.say(`Étape atteinte${via.label && via.label !== 'Point sur la carte' ? ` : ${via.label}` : ''}.`, { key: `via-${via.lat},${via.lon}` });
+      this.say(_t('Étape atteinte{0}.', via.label && via.label !== _t('Point sur la carte') ? ` : ${via.label}` : ''), { key: `via-${via.lat},${via.lon}` });
     }
     this.checkSpeed();
     driveHooks('position', { lat: f.lat, lon: f.lon, speed: Number.isFinite(f.speed) ? f.speed : null, heading: this.heading, accuracy: f.accuracy, progressM: this.along });
@@ -243,7 +244,7 @@ class CarGuidance {
     if (!over) this.overSince = 0;
     if (over && Date.now() - this.overSince > 4000 && this.lastOverLimit !== limit) {
       this.lastOverLimit = limit;
-      this.say(`Attention, vitesse limitée à ${limit}${young ? ' pour les jeunes conducteurs' : ''}.`, { key: `speed-${limit}-${this.segI}` });
+      this.say(_t('Attention, vitesse limitée à {0}{1}.', limit, young ? _t(' pour les jeunes conducteurs') : ''), { key: `speed-${limit}-${this.segI}` });
     }
     if (!over && kmh != null && limit && kmh <= limit) this.lastOverLimit = null;
   }
@@ -277,7 +278,7 @@ class CarGuidance {
     this.rerouting = true;
     this.lastReroute = Date.now();
     this.offCount = 0;
-    if (why === 'off') this.say('Nouvel itinéraire en cours de calcul.', { key: `reroute-${this.lastReroute}` });
+    if (why === 'off') this.say(_t('Nouvel itinéraire en cours de calcul.'), { key: `reroute-${this.lastReroute}` });
     this.update();
     this.abort = new AbortController();
     try {
@@ -322,7 +323,7 @@ class CarGuidance {
         const gain = Math.round((mine - theirs) / 60);
         this.alerted.clear();
         this.setRoute(alt);
-        this.say(closedAhead ? 'Route fermée signalée devant vous. Nouvel itinéraire.' : `Itinéraire plus rapide trouvé, vous gagnez environ ${gain} minutes.`, { key: `better-${Date.now()}` });
+        this.say(closedAhead ? _t('Route fermée signalée devant vous. Nouvel itinéraire.') : _t('Itinéraire plus rapide trouvé, vous gagnez environ {0} minutes.', gain), { key: `better-${Date.now()}` });
       } else if (ours.events?.length) {
         const known = new Set((this.route.events || []).map((e) => `${e.lat},${e.lon}`));
         const fresh = ours.events.filter((e) => !known.has(`${e.lat},${e.lon}`));
@@ -330,7 +331,7 @@ class CarGuidance {
           this.route.events = [...(this.route.events || []), ...fresh];
           this.route.trafficDurS += ours.trafficDurS;
           const e = fresh[0];
-          this.say(`${e.kind === 'accident' ? 'Accident' : e.kind === 'bouchon' ? 'Ralentissement' : e.kind === 'travaux' ? 'Travaux' : 'Événement'} signalé sur votre trajet.`, { key: `ev-${e.lat},${e.lon}` });
+          this.say(_t('{0} signalé sur votre trajet.', e.kind === 'accident' ? _t('Accident') : e.kind === 'bouchon' ? _t('Ralentissement') : e.kind === 'travaux' ? _t('Travaux') : _t('Événement')), { key: `ev-${e.lat},${e.lon}` });
         }
       }
       this.update();
@@ -340,8 +341,8 @@ class CarGuidance {
   arrive() {
     if (this.arrived) return;
     this.arrived = true;
-    this.say('Vous êtes arrivé à destination.', { key: 'arrived' });
-    setPresence({ details: `Arrivé à ${this.to.label}`, state: 'Trajet en voiture avec WestGo', reseau: { details: 'Arrivé à destination', state: 'Trajet en voiture avec WestGo' } });
+    this.say(_t('Vous êtes arrivé à destination.'), { key: 'arrived' });
+    setPresence({ details: _t('Arrivé à {0}', this.to.label), state: _t('Trajet en voiture avec WestGo'), reseau: { details: _t('Arrivé à destination'), state: _t('Trajet en voiture avec WestGo') } });
     this.update();
   }
 
@@ -362,11 +363,11 @@ class CarGuidance {
     const key = `man-${this.route.steps.indexOf(n.s)}`;
     if (n.d <= far && n.d > near * 2 && !this.alerted.has(`${key}-far`)) {
       this.alerted.add(`${key}-far`);
-      this.say(`Dans ${distLabel(Math.round(n.d / 50) * 50)}, ${lower(n.s.text)}`, { key: `${key}-far` });
+      this.say(_t('Dans {0}, {1}', distLabel(Math.round(n.d / 50) * 50), lower(n.s.text)), { key: `${key}-far` });
     } else if (n.d <= near && !this.alerted.has(`${key}-near`)) {
       this.alerted.add(`${key}-near`);
       this.alerted.add(`${key}-far`);
-      const then = n.then && n.then.alongM - n.s.alongM < 150 ? `, puis ${lower(n.then.text)}` : '';
+      const then = n.then && n.then.alongM - n.s.alongM < 150 ? _t(', puis {0}', lower(n.then.text)) : '';
       this.say(`${n.s.text}${then}`, { key: `${key}-near` });
     }
   }
@@ -377,7 +378,7 @@ class CarGuidance {
     if (!webSpeech()) return;
     try {
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'fr-FR';
+      u.lang = SPEECH_LANG;
       speechSynthesis.speak(u);
     } catch { /* pas de synthèse vocale */ }
   }
@@ -393,7 +394,7 @@ class CarGuidance {
     const plan = {
       mode: 'drive', dayMs: day.getTime(), arrMin: arr, t0: nowMin, t1: arr,
       steps: [{
-        kind: 'drive', name: this.to.label, title: `Vers ${this.to.label}`, lat: this.to.lat, lon: this.to.lon,
+        kind: 'drive', name: this.to.label, title: _t('Vers {0}', this.to.label), lat: this.to.lat, lon: this.to.lon,
         dep: nowMin, arr, dist: this.total,
         geom: coords.map(([lon, lat]) => [lat, lon]),
         maneuvers: this.route.steps.map((s) => ({ i: s.i, type: s.type, modifier: s.modifier || '', exit: s.exit || 0, name: s.name || '', text: s.text })),
@@ -419,7 +420,7 @@ class CarGuidance {
     this.speedEl = h('div', { class: 'cg-speed', hidden: true }, h('span', { class: 'cg-kmh' }), h('span', { class: 'cg-limit' }));
     this.noteEl = h('small', { class: 'cg-note' });
     this.voiceBtn = h('button', { class: 'guide-tool', type: 'button', onclick: () => this.toggleVoice() });
-    this.followBtn = h('button', { class: 'guide-tool', type: 'button', 'aria-label': 'Recentrer', title: 'Recentrer', onclick: () => { this.follow = true; this.drawMe(true); } }, '◎');
+    this.followBtn = h('button', { class: 'guide-tool', type: 'button', 'aria-label': _t('Recentrer'), title: _t('Recentrer'), onclick: () => { this.follow = true; this.drawMe(true); } }, '◎');
     // lecteur de musique (APK, réglage « Afficher le lecteur pendant le guidage »)
     this.musicSlot = h('div', { class: 'guide-music' });
     this.music = mountGuideMusic(this.musicSlot);
@@ -431,7 +432,7 @@ class CarGuidance {
         this.speedEl,
         h('div', { class: 'cg-times' }, this.etaEl, this.leftEl, this.noteEl),
         this.voiceBtn, this.followBtn,
-        h('button', { class: 'guide-stop', type: 'button', onclick: () => this.onExit() }, 'Arrêter')));
+        h('button', { class: 'guide-stop', type: 'button', onclick: () => this.onExit() }, _t('Arrêter'))));
     this.host.append(this.panel);
     this.updateVoiceBtn();
   }
@@ -439,7 +440,7 @@ class CarGuidance {
   updateVoiceBtn() {
     if (!this.voiceBtn) return;
     this.voiceBtn.textContent = this.voice ? '🔊' : '🔇';
-    this.voiceBtn.setAttribute('aria-label', this.voice ? 'Couper les annonces vocales' : 'Activer les annonces vocales');
+    this.voiceBtn.setAttribute('aria-label', this.voice ? _t('Couper les annonces vocales') : _t('Activer les annonces vocales'));
     this.voiceBtn.disabled = !canSpeak();
   }
 
@@ -447,7 +448,7 @@ class CarGuidance {
     this.voice = !this.voice && canSpeak();
     setSetting(VOICE_KEY, this.voice).catch(() => {});
     if (!this.voice) { if (webSpeech()) speechSynthesis.cancel(); nativeSilence(); }
-    else this.say('Annonces vocales activées.');
+    else this.say(_t('Annonces vocales activées.'));
     this.updateVoiceBtn();
   }
 
@@ -460,22 +461,22 @@ class CarGuidance {
     let text;
     if (this.arrived) {
       this.arrowEl.textContent = '🏁';
-      this.distEl.textContent = 'Arrivé';
+      this.distEl.textContent = _t('Arrivé');
       this.textEl.textContent = this.to.label;
       this.thenEl.textContent = '';
-      title = 'Arrivé à destination';
+      title = _t('Arrivé à destination');
       text = this.to.label;
     } else {
       const n = this.nextManeuver();
-      const s = n?.s || { type: 'arrive', text: `Arrivée : ${this.to.label}` };
+      const s = n?.s || { type: 'arrive', text: _t('Arrivée : {0}', this.to.label) };
       this.arrowEl.textContent = maneuverArrow(s);
       this.distEl.textContent = n ? distLabel(n.d) : distLabel(left);
       this.textEl.replaceChildren(...roadNodes(s.text));
-      this.thenEl.replaceChildren(...(n?.then ? ['Puis : ', ...roadNodes(n.then.text)] : []));
+      this.thenEl.replaceChildren(...(n?.then ? [_t('Puis : '), ...roadNodes(n.then.text)] : []));
       title = `${n ? distLabel(n.d) : distLabel(left)} · ${s.text}`;
-      text = `Arrivée ${clock(arrival)} · ${distLabel(left)} restants`;
+      text = _t('Arrivée {0} · {1} restants', clock(arrival), distLabel(left));
     }
-    this.etaEl.textContent = this.arrived ? 'Trajet terminé' : `Arrivée ${clock(arrival)}`;
+    this.etaEl.textContent = this.arrived ? _t('Trajet terminé') : _t('Arrivée {0}', clock(arrival));
     const [kmhEl, limEl] = this.speedEl.children;
     this.speedEl.hidden = this.arrived || (this.kmh == null && !this.limit);
     kmhEl.textContent = this.kmh != null ? `${this.kmh}` : '–';
@@ -485,19 +486,19 @@ class CarGuidance {
     this.speedEl.classList.toggle('cg-young', !!this.options?.young);
     this.leftEl.textContent = this.arrived ? '' : `${minLabel(eta)} · ${distLabel(left)}`;
     const notes = [];
-    if (this.rerouting) notes.push('Recalcul de l\'itinéraire…');
+    if (this.rerouting) notes.push(_t('Recalcul de l\'itinéraire…'));
     else if (this.gpsError) notes.push(this.gpsError);
-    else if (!this.fix) notes.push('Recherche du GPS…');
-    if (!this.arrived && this.pace > 1.15) notes.push(`Trafic plus lent que prévu (+${Math.round(eta / 60 - eta / this.pace / 60)} min)`);
-    if (this.route.events?.length) notes.push(`${this.route.events.length} événement${this.route.events.length > 1 ? 's' : ''} sur le trajet`);
+    else if (!this.fix) notes.push(_t('Recherche du GPS…'));
+    if (!this.arrived && this.pace > 1.15) notes.push(_t('Trafic plus lent que prévu (+{0} min)', Math.round(eta / 60 - eta / this.pace / 60)));
+    if (this.route.events?.length) notes.push(_t('{0} événement{1} sur le trajet', this.route.events.length, this.route.events.length > 1 ? 's' : ''));
     this.noteEl.textContent = notes.join(' · ');
     const key = `${title}|${text}`;
     if (key !== this.lastNotif) { this.lastNotif = key; updateBackground(title, text, { icon: '🚗', progress: this.total ? this.along / this.total : 0 }); }
     const presKey = `${this.arrived}|${Math.round(arrival / 60000)}`;
     if (!this.arrived && presKey !== this.lastPres) {
       this.lastPres = presKey;
-      setPresence({ details: `En voiture vers ${this.to.label}`, state: `${distLabel(left)} restants`, start: this.startedAt, end: arrival,
-        reseau: { details: 'En voiture', state: 'Trajet avec WestGo' } });
+      setPresence({ details: _t('En voiture vers {0}', this.to.label), state: _t('{0} restants', distLabel(left)), start: this.startedAt, end: arrival,
+        reseau: { details: _t('En voiture'), state: _t('Trajet avec WestGo') } });
     }
   }
 

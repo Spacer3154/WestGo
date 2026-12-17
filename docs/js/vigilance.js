@@ -6,6 +6,7 @@
 //  - APK Android : plugin natif « Vigilance », qui vérifie aussi en arrière-plan (app fermée) ;
 //  - navigateur : notification du service worker, quand l'app est ouverte et l'autorisation donnée.
 import { getSetting, setSetting } from './db.js';
+import { t as _t, LANG, LOCALE } from './i18n.js';
 
 export const VIGILANCE_URL = 'https://raw.githubusercontent.com/spacer3154/westgo/realtime/vigilance.json';
 const REVERSE = 'https://data.geopf.fr/geocodage/reverse';
@@ -13,10 +14,10 @@ const TTL = 5 * 60 * 1000;
 const MAX_AGE = 36 * 3600 * 1000; // au-delà, les données sont trop vieilles pour être affichées
 
 export const LEVELS = {
-  1: { key: 'vert', color: 'verte', message: 'Pas de vigilance particulière.' },
-  2: { key: 'jaune', color: 'jaune', message: 'Faites attention.' },
-  3: { key: 'orange', color: 'orange', message: 'On vous invite à limiter vos déplacements et à faire preuve de la plus grande vigilance.' },
-  4: { key: 'rouge', color: 'rouge', message: 'Ne paniquez pas, limitez vos déplacements au strict minimum et ne sortez que quand c\'est réellement nécessaire.' },
+  1: { key: 'vert', color: _t('verte'), message: _t('Pas de vigilance particulière.') },
+  2: { key: 'jaune', color: _t('jaune'), message: _t('Faites attention.') },
+  3: { key: 'orange', color: _t('orange'), message: _t('On vous invite à limiter vos déplacements et à faire preuve de la plus grande vigilance.') },
+  4: { key: 'rouge', color: _t('rouge'), message: _t('Ne paniquez pas, limitez vos déplacements au strict minimum et ne sortez que quand c\'est réellement nécessaire.') },
 };
 
 const PHENOMENON_EMOJI = { 1: '💨', 2: '🌧️', 3: '⛈️', 4: '🌊', 5: '❄️', 6: '🌡️', 7: '🥶', 8: '🏔️', 9: '🌊' };
@@ -97,24 +98,25 @@ export async function vigilanceAt(pos) {
 export function periodLabel(p) {
   const fmt = (s) => {
     const d = new Date(s);
-    return `${d.getHours()} h${d.getMinutes() ? ` ${String(d.getMinutes()).padStart(2, '0')}` : ''}`;
+    if (!LANG.startsWith('nrf') && LANG !== 'fr' && LANG !== 'br') return d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+    return _t('{0} h{1}', d.getHours(), d.getMinutes() ? ` ${String(d.getMinutes()).padStart(2, '0')}` : '');
   };
   const b = p.begin ? new Date(p.begin) : null;
   const e = p.end ? new Date(p.end) : null;
   const midnight = (d) => d.getHours() === 0 && d.getMinutes() === 0;
   const fromStart = !b || midnight(b);
   const toEnd = !e || midnight(e) || (e.getHours() === 23 && e.getMinutes() >= 59);
-  if (fromStart && toEnd) return 'toute la journée';
-  if (fromStart) return `jusqu'à ${fmt(p.end)}`;
-  if (toEnd) return `à partir de ${fmt(p.begin)}`;
-  return `de ${fmt(p.begin)} à ${fmt(p.end)}`;
+  if (fromStart && toEnd) return _t('toute la journée');
+  if (fromStart) return _t('jusqu\'à {0}|heure', fmt(p.end));
+  if (toEnd) return _t('à partir de {0}', fmt(p.begin));
+  return _t('de {0} à {1}', fmt(p.begin), fmt(p.end));
 }
 
 export function notificationText(v) {
   const lvl = LEVELS[v.level];
   const what = v.phenomena.map((p) => p.name).join(', ');
   return {
-    title: `Vigilance ${lvl.color} — ${v.name}`,
+    title: _t('Vigilance {0} — {1}', lvl.color, v.name),
     body: what ? `${lvl.message} (${what})` : lvl.message,
   };
 }

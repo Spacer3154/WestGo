@@ -6,6 +6,7 @@ import { stationsNear, withNames, fullAddress, FUEL_LABEL, freshness, priceLabel
 import { getCar } from './car.js';
 import { getSetting, setSetting } from './db.js';
 import { whenStyleReady } from './guidance.js';
+import { t as _t, DEC } from './i18n.js';
 
 const FUEL_KEY = 'stations-fuel';
 const LAYERS = ['stations-dot', 'stations-price', 'stations-sel'];
@@ -18,12 +19,12 @@ export async function renderStationsPage({ view, h, map, holder, position, alive
   let selected = null;
   let center = position || { lat: map.getCenter().lat, lon: map.getCenter().lng };
 
-  const chips = h('div.st-fuels', { role: 'radiogroup', 'aria-label': 'Carburant' });
+  const chips = h('div.st-fuels', { role: 'radiogroup', 'aria-label': _t('Carburant') });
   const status = h('p.small.muted.st-status');
   const list = h('ul.list.st-list');
   const card = h('div.st-card', { hidden: true });
   const panel = h('div.st-panel', chips, card, status, list,
-    h('p.small.muted.st-src', 'Prix officiels : ', h('a', { href: SOURCE_URL, target: '_blank', rel: 'noopener' }, 'prix-carburants.gouv.fr'), ', mis à jour par les stations.'));
+    h('p.small.muted.st-src', _t('Prix officiels : '), h('a', { href: SOURCE_URL, target: '_blank', rel: 'noopener' }, 'prix-carburants.gouv.fr'), _t(', mis à jour par les stations.')));
   view.append(panel);
 
   const drawChips = () => chips.replaceChildren(...Object.entries(FUEL_LABEL).map(([k, l]) => h('button', {
@@ -33,7 +34,7 @@ export async function renderStationsPage({ view, h, map, holder, position, alive
   drawChips();
 
   const geo = () => ({ type: 'FeatureCollection', features: stations.filter((s) => s.prices[fuel]).map((s) => ({
-    type: 'Feature', properties: { id: s.id, price: s.prices[fuel].toFixed(3).replace('.', ','), cheap: s.cheap ? 1 : 0, sel: s === selected ? 1 : 0 },
+    type: 'Feature', properties: { id: s.id, price: s.prices[fuel].toFixed(3).replace('.', DEC), cheap: s.cheap ? 1 : 0, sel: s === selected ? 1 : 0 },
     geometry: { type: 'Point', coordinates: [s.lon, s.lat] },
   })) });
 
@@ -67,12 +68,12 @@ export async function renderStationsPage({ view, h, map, holder, position, alive
     card.replaceChildren(
       h('div.st-card-head',
         h('div', h('strong', s.name || s.address || 'Station-service'),
-          h('div.small.muted', s.name ? fullAddress(s) : [s.cp, s.city].filter(Boolean).join(' '), s.h24 ? ' · automate 24 h/24' : '')),
-        h('button.icon-btn', { type: 'button', 'aria-label': 'Fermer', onclick: () => { selected = null; card.hidden = true; map.getSource('stations')?.setData(geo()); } }, '✕')),
+          h('div.small.muted', s.name ? fullAddress(s) : [s.cp, s.city].filter(Boolean).join(' '), s.h24 ? _t(' · automate 24 h/24') : '')),
+        h('button.icon-btn', { type: 'button', 'aria-label': _t('Fermer'), onclick: () => { selected = null; card.hidden = true; map.getSource('stations')?.setData(geo()); } }, '✕')),
       h('ul.st-prices', rows),
-      s.missing.length ? h('p.small.muted', `En rupture : ${s.missing.join(', ')}`) : null,
+      s.missing.length ? h('p.small.muted', _t('En rupture : {0}', s.missing.join(', '))) : null,
       s.services.length ? h('p.small.muted', s.services.slice(0, 8).join(' · ')) : null,
-      h('button.btn', { type: 'button', onclick: () => go(`itineraire?vers-pos=${s.lat.toFixed(6)},${s.lon.toFixed(6)}&vers-nom=${encodeURIComponent((s.name ? `${s.name} ${s.city || ''}` : `Station ${s.address || ''} ${s.city || ''}`).trim())}&mode=car`) }, '🚗 Y aller'));
+      h('button.btn', { type: 'button', onclick: () => go(`itineraire?vers-pos=${s.lat.toFixed(6)},${s.lon.toFixed(6)}&vers-nom=${encodeURIComponent((s.name ? `${s.name} ${s.city || ''}` : _t('Station {0} {1}', s.address || '', s.city || '')).trim())}&mode=car`) }, _t('🚗 Y aller')));
     card.hidden = false;
     panel.scrollTop = 0;
   }
@@ -84,11 +85,11 @@ export async function renderStationsPage({ view, h, map, holder, position, alive
     for (const s of stations) s.cheap = !!(cheapest && s.prices[fuel] && s.prices[fuel] <= cheapest + 0.02);
     map.getSource('stations')?.setData(geo());
     status.textContent = !stations.length ? status.textContent
-      : withFuel.length ? `${withFuel.length} station${withFuel.length > 1 ? 's' : ''} avec du ${FUEL_LABEL[fuel]} dans le secteur, la moins chère à ${priceLabel(cheapest)}.`
-        : `Aucune station ne propose du ${FUEL_LABEL[fuel]} dans le secteur.`;
+      : withFuel.length ? _t('{0} station{1} avec du {2} dans le secteur, la moins chère à {3}.', withFuel.length, withFuel.length > 1 ? 's' : '', FUEL_LABEL[fuel], priceLabel(cheapest))
+        : _t('Aucune station ne propose du {0} dans le secteur.', FUEL_LABEL[fuel]);
     const dist = (s) => {
       const d = Math.hypot((s.lon - center.lon) * 75, (s.lat - center.lat) * 111);
-      return d < 1 ? `${Math.round(d * 1000 / 10) * 10} m` : `${d.toFixed(1).replace('.', ',')} km`;
+      return d < 1 ? _t('{0} m', Math.round(d * 1000 / 10) * 10) : _t('{0} km', d.toFixed(1).replace('.', DEC));
     };
     list.replaceChildren(...sorted.slice(0, 40).map((s) => h('li', h('button.row.st-row', { type: 'button', onclick: () => select(s) },
       h('div.row-main', h('div.row-title', s.name || s.address || 'Station-service'),
@@ -119,16 +120,16 @@ export async function renderStationsPage({ view, h, map, holder, position, alive
     const c = map.getCenter();
     center = { lat: c.lat, lon: c.lng };
     const km = Math.min(20, Math.max(3, (map.getBounds().getNorth() - map.getBounds().getSouth()) * 111 / 1.6));
-    status.textContent = 'Recherche des stations…';
+    status.textContent = _t('Recherche des stations…');
     try {
       const got = await stationsNear(center, Math.round(km));
       if (my !== token || !alive()) return;
       stations = got;
-      if (!got.length) status.textContent = 'Aucune station dans ce secteur. Déplacez la carte.';
+      if (!got.length) status.textContent = _t('Aucune station dans ce secteur. Déplacez la carte.');
     } catch (e) {
       if (my !== token) return;
       console.warn('[WestGo] stations', e);
-      status.textContent = navigator.onLine ? 'Prix des carburants indisponibles pour le moment.' : 'Hors-ligne : prix des carburants indisponibles.';
+      status.textContent = navigator.onLine ? _t('Prix des carburants indisponibles pour le moment.') : _t('Hors-ligne : prix des carburants indisponibles.');
     }
     draw();
   }

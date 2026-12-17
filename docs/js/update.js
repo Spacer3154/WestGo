@@ -2,6 +2,7 @@
 // Si une version plus récente existe, propose de la télécharger puis ouvre l'installeur Android.
 // Uniquement dans l'application Android (pas dans la PWA, qui se met à jour seule).
 import { h, icon } from './ui.js';
+import { t as _t, DEC } from './i18n.js';
 
 const RELEASES_API = 'https://api.github.com/repos/Spacer3154/WestGo/releases/latest';
 
@@ -55,14 +56,14 @@ export async function checkForUpdate() {
 }
 
 function showDialog(Updater, info, release, asset) {
-  const status = h('p.small.muted', `Version installée : ${info.versionName} · Taille : ${(asset.size / 1048576).toFixed(1).replace('.', ',')} Mo`);
+  const status = h('p.small.muted', _t('Version installée : {0} · Taille : {1} Mo', info.versionName, (asset.size / 1048576).toFixed(1).replace('.', DEC)));
   const bar = h('div.upd-bar', { hidden: true }, h('span'));
-  const go = h('button.btn', { type: 'button' }, icon('download', { size: 18 }), 'Mettre à jour');
-  const later = h('button.btn.btn-ghost', { type: 'button' }, 'Plus tard');
+  const go = h('button.btn', { type: 'button' }, icon('download', { size: 18 }), _t('Mettre à jour'));
+  const later = h('button.btn.btn-ghost', { type: 'button' }, _t('Plus tard'));
   const notes = (release.body || '').trim().split('\n').slice(0, 6).join('\n');
   const dlg = h('div.upd', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'upd-title' },
     h('div.upd-card',
-      h('h2', { id: 'upd-title' }, `WestGo ${release.tag_name} est disponible`),
+      h('h2', { id: 'upd-title' }, _t('WestGo {0} est disponible', release.tag_name)),
       notes ? h('p.upd-notes', notes) : null,
       status, bar,
       h('div.actions-row', go, later)));
@@ -74,21 +75,20 @@ function showDialog(Updater, info, release, asset) {
   // Installée « par le Play Store » (King Installer…) : c'est ce qui la rend visible dans Android Auto.
   // Une installation normale le perdrait, on propose donc d'abord le fichier APK à réinstaller pareil.
   if (info.playInstalled) {
-    const normal = h('button.btn.btn-ghost', { type: 'button' }, 'Installer quand même');
-    go.lastChild.textContent = 'Télécharger l\'APK';
+    const normal = h('button.btn.btn-ghost', { type: 'button' }, _t('Installer quand même'));
+    go.lastChild.textContent = _t('Télécharger l\'APK');
     go.after(normal);
-    status.after(h('p.small', 'Pour que WestGo reste visible dans Android Auto, réinstallez l\'APK avec le même outil que la première fois '
-      + '(King Installer, méthode « Google installer » ou « Shizuku »). « Installer quand même » la retire d\'Android Auto.'));
+    status.after(h('p.small', _t('Pour que WestGo reste visible dans Android Auto, réinstallez l\'APK avec le même outil que la première fois (King Installer, méthode « Google installer » ou « Shizuku »). « Installer quand même » la retire d\'Android Auto.')));
     normal.onclick = () => { normal.remove(); install(); };
     go.onclick = async () => {
       go.disabled = true;
-      status.textContent = 'Téléchargement…';
+      status.textContent = _t('Téléchargement…');
       try {
         const r = await Updater.saveApk({ url: asset.browser_download_url, name: asset.name });
-        status.textContent = `APK enregistrée : ${r?.path || 'Téléchargements'}. Ouvrez-la avec King Installer.`;
-        later.textContent = 'Fermer';
+        status.textContent = _t('APK enregistrée : {0}. Ouvrez-la avec King Installer.', r?.path || _t('Téléchargements'));
+        later.textContent = _t('Fermer');
       } catch (e) {
-        status.textContent = e?.message || 'Téléchargement impossible.';
+        status.textContent = e?.message || _t('Téléchargement impossible.');
         go.disabled = false;
       }
     };
@@ -99,34 +99,34 @@ function showDialog(Updater, info, release, asset) {
     go.disabled = true;
     later.disabled = true;
     bar.hidden = false;
-    status.textContent = 'Téléchargement…';
+    status.textContent = _t('Téléchargement…');
     listener = await Updater.addListener('progress', ({ percent }) => {
       bar.firstChild.style.width = `${percent}%`;
-      status.textContent = `Téléchargement… ${percent} %`;
+      status.textContent = _t('Téléchargement… {0} %', percent);
     });
     try {
       let r = await Updater.downloadAndInstall({ url: asset.browser_download_url });
       if (r?.needsPermission) {
-        status.textContent = 'Autorisez WestGo à installer des applications, puis revenez ici.';
+        status.textContent = _t('Autorisez WestGo à installer des applications, puis revenez ici.');
         await Updater.openInstallSettings();
         // au retour dans l'app, on relance l'installation
         const onVisible = async () => {
           if (document.visibilityState !== 'visible') return;
           document.removeEventListener('visibilitychange', onVisible);
           r = await Updater.installDownloaded().catch(() => null);
-          status.textContent = r?.needsPermission ? 'Autorisation manquante : réessayez.' : 'Confirmez l\'installation dans la fenêtre Android.';
+          status.textContent = r?.needsPermission ? _t('Autorisation manquante : réessayez.') : _t('Confirmez l\'installation dans la fenêtre Android.');
           go.disabled = false;
           later.disabled = false;
           go.onclick = () => Updater.installDownloaded();
         };
         document.addEventListener('visibilitychange', onVisible);
       } else {
-        status.textContent = 'Confirmez l\'installation dans la fenêtre Android.';
+        status.textContent = _t('Confirmez l\'installation dans la fenêtre Android.');
         later.disabled = false;
-        later.textContent = 'Fermer';
+        later.textContent = _t('Fermer');
       }
     } catch (e) {
-      status.textContent = e?.message || 'Téléchargement impossible.';
+      status.textContent = e?.message || _t('Téléchargement impossible.');
       go.disabled = false;
       later.disabled = false;
     } finally {

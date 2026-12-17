@@ -225,45 +225,45 @@ final class CarDrive {
         String base;
         switch (m.type) {
             case "depart":
-                base = "Partez";
+                base = I18n.t("Partez{0}", "");
                 break;
             case "arrive":
-                return side.isEmpty() ? "Vous êtes arrivé" : "Destination " + (m.modifier.contains("left") ? "sur votre gauche" : "sur votre droite");
+                return side.isEmpty() ? I18n.t("Vous êtes arrivé à destination") : (m.modifier.contains("left") ? I18n.t("Destination sur votre gauche") : I18n.t("Destination sur votre droite"));
             case "roundabout":
             case "rotary":
-                base = m.exit > 0 ? "Au rond-point, prenez la " + ordinal(m.exit) + " sortie" : "Au rond-point, continuez";
+                base = m.exit > 0 ? I18n.t("Au rond-point, prenez la {0} sortie{1}", ordinal(m.exit), "") : I18n.t("Au rond-point, continuez{0}", "");
                 break;
             case "merge":
-                base = "Insérez-vous" + (side.isEmpty() ? "" : " " + side);
+                base = I18n.t("Insérez-vous {0}", side).trim();
                 break;
             case "on ramp":
-                base = "Prenez la bretelle" + (side.isEmpty() ? "" : " " + side);
+                base = I18n.t("Prenez la bretelle {0}", side).trim();
                 break;
             case "off ramp":
-                base = "Prenez la sortie" + (side.isEmpty() ? "" : " " + side);
+                base = I18n.t("Prenez la sortie {0}", side).trim();
                 break;
             case "fork":
-                base = m.modifier.contains("left") ? "Restez à gauche" : m.modifier.contains("right") ? "Restez à droite" : "Continuez tout droit";
+                base = side.isEmpty() ? I18n.t("Continuez tout droit{0}", "") : I18n.t("À l'embranchement, restez {0}{1}", side, "");
                 break;
             default:
-                if ("uturn".equals(m.modifier)) base = "Faites demi-tour";
-                else if (m.modifier.startsWith("slight")) base = "Légèrement " + side;
-                else if (m.modifier.startsWith("sharp")) base = "Tournez fortement " + side;
-                else if ("left".equals(m.modifier) || "right".equals(m.modifier)) base = "Tournez " + side;
-                else base = "Continuez tout droit";
+                if ("uturn".equals(m.modifier)) base = I18n.t("Faites demi-tour");
+                else if (m.modifier.startsWith("slight")) base = I18n.t("Tournez {0}{1}", m.modifier.contains("left") ? I18n.t("légèrement à gauche") : I18n.t("légèrement à droite"), "");
+                else if (m.modifier.startsWith("sharp")) base = I18n.t("Tournez {0}{1}", m.modifier.contains("left") ? I18n.t("franchement à gauche") : I18n.t("franchement à droite"), "");
+                else if ("left".equals(m.modifier) || "right".equals(m.modifier)) base = I18n.t("Tournez {0}{1}", side, "");
+                else base = I18n.t("Continuez tout droit{0}", "");
         }
-        return m.name.isEmpty() ? base : base + " sur " + m.name;
+        return m.name.isEmpty() ? base : base + I18n.t(" sur {0}", m.name);
     }
 
     private static String side(String modifier) {
         if (modifier == null) return "";
-        if (modifier.contains("left")) return "à gauche";
-        if (modifier.contains("right")) return "à droite";
+        if (modifier.contains("left")) return I18n.t("à gauche");
+        if (modifier.contains("right")) return I18n.t("à droite");
         return "";
     }
 
     private static String ordinal(int n) {
-        return n == 1 ? "1re" : n + "e";
+        return n == 1 ? I18n.t("1re") : I18n.t("{0}e", n);
     }
 
     static String distLabel(double m) {
@@ -271,12 +271,13 @@ final class CarDrive {
             long r = m >= 300 ? Math.round(m / 50) * 50 : Math.max(10, Math.round(m / 10) * 10);
             return r + " m";
         }
-        return String.format(Locale.FRANCE, "%.1f km", m / 1000).replace(",0 ", " ");
+        return String.format(I18n.numberLocale(), "%.1f km", m / 1000).replace(",0 ", " ").replace(".0 ", " ");
     }
 
     static String spokenDist(double m) {
-        if (m < 1000) return (m >= 300 ? Math.round(m / 100) * 100 : Math.round(m / 10) * 10) + " mètres";
+        if (m < 1000) return I18n.t("{0} mètres", (m >= 300 ? Math.round(m / 100) * 100 : Math.round(m / 10) * 10));
         double km = Math.round(m / 100) / 10.0;
-        return (km == Math.floor(km) ? String.valueOf((long) km) : String.format(Locale.FRANCE, "%.1f", km)) + " kilomètre" + (km >= 2 ? "s" : "");
+        String n = km == Math.floor(km) ? String.valueOf((long) km) : String.format(I18n.numberLocale(), "%.1f", km);
+        return km >= 2 ? I18n.t("{0} kilomètres", n) : I18n.t("{0} kilomètre", n);
     }
 }

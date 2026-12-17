@@ -14,6 +14,7 @@
 import { roadEvents } from './roadhooks.js';
 import { tripCost } from './car.js';
 import { prettyRoadName } from './roadnames.js';
+import { t as _t } from './i18n.js';
 
 const IGN_ROUTE = 'https://data.geopf.fr/navigation/itineraire';
 const IGN_ALTI = 'https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevationLine.json';
@@ -107,31 +108,31 @@ function bboxOf(coords, pad = 0.01) {
 // ---------------------------------------------------------------- consignes en français
 
 const SIDE = {
-  left: 'à gauche', right: 'à droite', 'slight left': 'légèrement à gauche', 'slight right': 'légèrement à droite',
-  'sharp left': 'franchement à gauche', 'sharp right': 'franchement à droite', straight: 'tout droit', uturn: 'demi-tour',
+  left: _t('à gauche'), right: _t('à droite'), 'slight left': _t('légèrement à gauche'), 'slight right': _t('légèrement à droite'),
+  'sharp left': _t('franchement à gauche'), 'sharp right': _t('franchement à droite'), straight: _t('tout droit'), uturn: _t('demi-tour'),
 };
-const ORD = ['', '1re', '2e', '3e', '4e', '5e', '6e', '7e', '8e'];
+const ORD = ['', _t('1re'), ...[2, 3, 4, 5, 6, 7, 8].map((n) => _t('{0}e', n))];
 
 /** Consigne d'une manœuvre au format OSRM : « Tournez à droite sur Rue de Siam ». */
 export function maneuverText({ type, modifier, exit, name }, { last = false } = {}) {
-  const on = name ? ` sur ${name}` : '';
+  const on = name ? _t(' sur {0}', name) : '';
   const side = SIDE[modifier] || '';
   switch (type) {
-    case 'depart': return `Partez${name ? ` par ${name}` : ''}`;
-    case 'arrive': return last ? 'Vous êtes arrivé à destination' : 'Vous êtes arrivé à l\'étape';
+    case 'depart': return _t('Partez{0}', name ? _t(' par {0}', name) : '');
+    case 'arrive': return last ? _t('Vous êtes arrivé à destination') : _t('Vous êtes arrivé à l\'étape');
     case 'roundabout': case 'rotary': case 'exit roundabout': case 'exit rotary': case 'roundabout turn':
-      return exit ? `Au rond-point, prenez la ${ORD[exit] || `${exit}e`} sortie${on}` : `Au rond-point, continuez${on}`;
+      return exit ? _t('Au rond-point, prenez la {0} sortie{1}', ORD[exit] || `${exit}e`, on) : _t('Au rond-point, continuez{0}', on);
     case 'merge': return `Insérez-vous ${side || ''}${on}`.replace(/\s+/g, ' ').trim();
     case 'on ramp': return `Prenez la bretelle ${side}${on}`.replace(/\s+/g, ' ').trim();
     case 'off ramp': return `Prenez la sortie ${side}${on}`.replace(/\s+/g, ' ').trim();
-    case 'fork': return `À l'embranchement, restez ${side || 'sur votre voie'}${on}`;
-    case 'end of road': return `Au bout de la route, tournez ${side}${on}`;
+    case 'fork': return _t('À l\'embranchement, restez {0}{1}', side || _t('sur votre voie'), on);
+    case 'end of road': return _t('Au bout de la route, tournez {0}{1}', side, on);
     case 'continue': case 'new name': case 'notification':
-      return modifier === 'uturn' ? 'Faites demi-tour' : modifier && modifier !== 'straight' ? `Continuez ${side}${on}` : `Continuez${on}`;
+      return modifier === 'uturn' ? _t('Faites demi-tour') : modifier && modifier !== 'straight' ? _t('Continuez {0}{1}', side, on) : _t('Continuez{0}', on);
     default:
-      if (modifier === 'uturn') return 'Faites demi-tour';
-      if (modifier === 'straight') return `Continuez tout droit${on}`;
-      return side ? `Tournez ${side}${on}` : `Continuez${on}`;
+      if (modifier === 'uturn') return _t('Faites demi-tour');
+      if (modifier === 'straight') return _t('Continuez tout droit{0}', on);
+      return side ? _t('Tournez {0}{1}', side, on) : _t('Continuez{0}', on);
   }
 }
 
@@ -163,10 +164,10 @@ async function fetchJson(url, signal, body = null) {
 
 /** Options « Éviter… » proposées dans l'itinéraire : [clé, libellé court, explication]. */
 export const AVOID_OPTIONS = [
-  ['toll', 'Péages', 'Évite les autoroutes à péage'],
-  ['motorway', 'Autoroutes', 'Évite autoroutes et voies express à chaussées séparées classées autoroute'],
-  ['ferry', 'Ferries et bacs', 'Évite les traversées en bateau (bacs de Loire, de Seine…)'],
-  ['tunnel', 'Tunnels', 'Évite les tunnels (matières dangereuses, gabarit, claustrophobie)'],
+  ['toll', _t('Péages'), _t('Évite les autoroutes à péage')],
+  ['motorway', _t('Autoroutes'), _t('Évite autoroutes et voies express à chaussées séparées classées autoroute')],
+  ['ferry', _t('Ferries et bacs'), _t('Évite les traversées en bateau (bacs de Loire, de Seine…)')],
+  ['tunnel', _t('Tunnels'), _t('Évite les tunnels (matières dangereuses, gabarit, claustrophobie)')],
 ];
 export const avoidCount = (avoid) => AVOID_OPTIONS.filter(([k]) => avoid?.[k]).length;
 
@@ -860,19 +861,19 @@ export function score(routes, { car, prices, passengers }) {
   const open = routes.filter((r) => !r.closed);
   const fastest = by((r) => r.trafficDurS, open.length ? open : routes);
   const near = routes.filter((r) => r === fastest || (!r.closed && r.trafficDurS <= fastest.trafficDurS * 1.1 + 180));
-  by((r) => r.score, near).tags.push('Recommandé');
+  by((r) => r.score, near).tags.push(_t('Recommandé'));
   if (routes.length > 1) {
-    by((r) => r.trafficDurS).tags.push('Le plus rapide');
-    by((r) => r.distM).tags.push('Le plus court');
-    by((r) => r.cost.eur).tags.push('Le moins cher');
+    by((r) => r.trafficDurS).tags.push(_t('Le plus rapide'));
+    by((r) => r.distM).tags.push(_t('Le plus court'));
+    by((r) => r.cost.eur).tags.push(_t('Le moins cher'));
     const safest = by((r) => r.risk / Math.max(1, r.distM));
-    if (!safest.tags.includes('Recommandé')) safest.tags.push('Le plus sûr');
+    if (!safest.tags.includes(_t('Recommandé'))) safest.tags.push(_t('Le plus sûr'));
   }
   for (const r of routes) {
-    if (r.kind === 'nomotorway' || (r.motorwayKm < 0.5 && routes.some((o) => o.motorwayKm >= 5))) r.tags.push('Sans autoroute');
-    if (r.tollKm < 0.5 && routes.some((o) => o.tollKm >= 1)) r.tags.push('Sans péage');
-    if (r.ferryKm > 0) r.tags.push('⛴ Traversée en bateau');
-    r.label = r.tags[0] || 'Variante';
+    if (r.kind === 'nomotorway' || (r.motorwayKm < 0.5 && routes.some((o) => o.motorwayKm >= 5))) r.tags.push(_t('Sans autoroute'));
+    if (r.tollKm < 0.5 && routes.some((o) => o.tollKm >= 1)) r.tags.push(_t('Sans péage'));
+    if (r.ferryKm > 0) r.tags.push(_t('⛴ Traversée en bateau'));
+    r.label = r.tags[0] || _t('Variante');
   }
   routes.sort((a, b) => a.score - b.score);
   return routes;

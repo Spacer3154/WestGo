@@ -10,17 +10,18 @@ import { getSetting, setSetting } from './db.js';
 import { registerRoadEventsProvider, registerDriveHook } from './roadhooks.js';
 import { prepareRoute, project, nearBbox, distLabel } from './roadgeo.js';
 import { normRoadText } from './roadnames.js';
+import { t as _t } from './i18n.js';
 
 export const TRAFFIC_URL = 'https://raw.githubusercontent.com/spacer3154/westgo/realtime/roads/traffic.json';
 const TTL = 3 * 60 * 1000;
 const MAX_AGE = 2 * 3600 * 1000; // au-delà, l'info trafic est trop vieille pour être utilisée
 
 export const TRAFFIC_KINDS = {
-  accident: { label: 'Accident', emoji: '💥', color: '#d93025' },
-  bouchon: { label: 'Bouchon', emoji: '🚗', color: '#e8710a' },
-  fermeture: { label: 'Route fermée', emoji: '⛔', color: '#b3261e' },
-  travaux: { label: 'Travaux', emoji: '🚧', color: '#f9ab00' },
-  autre: { label: 'Danger', emoji: '⚠️', color: '#9334e6' },
+  accident: { label: _t('Accident'), emoji: '💥', color: '#d93025' },
+  bouchon: { label: _t('Bouchon'), emoji: '🚗', color: '#e8710a' },
+  fermeture: { label: _t('Route fermée'), emoji: '⛔', color: '#b3261e' },
+  travaux: { label: _t('Travaux'), emoji: '🚧', color: '#f9ab00' },
+  autre: { label: _t('Danger'), emoji: '⚠️', color: '#9334e6' },
 };
 
 let cache = null; // { at, promise }
@@ -124,8 +125,8 @@ registerDriveHook({
       const key = `t-${e.id}`;
       if (drive.said.has(key)) continue;
       drive.said.add(key);
-      const what = e.kind === 'bouchon' ? (e.severity >= 3 ? 'Bouchon' : 'Ralentissement') : TRAFFIC_KINDS[e.kind].label;
-      drive.ctx?.speak?.(`${what} signalé dans ${distLabel(ahead).replace('km', 'kilomètres').replace(' m', ' mètres')}.`, `traffic-${e.id}`);
+      const what = e.kind === 'bouchon' ? (e.severity >= 3 ? _t('Bouchon') : _t('Ralentissement')) : TRAFFIC_KINDS[e.kind].label;
+      drive.ctx?.speak?.(_t('{0} signalé dans {1}.', what, distLabel(ahead).replace('km', _t('kilomètres')).replace(' m', _t(' mètres'))), `traffic-${e.id}`);
     }
   },
   stop() {

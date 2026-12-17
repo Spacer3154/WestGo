@@ -122,8 +122,9 @@ final class VigilanceChecker {
                 what.append(n);
             }
         }
-        String title = "Vigilance " + COLORS[level] + " — " + name;
-        String text = MESSAGES[level] + (what.length() > 0 ? " (" + what + ")" : "");
+        I18n.init(ctx);
+        String title = I18n.t("Vigilance {0} — {1}", I18n.t(COLORS[level]), name);
+        String text = I18n.t(MESSAGES[level]) + (what.length() > 0 ? " (" + what + ")" : "");
         Intent open = new Intent(ctx, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pi = PendingIntent.getActivity(ctx, NOTIFICATION_ID, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL)
@@ -146,8 +147,8 @@ final class VigilanceChecker {
     private static void ensureChannel(Context ctx) {
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null || nm.getNotificationChannel(CHANNEL) != null) return;
-        NotificationChannel ch = new NotificationChannel(CHANNEL, "Vigilance météo", NotificationManager.IMPORTANCE_HIGH);
-        ch.setDescription("Hausse de la vigilance Météo-France (jaune, orange, rouge) là où vous êtes");
+        NotificationChannel ch = new NotificationChannel(CHANNEL, I18n.t("Vigilance météo"), NotificationManager.IMPORTANCE_HIGH);
+        ch.setDescription(I18n.t("Hausse de la vigilance Météo-France (jaune, orange, rouge) là où vous êtes"));
         ch.enableLights(true);
         ch.setLightColor(Color.YELLOW);
         nm.createNotificationChannel(ch);

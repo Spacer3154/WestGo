@@ -8,6 +8,7 @@
 //                                        OpenStreetMap, le flux officiel ne donnant pas le nom des stations
 
 import { sample, project } from './carroute.js';
+import { t as _t, DEC } from './i18n.js';
 
 const API = 'https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/prix-des-carburants-en-france-flux-instantane-v2/records';
 export const SOURCE_URL = 'https://www.prix-carburants.gouv.fr/';
@@ -122,9 +123,9 @@ export function freshness(iso) {
   const t = Date.parse(iso);
   if (!Number.isFinite(t)) return '';
   const h = (Date.now() - t) / 3600000;
-  if (h < 1) return 'il y a moins d\'1 h';
-  if (h < 48) return `il y a ${Math.round(h)} h`;
-  return `il y a ${Math.round(h / 24)} j`;
+  if (h < 1) return _t('il y a moins d\'1 h');
+  if (h < 48) return _t('il y a {0} h', Math.round(h));
+  return _t('il y a {0} j', Math.round(h / 24));
 }
 
 // --- Nom des stations (OpenStreetMap) ----------------------------------------------------------
@@ -335,4 +336,4 @@ export async function withNames(stations) {
 /** « 2 Route De Rennes, 44000 Nantes » */
 export const fullAddress = (s) => [s.address, [s.cp, s.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
 
-export const priceLabel = (p) => (p ? `${p.toFixed(3).replace('.', ',')} €` : '–');
+export const priceLabel = (p) => (p ? `${p.toFixed(3).replace('.', DEC)} €` : '–');

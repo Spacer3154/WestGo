@@ -1,3 +1,4 @@
+import { t as _t, LOCALE } from './i18n.js';
 // Géométrie le long d'un tracé routier ([[lon, lat], …]) : distances cumulées, projection d'un point,
 // cap de la route, découpe d'une portion. Partagé par radars.js et roadtraffic.js.
 
@@ -123,6 +124,6 @@ export const bboxOverlap = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3
 
 /** « 1,2 km » / « 300 m », arrondi pour les annonces. */
 export function distLabel(m) {
-  if (m >= 950) return `${(Math.round(m / 100) / 10).toLocaleString('fr-FR')} km`;
-  return `${Math.max(50, Math.round(m / 50) * 50)} m`;
+  if (m >= 950) return _t('{0} km', (Math.round(m / 100) / 10).toLocaleString(LOCALE));
+  return _t('{0} m', Math.max(50, Math.round(m / 50) * 50));
 }

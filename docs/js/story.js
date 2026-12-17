@@ -2,6 +2,7 @@
 // Le haut (~230 px) et le bas (~280 px) restent calmes : Instagram y pose son propre bandeau et sa barre de réponse.
 
 import { kmLabel, minLabel, kgLabel, persona, favoriteHour, WEEKDAYS, argmax, MODE_COLOR, MODE_EMOJI } from './stats.js';
+import { t as _t } from './i18n.js';
 
 export const STORY_W = 1080;
 export const STORY_H = 1920;
@@ -49,7 +50,7 @@ const hexColor = (c, dflt) => (c ? (c.startsWith('#') ? c : `#${c}`) : dflt);
  * Dessine la story. s = aggregate(trips), title = « Mon année 2026 », sub = « en transports avec WestGo ».
  * Renvoie le canvas.
  */
-export async function drawStory(s, { title, sub = 'mes déplacements avec WestGo', example = false } = {}) {
+export async function drawStory(s, { title, sub = _t('mes déplacements avec WestGo'), example = false } = {}) {
   const c = document.createElement('canvas');
   c.width = STORY_W;
   c.height = STORY_H;
@@ -92,7 +93,7 @@ export async function drawStory(s, { title, sub = 'mes déplacements avec WestGo
   ctx.fillText('WestGo', L + 104, y - 14);
   ctx.fillStyle = '#9fd9d3';
   ctx.font = `500 30px ${FONT}`;
-  ctx.fillText('Rétro', L + 104, y + 24);
+  ctx.fillText(_t('Rétro'), L + 104, y + 24);
   if (example) {
     ctx.font = `700 26px ${FONT}`;
     const tw = ctx.measureText('EXEMPLE').width + 36;
@@ -117,8 +118,8 @@ export async function drawStory(s, { title, sub = 'mes déplacements avec WestGo
   const tiles = [
     [String(s.trips), s.trips > 1 ? 'trajets' : 'trajet', '#2ec4b6'],
     [kmLabel(s.km), 'parcourus', '#f5a524'],
-    [minLabel(s.min), 'en route', '#7c5cff'],
-    s.savedKg > 0 ? [kgLabel(s.savedKg), 'de CO₂ évités', '#22c55e'] : [String(s.activeDays), s.activeDays > 1 ? 'jours en mouvement' : 'jour en mouvement', '#22c55e'],
+    [minLabel(s.min), _t('en route'), '#7c5cff'],
+    s.savedKg > 0 ? [kgLabel(s.savedKg), _t('de CO₂ évités'), '#22c55e'] : [String(s.activeDays), s.activeDays > 1 ? _t('jours en mouvement') : _t('jour en mouvement'), '#22c55e'],
   ];
   const tw = (W - 30) / 2;
   const th = 210;
@@ -143,7 +144,7 @@ export async function drawStory(s, { title, sub = 'mes déplacements avec WestGo
   y = 540 + 2 * th + 30 + 80;
   ctx.fillStyle = '#ffffff';
   ctx.font = `800 42px ${FONT}`;
-  ctx.fillText(s.lines.length ? 'Mes lignes préférées' : 'Mes modes de transport', L, y);
+  ctx.fillText(s.lines.length ? _t('Mes lignes préférées') : _t('Mes modes de transport'), L, y);
   y += 36;
   if (s.lines.length) {
     s.lines.slice(0, 3).forEach((l, i) => {
@@ -163,13 +164,13 @@ export async function drawStory(s, { title, sub = 'mes déplacements avec WestGo
       ctx.fillText(label, L + 50 + bw / 2, ry + 59);
       ctx.textAlign = 'left';
       ctx.fillStyle = '#e8eef6';
-      const name = `${MODE_EMOJI[l.mode] || ''} ${l.netName || l.mode}`.trim();
+      const name = `${MODE_EMOJI[l.mode] || ''} ${l.netName || _t(l.mode)}`.trim();
       fit(ctx, name, W - bw - 300, 34, 600);
       ctx.fillText(name, L + 50 + bw + 26, ry + 58);
       ctx.fillStyle = '#9fd9d3';
       ctx.font = `700 32px ${FONT}`;
       ctx.textAlign = 'right';
-      ctx.fillText(`${l.n} fois`, STORY_W - L, ry + 58);
+      ctx.fillText(_t('{0} fois', l.n), STORY_W - L, ry + 58);
       ctx.textAlign = 'left';
     });
     y += Math.min(3, s.lines.length) * 98 + 20;
@@ -191,7 +192,7 @@ export async function drawStory(s, { title, sub = 'mes déplacements avec WestGo
     ctx.font = `600 32px ${FONT}`;
     modes.slice(0, 3).forEach((m, i) => {
       ctx.fillStyle = '#e8eef6';
-      ctx.fillText(`${MODE_EMOJI[m.key] || ''} ${m.key} · ${kmLabel(m.km)}`, L, y + 110 + i * 50);
+      ctx.fillText(`${MODE_EMOJI[m.key] || ''} ${_t(m.key)} · ${kmLabel(m.km)}`, L, y + 110 + i * 50);
     });
     y += 110 + Math.min(3, modes.length) * 50;
   }
@@ -211,11 +212,11 @@ export async function drawStory(s, { title, sub = 'mes déplacements avec WestGo
   ctx.textAlign = 'left';
   ctx.fillStyle = '#05152f';
   ctx.font = `600 30px ${FONT}`;
-  ctx.fillText('Mon profil de voyageur', L + 170, py + 70);
+  ctx.fillText(_t('Mon profil de voyageur'), L + 170, py + 70);
   fit(ctx, p.title, W - 210, 54, 900);
   ctx.fillText(p.title, L + 170, py + 132);
   ctx.font = `500 30px ${FONT}`;
-  const extra = fav && s.trips ? `Plutôt ${fav.label}, surtout le ${WEEKDAYS[argmax(s.weekdays)]}` : p.text;
+  const extra = fav && s.trips ? _t('Plutôt {0}, surtout le {1}', fav.label, WEEKDAYS[argmax(s.weekdays)]) : p.text;
   fit(ctx, extra, W - 210, 30, 500);
   ctx.fillText(extra, L + 170, py + 186);
 
@@ -223,7 +224,7 @@ export async function drawStory(s, { title, sub = 'mes déplacements avec WestGo
   ctx.fillStyle = 'rgba(255,255,255,.6)';
   ctx.font = `500 28px ${FONT}`;
   ctx.textAlign = 'center';
-  ctx.fillText('WestGo · transports du Grand Ouest, gratuit et sans compte', STORY_W / 2, py + 290);
+  ctx.fillText(_t('WestGo · transports du Grand Ouest, gratuit et sans compte'), STORY_W / 2, py + 290);
   ctx.textAlign = 'left';
   return c;
 }
