@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="Logo-PNG.png" width="220" alt="Logo de WestGo">
+  <img src="Logo-PNG.png" width="220" alt="Logo dé WestGo">
 </p>
 
 <h1 align="center">WestGo</h1>
 
 <p align="center">
-  <strong>L'compagnoun pour s'déplachi dauns l'Grànd Ouest : bus, tram, car, trein, batet… et voéture.</strong><br>
-  Bertangne · Normaundie · Pays d'la Louère
+  <strong>Le coumpagnoun pour s'déplachi dauns le Graund Ouest : bus, tram, car, tran, baté… et veiture.</strong><br>
+  Bertagne · Normaundie · Pays dé la Louère
 </p>
 
 <p align="center">
@@ -16,37 +16,41 @@
 </p>
 
 <p align="center">
-  <a href="https://spacer3154.github.io/WestGo/">Ouvri l'appliquâtion web</a> ·
-  <a href="https://github.com/spacer3154/westgo/releases/latest">Câchi l'APK Android</a> ·
+  <a href="https://spacer3154.github.io/WestGo/">Ouvri l'applicatioun web</a> ·
+  <a href="https://github.com/spacer3154/westgo/releases/latest">Télétrapinaer l'APK Android</a> ·
   <a href="DEVELOPPEMENT.md">Développaer (en fraunceis)</a>
 </p>
 
-> ⚠️ Traductioun en cotentinais faite au mûx, à relire par des gens qui pâlent la laungue. Les raccommodages sount les byinvenus sus GitHub. Pour tout savei, vei l'[LISEZMOI en fraunceis](README.md).
+> ⚠️ Traductioun en cotentinais (orthografe dé Fernand Lechanteur), à reluure par des gens qui prêchent le normaund. Les raccoumodages sount les byinvenus sus GitHub. Pour tout savei, veyiz le [LISEZMOI en fraunceis](README.md).
 
 ---
 
-**WestGo** met ensemblle les heures, l'temps drect, les kemins et l'guide GPS de **70 résiaux d'transports** du Grànd Ouest dauns eune seule appliquâtion. Ch'est **pour ryin, sauns compte, sauns récllame et sauns serveux** : tout s'fait sus vote téléphone.
+**WestGo** met d'en par ensemblle les heures, le temps dreit, les quemins et le guide GPS dé **70 résiâos dé transports** du Graund Ouest dauns eune seule applicatioun. Ch'est **pour ryin, sauns compte, sauns récllame et sauns serveux** : tout se fait sus voute téléphone.
 
 - **Web (PWA)** : [spacer3154.github.io/WestGo](https://spacer3154.github.io/WestGo/)
 - **Android** (8.0 +) : [Releases](https://github.com/spacer3154/westgo/releases/latest)
 
-## ✨ Chein qu'ole fait
+## ✨ Cha qu'o fait
 
-- 🚏 **Heures et temps drect** de tous les résiaux à la feis, auve les nouvelles du trafi.
-- 🧭 **Kemins en transports**, calculaés sus l'téléphone, auve l'CO₂ de chaque kemin.
-- 📍 **Guide GPS** pas à pas : « Dévallaez au prochain arrêt ».
-- 🚗 **Voéture** : kemins, coût, statiouns d'essence et zones de contrôle.
+- 🚏 **Heures et temps dreit** dé touos les résiâos à la feis, acaunt les nouvèles du trafic.
+- 🧭 **Quemins en transports**, calculaés sus le téléphone, acaunt le CO₂ dé chaque viage.
+- 📍 **Guide GPS** pas à pas : « Dévalaez oû prochain arrêt ».
+- 🚗 **Veiture** : quemins, couot, statiouns d'essence et zones dé countrôle.
 - 🎵 **Musique**, 📊 **statistiques** et **Rétro WestGo**.
-- 🌍 **Neuf laungues** (nouvè en 0.6.5) : fraunceis, bertoun, normaund (cotentinais, guernésiais, jèrriais, cauchois), angllais, allemaund et japounais. La laungue se cache au tout premyi launcement, pis dauns **Réglages › Laungue**. Chein qu'est pas core tradit s'affiche en fraunceis : pour achteu, l'normaund ne couvre que les grànds écraons.
+- 🌍 **Neuf laungues** (nouvé en 0.6.5) : fraunceis, bertoun, normaund (cotentinais, guernésiais, jèrriais, cauchois), aungllais, allemaund et japounais. La laungue se choisit oû tout prémyi launchement, pis dauns **Réglages › Laungue**. Cha qu'est paé co tradit s'affiche en fraunceis : pour achteu, le normaund ne couvre que les graunds écrans.
+
+## 🚌 En Cotentin
+
+**Cap Cotentin** ⚡ à **Tchidbouo-en-Cotentin**, acaunt le temps dreit, et touos les résiâos dé Normaundie : **Nomad** (trans, cars), **Néva** ⚡ (Granville), **SLAM** (Saint-Lô), **Cosibus** (Coutaunches), la **Navette du Mount-Sant-Michi**, les batiâos dé **Brittany Ferries**…
 
 ## 🔒 Ch'est à vous
 
-**Pas d'compte, ryin d'ramassaé** : favoris, kemins et positiouns GPS restent sus vote appareil.
+**Paé dé compte, ryin dé ramassaé** : favoris, quemins et pouents GPS restent sus voute appareil.
 
-## 🤖 Auve l'aide de Claude
+## 🤖 Acaunt l'assistainche dé Claude
 
-L'code de WestGo est relu et raccommodaé auve l'aide de **Claude**, l'assistant d'IA d'Anthropic.
+Le code dé WestGo est relu et raccoumodaé acaunt l'assistainche dé **Claude**, l'assistant d'IA d'Anthropic.
 
 ## ⚖️ À savei
 
-Projet bénévole, **pas liaé** ès résiaux d'transports citaés. Les heures venent des dounaées ouvertes des résiaux.
+Projet bénévole, **paé liaé** ès résiâos dé transports citaés. Les heures venent des dounaées ouvertes des résiâos.

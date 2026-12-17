@@ -21,6 +21,8 @@ const DYNAMIC = [
 
 function sourceKeys() {
   const keys = new Set(DYNAMIC);
+  // Villes des réseaux (pipeline/sources.toml), traduites à l'affichage.
+  for (const m of read('pipeline/sources.toml').matchAll(/^\s*city = "([^"]+)"/gm)) keys.add(m[1]);
   const unesc = (s, q) => s.replace(new RegExp(`\\\\([${q}\\\\])`, 'g'), '$1').replace(/\\n/g, '\n');
   for (const f of readdirSync(join(root, 'docs/js'))) {
     for (const m of read(`docs/js/${f}`).matchAll(/_t\('((?:[^'\\]|\\.)*)'/g)) keys.add(unesc(m[1], "'"));
