@@ -24,7 +24,7 @@ import {
 import { h, icon, badge, badges, waitLabel, isMajorType, isTramType, setDisruptedRoutes } from './ui.js';
 import { t as _t, DEC, LOCALE, LANG, LANGS, LANG_INFO, langChosen, setLang } from './i18n.js';
 
-const VERSION = '0.6.5';
+const VERSION = '0.6.6';
 
 // replaceChildren/append affichent « null » pour un enfant absent : on ignore null, undefined et false.
 for (const proto of [Element.prototype, DocumentFragment.prototype]) {
@@ -280,7 +280,7 @@ function lineHref(netId, routeId, extra = '') {
 function lineRow(net, route, { showNet = false } = {}) {
   return h('li', h('a.row', { href: lineHref(net.id, route.id) },
     badge(route),
-    h('div.row-main', h('div.row-title', route.long_name || route.short_name), showNet ? h('div.row-sub', net.name + (net.city ? ` · ${net.city}` : '')) : null),
+    h('div.row-main', h('div.row-title', route.long_name || route.short_name), showNet ? h('div.row-sub', net.name + (net.city ? ` · ${_t(net.city)}` : '')) : null),
     icon('chevron', { cls: 'chev' }),
   ));
 }
@@ -586,7 +586,7 @@ async function renderLinesTab(view, _query, alive) {
       ...near.map((m) => networkSection(nets.loaded.get(m.id), true)),
       h('h2.list-title', near.length ? _t('Autres réseaux') : _t('Tous les réseaux')),
       h('ul.list', others.map((n) => h('li', h('a.row', { href: `#/reseau/${encodeURIComponent(n.id)}` },
-        h('div.row-main', h('div.row-title', n.name), h('div.row-sub', [n.city, n.counts?.routes ? _t('{0} lignes', n.counts.routes) : null].filter(Boolean).join(' · '))),
+        h('div.row-main', h('div.row-title', n.name), h('div.row-sub', [n.city && _t(n.city), n.counts?.routes ? _t('{0} lignes', n.counts.routes) : null].filter(Boolean).join(' · '))),
         icon('chevron', { cls: 'chev' }))))),
     );
   };
@@ -616,7 +616,7 @@ async function renderLinesTab(view, _query, alive) {
 function networkSection(net, open) {
   const list = h('ul.list', net.routes.map((r) => lineRow(net, r)));
   return h('details.netsec', { open },
-    h('summary', netAvatar(net, true), h('span.netsec-name', net.name), h('span.small.muted', _t('{0}{1} lignes', net.city ? `${net.city} · ` : '', net.routes.length))),
+    h('summary', netAvatar(net, true), h('span.netsec-name', net.name), h('span.small.muted', _t('{0}{1} lignes', net.city ? `${_t(net.city)} · ` : '', net.routes.length))),
     list);
 }
 
@@ -637,7 +637,7 @@ async function renderNetwork(id, _q, alive) {
   const net = await ensure(id);
   if (!alive()) return;
   const info = [
-    net.city ? h('div', icon('pin', { size: 18 }), net.city) : null,
+    net.city ? h('div', icon('pin', { size: 18 }), _t(net.city)) : null,
     h('div', icon('bus', { size: 18 }), _t('{0} lignes · {1} arrêts', net.routes.length, net.stops.length)),
     net.feed_end ? h('div', icon('clock', { size: 18 }), _t('Horaires valables jusqu\'au {0}', new Date(net.feed_end).toLocaleDateString(LOCALE))) : null,
     h('div', icon('info', { size: 18 }), hasRealtime(meta || net) ? _t('Positions et passages en temps réel') : _t('Horaires théoriques (pas de temps réel publié)')),
@@ -1865,7 +1865,7 @@ function netRow(n) {
     netAvatar(n),
     h('div.row-main',
       h('div.row-title', n.name),
-      h('div.row-sub', [n.city, n.counts ? _t('{0} lignes · {1} arrêts', n.counts.routes, n.counts.stops) : null].filter(Boolean).join(' · ')),
+      h('div.row-sub', [n.city && _t(n.city), n.counts ? _t('{0} lignes · {1} arrêts', n.counts.routes, n.counts.stops) : null].filter(Boolean).join(' · ')),
       h('div.net-tags', tags)),
     icon('chevron', { cls: 'chev' })));
 }
@@ -1895,7 +1895,7 @@ function renderNetworks(_query, alive) {
   }
   const draw = () => {
     const term = normalize(q.value.trim());
-    const list = term ? all.filter((n) => normalize(`${n.name} ${n.city || ''} ${n.id}`).includes(term)) : all;
+    const list = term ? all.filter((n) => normalize(`${n.name} ${n.city || ''} ${n.city ? _t(n.city) : ''} ${n.id}`).includes(term)) : all;
     near.hidden = !!term;
     const byRegion = new Map();
     for (const n of list) {

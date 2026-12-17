@@ -432,7 +432,7 @@ class ItineraryView {
     if (input.value.trim() !== q) return;
     for (const { net, stop } of stops.slice(0, 8)) {
       const routes = net.routesById ? (stop.routes || []).slice(0, 5).map((id) => badge(net.routesById.get(id))) : [];
-      items.push(row('🚏', stop.name, _t('Arrêt · {0}{1}', net.name, net.city && net.city !== net.name ? ` (${net.city})` : ''),
+      items.push(row('🚏', stop.name, _t('Arrêt · {0}{1}', net.name, net.city && net.city !== net.name ? ` (${_t(net.city)})` : ''),
         () => ({ kind: 'stop', label: stop.name, detail: _t('Arrêt · {0}', net.name), lat: stop.lat, lon: stop.lon, netId: net.id, stopId: stop.id }),
         h('span', { class: 'itin-sbadges' }, routes)));
     }
