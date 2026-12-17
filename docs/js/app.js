@@ -380,9 +380,9 @@ async function renderHome(_query, alive) {
   const favSection = h('section.section');
   const nearSection = h('section.section', h('h2', 'À proximité'), spinner());
   const vigilanceSlot = h('div.vigil-slot');
-  const wrappedSlot = h('div.wrapped-slot');
-  view.append(h('div.hero', h('p.hello', greeting()), search), vigilanceSlot, tiles, wrappedSlot, favSection, nearSection);
-  homeWrappedBanner(wrappedSlot);
+  const retroSlot = h('div.retro-slot');
+  view.append(h('div.hero', h('p.hello', greeting()), search), vigilanceSlot, tiles, retroSlot, favSection, nearSection);
+  homeRetroBanner(retroSlot);
 
   renderHomeFavorites(favSection, alive);
 
@@ -1926,18 +1926,18 @@ async function renderStats() {
   app.cleanup.push(off);
 }
 
-// Accueil, de décembre à mi-janvier : le Wrapped de l'année est prêt (s'il y a des trajets).
-async function homeWrappedBanner(slot) {
+// Accueil, de décembre à mi-janvier : la Rétro de l'année est prête (s'il y a des trajets).
+async function homeRetroBanner(slot) {
   const now = new Date();
   if (!(now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 15))) return;
-  const { listTrips, wrappedYear } = await import('./stats.js');
+  const { listTrips, retroYear } = await import('./stats.js');
   const all = await listTrips().catch(() => []);
-  const year = wrappedYear(all, now);
+  const year = retroYear(all, now);
   const n = all.filter((t) => new Date(t.endedAt).getFullYear() === year).length;
   if (!n || !slot.isConnected) return;
-  slot.replaceChildren(h('a.home-wrapped', { href: '#/statistiques' },
-    h('span.home-wrapped-emoji', '🎉'),
-    h('span', h('strong', `Votre Wrapped ${year} est prêt`), h('small', `${n} trajet${n > 1 ? 's' : ''} à revivre et à partager en story`)),
+  slot.replaceChildren(h('a.home-retro', { href: '#/statistiques' },
+    h('span.home-retro-emoji', '🎉'),
+    h('span', h('strong', `Votre Rétro ${year} est prête`), h('small', `${n} trajet${n > 1 ? 's' : ''} à revivre et à partager en story`)),
     icon('chevron', { size: 18 })));
 }
 

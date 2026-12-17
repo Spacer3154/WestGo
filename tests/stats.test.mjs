@@ -1,7 +1,7 @@
 // Tests hors-ligne des statistiques (docs/js/stats.js) : node --test tests/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aggregate, legMode, periodRange, wrappedYear, persona, sampleTrips, kmLabel, minLabel, kgLabel } from '../docs/js/stats.js';
+import { aggregate, legMode, periodRange, retroYear, persona, sampleTrips, kmLabel, minLabel, kgLabel } from '../docs/js/stats.js';
 
 const at = (y, m, d, hr = 8) => new Date(y, m, d, hr).getTime();
 const transit = (start, legs, extra = {}) => ({
@@ -55,13 +55,13 @@ test('aggregate : liste vide', () => {
   assert.equal(persona(s).title, 'Voyageur en devenir');
 });
 
-test('périodes et année du Wrapped', () => {
+test('périodes et année de la Rétro', () => {
   const now = new Date(2026, 11, 17, 10);
   assert.equal(periodRange('year', now).from, new Date(2026, 0, 1).getTime());
   assert.equal(new Date(periodRange('week', now).from).getDay(), 1);
-  assert.equal(wrappedYear([], now), 2026);
-  assert.equal(wrappedYear([{ endedAt: at(2025, 5, 1) }], new Date(2026, 2, 1)), 2025);
-  assert.equal(wrappedYear([], new Date(2026, 2, 1)), 2026);
+  assert.equal(retroYear([], now), 2026);
+  assert.equal(retroYear([{ endedAt: at(2025, 5, 1) }], new Date(2026, 2, 1)), 2025);
+  assert.equal(retroYear([], new Date(2026, 2, 1)), 2026);
 });
 
 test('exemple : trajets plausibles et agrégeables', () => {

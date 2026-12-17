@@ -1,8 +1,8 @@
 // Écran « Mes statistiques » (#/statistiques) : chiffres par période, lignes et arrêts fréquents, habitudes,
-// historique des trajets guidés, accès au Wrapped de l'année. Données 100 % locales (stats.js, db.js).
+// historique des trajets guidés, accès à la Rétro de l'année. Données 100 % locales (stats.js, db.js).
 
 import {
-  listTrips, aggregate, periodRange, wrappedYear, sampleTrips, statsEnabled, setStatsEnabled,
+  listTrips, aggregate, periodRange, retroYear, sampleTrips, statsEnabled, setStatsEnabled,
   kmLabel, minLabel, kgLabel, favoriteHour, persona, co2Equivalent, WEEKDAYS, MODE_COLOR, MODE_EMOJI,
 } from './stats.js';
 import { removeTrip, clearTrips } from './db.js';
@@ -17,12 +17,12 @@ export async function renderStatsPage(view, { h, badge, toast }) {
   const root = h('div.stats');
   view.append(root);
 
-  async function openWrappedFor(example) {
-    const { openWrapped } = await import('./wrapped.js');
+  async function openRetroFor(example) {
+    const { openRetro } = await import('./retro.js');
     const all = example ? [] : await listTrips();
-    const year = example ? new Date().getFullYear() : wrappedYear(all);
+    const year = example ? new Date().getFullYear() : retroYear(all);
     const trips = example ? sampleTrips(year) : all.filter((t) => new Date(t.endedAt).getFullYear() === year);
-    openWrapped({ trips, year, h, toast, example });
+    openRetro({ trips, year, h, toast, example });
   }
 
   async function draw() {
@@ -30,7 +30,7 @@ export async function renderStatsPage(view, { h, badge, toast }) {
     const range = periodRange(period);
     const trips = all.filter((t) => t.endedAt >= range.from && t.endedAt <= range.to);
     const s = aggregate(trips);
-    const year = wrappedYear(all);
+    const year = retroYear(all);
     const yearCount = all.filter((t) => new Date(t.endedAt).getFullYear() === year).length;
 
     const chips = h('div.stats-chips', { role: 'tablist' }, PERIODS.map(([k, label]) => h('button.chip', {
@@ -38,16 +38,16 @@ export async function renderStatsPage(view, { h, badge, toast }) {
       onclick: () => { period = k; sessionStorage.setItem(PERIOD_KEY, k); draw(); },
     }, label)));
 
-    const wrapped = h('section.stats-wrapped',
-      h('div.stats-wrapped-txt',
-        h('div.stats-wrapped-kicker', 'WestGo Wrapped'),
+    const retro = h('section.stats-retro',
+      h('div.stats-retro-txt',
+        h('div.stats-retro-kicker', 'Rétro WestGo'),
         h('h2', `Votre année ${year}`),
         h('p', yearCount ? `${yearCount} trajet${yearCount > 1 ? 's' : ''} à revivre, et une story prête pour Instagram.` : 'Pas encore de trajet cette année : découvrez à quoi ressemblera votre récap.')),
-      h('div.stats-wrapped-acts',
-        yearCount ? h('button.btn.stats-wrapped-btn', { type: 'button', onclick: () => openWrappedFor(false) }, '▶ Lancer mon Wrapped') : null,
-        h('button.btn.btn-ghost.stats-wrapped-btn2', { type: 'button', onclick: () => openWrappedFor(true) }, yearCount ? 'Voir un exemple' : '▶ Voir un exemple')));
+      h('div.stats-retro-acts',
+        yearCount ? h('button.btn.stats-retro-btn', { type: 'button', onclick: () => openRetroFor(false) }, '▶ Lancer ma Rétro') : null,
+        h('button.btn.btn-ghost.stats-retro-btn2', { type: 'button', onclick: () => openRetroFor(true) }, yearCount ? 'Voir un exemple' : '▶ Voir un exemple')));
 
-    const parts = [chips, wrapped];
+    const parts = [chips, retro];
     if (!enabled) parts.push(h('p.stats-note', 'L\'enregistrement des trajets est désactivé (voir en bas de page).'));
 
     if (!s.trips) {
@@ -114,7 +114,7 @@ export async function renderStatsPage(view, { h, badge, toast }) {
       // story de la période
       parts.push(h('section.stats-sec.stats-share',
         h('button.btn', { type: 'button', onclick: async () => {
-          const [{ drawStory }, { shareStory }] = await Promise.all([import('./story.js'), import('./wrapped.js')]);
+          const [{ drawStory }, { shareStory }] = await Promise.all([import('./story.js'), import('./retro.js')]);
           const title = period === 'year' ? `Mon année ${new Date().getFullYear()}` : period === 'month' ? `Mon mois de ${range.label.split(' ')[0]}` : period === 'week' ? 'Ma semaine' : 'Mes trajets';
           shareStory(await drawStory(s, { title }), { toast });
         } }, '↗ Partager ces chiffres en story')));

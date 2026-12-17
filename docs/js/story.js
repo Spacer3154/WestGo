@@ -1,4 +1,4 @@
-// Image « story » du Wrapped (1080 × 1920, format 9:16 d'Instagram), dessinée sur un canvas.
+// Image « story » de la Rétro (1080 × 1920, format 9:16 d'Instagram), dessinée sur un canvas.
 // Le haut (~230 px) et le bas (~280 px) restent calmes : Instagram y pose son propre bandeau et sa barre de réponse.
 
 import { kmLabel, minLabel, kgLabel, persona, favoriteHour, WEEKDAYS, argmax, MODE_COLOR, MODE_EMOJI } from './stats.js';
@@ -92,7 +92,7 @@ export async function drawStory(s, { title, sub = 'mes déplacements avec WestGo
   ctx.fillText('WestGo', L + 104, y - 14);
   ctx.fillStyle = '#9fd9d3';
   ctx.font = `500 30px ${FONT}`;
-  ctx.fillText('Wrapped', L + 104, y + 24);
+  ctx.fillText('Rétro', L + 104, y + 24);
   if (example) {
     ctx.font = `700 26px ${FONT}`;
     const tw = ctx.measureText('EXEMPLE').width + 36;

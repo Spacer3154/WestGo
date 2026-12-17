@@ -1,4 +1,4 @@
-// Wrapped : récap de l'année façon « story », diapositives plein écran (toucher à droite = suivante,
+// Rétro : récap de l'année façon « story », diapositives plein écran (toucher à droite = suivante,
 // à gauche = précédente, appui long = pause), puis une image 9:16 à partager (Instagram, autres apps)
 // ou à enregistrer. Chiffres calculés par stats.js à partir de l'historique local.
 
@@ -22,7 +22,7 @@ export async function instagramInstalled() {
   try { return !!(await p.instagram()).installed; } catch { return false; }
 }
 
-const SHARE_TEXT = 'Mon récap WestGo 🚌🚆 #WestGoWrapped';
+const SHARE_TEXT = 'Mon récap WestGo 🚌🚆 #RetroWestGo';
 
 /** Partage l'image : Instagram (APK), feuille de partage, ou téléchargement en dernier recours. */
 export async function shareStory(canvas, { instagram = false, toast = () => {} } = {}) {
@@ -31,7 +31,7 @@ export async function shareStory(canvas, { instagram = false, toast = () => {} }
     try { await p.share({ data: canvas.toDataURL('image/png'), instagram, text: SHARE_TEXT }); return true; } catch (e) { toast(String(e?.message || e)); return false; }
   }
   const blob = await canvasBlob(canvas);
-  const file = new File([blob], 'westgo-wrapped.png', { type: 'image/png' });
+  const file = new File([blob], 'westgo-retro.png', { type: 'image/png' });
   if (navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file], title: 'Mon récap WestGo', text: SHARE_TEXT }); return true; } catch (e) { if (e?.name === 'AbortError') return false; }
   }
@@ -43,7 +43,7 @@ export async function shareStory(canvas, { instagram = false, toast = () => {} }
 function download(blob) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'westgo-wrapped.png';
+  a.download = 'westgo-retro.png';
   document.body.append(a);
   a.click();
   a.remove();
@@ -54,7 +54,7 @@ export async function saveStory(canvas, { toast = () => {} } = {}) {
   const p = plugin();
   if (p) {
     try {
-      const r = await p.save({ data: canvas.toDataURL('image/png'), name: `westgo-wrapped-${Date.now()}.png` });
+      const r = await p.save({ data: canvas.toDataURL('image/png'), name: `westgo-retro-${Date.now()}.png` });
       if (r?.ok) { toast('Image enregistrée dans Images › WestGo'); return; }
     } catch { /* repli : partage */ }
     await shareStory(canvas, { toast });
@@ -71,7 +71,7 @@ function slides(s, year, h) {
   const p = (txt) => h('p.wr-p', txt);
   const kicker = (txt) => h('div.wr-kicker', txt);
 
-  out.push({ bg: 'wr-bg-1', body: [kicker(`WestGo Wrapped ${year}`), h('h2.wr-title', 'Votre année en mouvement'), p('Trajets, lignes, kilomètres… Voici ce que vous avez vécu avec WestGo.'), h('div.wr-emoji', '🚌🚊🚆🚗')] });
+  out.push({ bg: 'wr-bg-1', body: [kicker(`Rétro WestGo ${year}`), h('h2.wr-title', 'Votre année en mouvement'), p('Trajets, lignes, kilomètres… Voici ce que vous avez vécu avec WestGo.'), h('div.wr-emoji', '🚌🚊🚆🚗')] });
 
   out.push({ bg: 'wr-bg-2', body: [kicker('Cette année, vous avez fait'), big(String(s.trips)), h('h2.wr-title', s.trips > 1 ? 'trajets guidés' : 'trajet guidé'),
     p(`Sur ${s.activeDays} jour${s.activeDays > 1 ? 's' : ''}${s.bestStreak > 1 ? `, dont ${s.bestStreak} jours d'affilée au plus fort` : ''}.`)] });
@@ -136,10 +136,10 @@ function slides(s, year, h) {
 }
 
 /**
- * Ouvre le Wrapped plein écran. trips : trajets de l'année. example : données d'exemple (affiché comme tel).
+ * Ouvre la Rétro plein écran. trips : trajets de l'année. example : données d'exemple (affiché comme tel).
  * Renvoie une fonction de fermeture.
  */
-export function openWrapped({ trips, year, h, toast, example = false }) {
+export function openRetro({ trips, year, h, toast, example = false }) {
   const s = aggregate(trips);
   const list = slides(s, year, h);
   const finalSlide = { bg: 'wr-bg-final', final: true };
@@ -148,7 +148,7 @@ export function openWrapped({ trips, year, h, toast, example = false }) {
   const bars = h('div.wr-progress', list.map(() => h('span', h('i'))));
   const stage = h('div.wr-stage');
   const closeBtn = h('button.wr-close', { type: 'button', 'aria-label': 'Fermer' }, '✕');
-  const root = h('div.wr', { role: 'dialog', 'aria-modal': 'true', 'aria-label': `WestGo Wrapped ${year}` }, bars, closeBtn, stage,
+  const root = h('div.wr', { role: 'dialog', 'aria-modal': 'true', 'aria-label': `Rétro WestGo ${year}` }, bars, closeBtn, stage,
     example ? h('div.wr-example', 'Exemple') : null);
   document.body.append(root);
 
@@ -249,7 +249,7 @@ export function openWrapped({ trips, year, h, toast, example = false }) {
   document.addEventListener('keydown', onKey);
   const onBack = (e) => { e.preventDefault?.(); close(); };
   window.addEventListener('popstate', onBack);
-  history.pushState({ wrapped: true }, '');
+  history.pushState({ retro: true }, '');
 
   let closed = false;
   function close() {
@@ -259,7 +259,7 @@ export function openWrapped({ trips, year, h, toast, example = false }) {
     document.removeEventListener('keydown', onKey);
     window.removeEventListener('popstate', onBack);
     root.remove();
-    if (history.state?.wrapped) history.back();
+    if (history.state?.retro) history.back();
   }
   closeBtn.addEventListener('click', close);
   show(0);

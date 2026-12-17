@@ -46,7 +46,7 @@ const SHELL = [
   'js/stats.js',
   'js/statspage.js',
   'js/story.js',
-  'js/wrapped.js',
+  'js/retro.js',
   'css/itinerary.css',
   'vendor/maplibre-gl/maplibre-gl.js',
   'vendor/maplibre-gl/maplibre-gl.css',

@@ -19,7 +19,7 @@ function openDb() {
         if (!db.objectStoreNames.contains('settings')) {
           db.createObjectStore('settings');
         }
-        // Historique des trajets faits avec le guidage (statistiques, Wrapped) : clé = id, index par date
+        // Historique des trajets faits avec le guidage (statistiques, Rétro) : clé = id, index par date
         if (!db.objectStoreNames.contains('trips')) {
           const store = db.createObjectStore('trips', { keyPath: 'id' });
           store.createIndex('endedAt', 'endedAt');

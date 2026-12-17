@@ -1,5 +1,5 @@
 // Statistiques de déplacement : historique local des trajets faits avec le guidage (transports et voiture),
-// et calcul des chiffres affichés dans « Mes statistiques » et le Wrapped.
+// et calcul des chiffres affichés dans « Mes statistiques » et la Rétro.
 // Tout reste sur l'appareil (IndexedDB, voir db.js) ; rien n'est envoyé.
 //
 // Un trajet est enregistré quand le guidage s'arrête (arrivée, « Terminer » ou « Arrêter ») :
@@ -64,8 +64,8 @@ export function periodRange(kind, now = new Date()) {
   return { from: 0, to: now.getTime(), label: 'Depuis le début' };
 }
 
-/** Année du Wrapped : l'année en cours à partir de décembre, sinon l'année précédente si elle a des trajets. */
-export function wrappedYear(trips, now = new Date()) {
+/** Année de la Rétro : l'année en cours à partir de décembre, sinon l'année précédente si elle a des trajets. */
+export function retroYear(trips, now = new Date()) {
   const y = now.getFullYear();
   if (now.getMonth() >= 10) return y;
   return trips.some((t) => new Date(t.endedAt).getFullYear() === y - 1) ? y - 1 : y;
@@ -199,7 +199,7 @@ export function favoriteHour(s) {
   return { hour: hr, label: `${part} (${hr} h)` };
 }
 
-/** Profil du voyageur, façon Wrapped. */
+/** Profil du voyageur, façon Rétro. */
 export function persona(s) {
   if (!s.trips) return { title: 'Voyageur en devenir', emoji: '🌱', text: 'Lancez un guidage pour remplir vos statistiques.' };
   const top = s.modes.filter((m) => m.key !== 'Marche')[0]?.key;
@@ -235,7 +235,7 @@ export function distanceEquivalent(km) {
 
 // ---------------------------------------------------------------- exemple
 
-/** Trajets fictifs (aperçu du Wrapped avant d'avoir voyagé). Toujours affichés comme « Exemple ». */
+/** Trajets fictifs (aperçu de la Rétro avant d'avoir voyagé). Toujours affichés comme « Exemple ». */
 export function sampleTrips(year = new Date().getFullYear()) {
   let seed = 42;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };

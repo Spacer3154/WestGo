@@ -20,7 +20,7 @@ import java.io.FileOutputStream;
 import java.io.OutputStream;
 
 /**
- * Partage de l'image du Wrapped (docs/js/wrapped.js) : la WebView d'Android ne sait pas partager un fichier
+ * Partage de l'image de la Rétro (docs/js/retro.js) : la WebView d'Android ne sait pas partager un fichier
  * (navigator.share sans « files »). Le JavaScript envoie l'image PNG en base64 :
  *  - share({ data, instagram, text }) : feuille de partage d'Android, ou directement Instagram (qui propose
  *    alors Story, publication ou message ; le partage « Story » direct exige un identifiant d'app Facebook) ;
@@ -66,7 +66,7 @@ public class StorySharePlugin extends Plugin {
         try {
             File dir = new File(getContext().getCacheDir(), "share");
             if (!dir.exists() && !dir.mkdirs()) throw new Exception("Dossier de partage indisponible");
-            File file = new File(dir, "westgo-wrapped.png");
+            File file = new File(dir, "westgo-retro.png");
             try (FileOutputStream out = new FileOutputStream(file)) { out.write(bytes); }
             Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", file);
 
@@ -109,7 +109,7 @@ public class StorySharePlugin extends Plugin {
             call.resolve(ret);
             return;
         }
-        String name = call.getString("name", "westgo-wrapped.png");
+        String name = call.getString("name", "westgo-retro.png");
         try {
             ContentResolver cr = getContext().getContentResolver();
             ContentValues v = new ContentValues();
