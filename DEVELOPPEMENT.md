@@ -162,7 +162,7 @@ _t('Arrêt {0}', place.name)        // valeurs variables : {0}, {1}…
 _t('jusqu\'à {0}|heure', fin)      // « |contexte » : même texte français, deux traductions
 ```
 
-Les dictionnaires `docs/i18n/<langue>.json` associent le texte français à sa traduction. Une chaîne absente s'affiche en français : on peut traduire petit à petit. Langues : `br` (breton), `nrf-cotentin`, `nrf-guernesey`, `nrf-jersey`, `nrf-caux` (normand), `en`, `de`, `ja`. Le breton et le normand sont des premiers jets à faire relire par des locuteurs ; le normand ne couvre que les écrans principaux.
+Les dictionnaires `docs/i18n/<langue>.json` associent le texte français à sa traduction. Une chaîne absente s'affiche en français : on peut traduire petit à petit. Langues : `br` (breton), `nrf-cotentin`, `nrf-guernesey`, `nrf-jersey`, `nrf-caux` (normand), `en`, `de`, `ja`. Le breton et le normand sont des premiers jets à faire relire par des locuteurs ; le cotentinais est complet (orthographe Lechanteur, dictionnaire Magène), les autres parlers normands ne couvrent que les écrans principaux. Les villes des réseaux (`city` dans `pipeline/sources.toml`) passent aussi par `t()` : « Cherbourg-en-Cotentin » devient « Tchidbouo-en-Cotentin » en cotentinais.
 
 Côté Android, `I18n.t("…")` (Java) lit les mêmes fichiers depuis les assets ; l'app lui transmet la langue (`BackgroundGuidance.setLanguage`). La voix suit la langue (voix française pour le breton et le normand).
 

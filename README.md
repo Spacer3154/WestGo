@@ -81,7 +81,7 @@ Elle existe en deux versions qui partagent le même code :
 ### 🌍 Neuf langues (nouveau en 0.6.5)
 - **Français, breton, normand (cotentinais, guernésiais, jèrriais, cauchois), anglais, allemand et japonais** : la langue se choisit au **tout premier lancement**, puis à tout moment dans **Paramètres › Langue**.
 - Notifications, Android Auto et annonces vocales suivent la langue choisie (voix française pour le breton et le normand, faute de voix dédiée sur Android).
-- Un texte pas encore traduit s'affiche en français. Les traductions en **breton** et surtout en **normand** sont des premiers jets qui **méritent une relecture par des locuteurs** : le normand ne couvre pour l'instant que les écrans principaux. Corrections bienvenues (fichiers `docs/i18n/*.json`).
+- Un texte pas encore traduit s'affiche en français. Les traductions en **breton** et surtout en **normand** sont des premiers jets qui **méritent une relecture par des locuteurs** : le **cotentinais** est traduit en entier (orthographe de Fernand Lechanteur, d'après le dictionnaire Magène), les autres parlers normands ne couvrent pour l'instant que les écrans principaux. Corrections bienvenues (fichiers `docs/i18n/*.json`).
 
 ### ⭐ Favoris et confort
 - **Favoris** et recherches récentes stockés sur l'appareil, avec **export / import** en JSON.
@@ -129,7 +129,7 @@ Ces idées font partie de la vision de WestGo mais ne sont **pas encore** dans l
 
 - les réseaux des **îles Anglo-Normandes** (LibertyBus à Jersey, buses.gg à Guernesey) et les liaisons maritimes vers les îles bretonnes et anglo-normandes ;
 - les **vélos en libre-service** en direct (VéloZef, STAR le vélo, Bicloo…), déjà recensés par le pipeline ;
-- des traductions **relues par des locuteurs** du breton et du normand, la traduction complète du normand, et le **gallo** ;
+- des traductions **relues par des locuteurs** du breton et du normand, la traduction complète du guernésiais, du jèrriais et du cauchois, et le **gallo** ;
 - le **modèle exact du véhicule** (tram, bus…) d'après son numéro de parc ;
 - le **téléchargement des horaires par département** pour un usage entièrement hors connexion.
 

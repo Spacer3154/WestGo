@@ -83,7 +83,7 @@ It comes in two versions built from the same code:
 ### 🌍 Nine languages (new in 0.6.5)
 - **French, Breton, Norman (Cotentinais, Guernésiais, Jèrriais, Cauchois), English, German and Japanese**: pick your language on the **very first launch**, then any time in **Settings › Language**.
 - Notifications, Android Auto and voice announcements follow the chosen language (French voice for Breton and Norman, as Android has no dedicated voice).
-- Any text not yet translated is shown in French. The **Breton** and especially the **Norman** translations are first drafts that **need review by native speakers**: Norman currently covers the main screens only. Corrections are welcome (`docs/i18n/*.json` files).
+- Any text not yet translated is shown in French. The **Breton** and especially the **Norman** translations are first drafts that **need review by native speakers**: **Cotentinais** is now fully translated (Fernand Lechanteur's spelling, based on the Magène dictionary); the other Norman varieties cover the main screens only. Corrections are welcome (`docs/i18n/*.json` files).
 
 ### ⭐ Favourites and comfort
 - **Favourites** and recent searches stored on the device, with JSON **export / import**.
@@ -131,7 +131,7 @@ These ideas are part of WestGo's vision but are **not in the app yet**:
 
 - the **Channel Islands** networks (LibertyBus in Jersey, buses.gg in Guernsey) and ferry links to the Breton and Channel islands;
 - live **bike sharing** (VéloZef, STAR le vélo, Bicloo…), already listed by the pipeline;
-- Breton and Norman translations **reviewed by native speakers**, a complete Norman translation, and **Gallo**;
+- Breton and Norman translations **reviewed by native speakers**, complete Guernésiais, Jèrriais and Cauchois translations, and **Gallo**;
 - the **exact vehicle model** (tram, bus…) from its fleet number;
 - **downloading timetables by département** for fully offline use.
 

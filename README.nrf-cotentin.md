@@ -21,36 +21,107 @@
   <a href="DEVELOPPEMENT.md">Développaer (en fraunceis)</a>
 </p>
 
-> ⚠️ Traductioun en cotentinais (orthografe dé Fernand Lechanteur), à reluure par des gens qui prêchent le normaund. Les raccoumodages sount les byinvenus sus GitHub. Pour tout savei, veyiz le [LISEZMOI en fraunceis](README.md).
+> ⚠️ Traductioun en cotentinais (orthografe dé Fernand Lechanteur, d'ampraès le dictiounaire Magène), à reluure par des gens qui prêchent le normaund. Les raccoumodages sount les byinvenus sus GitHub.
 
 ---
 
-**WestGo** met d'en par ensemblle les heures, le temps dreit, les quemins et le guide GPS dé **70 résiâos dé transports** du Graund Ouest dauns eune seule applicatioun. Ch'est **pour ryin, sauns compte, sauns récllame et sauns serveux** : tout se fait sus voute téléphone.
+**WestGo** met d'en par ensemblle les heures, le temps dreit, les nouvèles du trafic, les quemins et le guide GPS dé **70 résiâos dé transports** du Graund Ouest dauns eune seule applicatioun. Ch'est **pour ryin, sauns compte, sauns récllame et sauns serveux** : tout se fait sus voute téléphone.
 
-- **Web (PWA)** : [spacer3154.github.io/WestGo](https://spacer3154.github.io/WestGo/)
-- **Android** (8.0 +) : [Releases](https://github.com/spacer3154/westgo/releases/latest)
+- **Applicatioun web (PWA)** : [spacer3154.github.io/WestGo](https://spacer3154.github.io/WestGo/), à mette dépis le navigateux.
+- **Applicatioun Android** (Android 8.0 ou pus nouvé) : l'APK se télétrapine sus la page [Releases](https://github.com/spacer3154/westgo/releases/latest). Ol amène le guide écran éteint, Android Auto, le joueux dé musique, le statut Discord et les mises à jou dedauns.
+
+---
 
 ## ✨ Cha qu'o fait
 
-- 🚏 **Heures et temps dreit** dé touos les résiâos à la feis, acaunt les nouvèles du trafic.
-- 🧭 **Quemins en transports**, calculaés sus le téléphone, acaunt le CO₂ dé chaque viage.
-- 📍 **Guide GPS** pas à pas : « Dévalaez oû prochain arrêt ».
-- 🚗 **Veiture** : quemins, couot, statiouns d'essence et zones dé countrôle.
-- 🎵 **Musique**, 📊 **statistiques** et **Rétro WestGo**.
-- 🌍 **Neuf laungues** (nouvé en 0.6.5) : fraunceis, bertoun, normaund (cotentinais, guernésiais, jèrriais, cauchois), aungllais, allemaund et japounais. La laungue se choisit oû tout prémyi launchement, pis dauns **Réglages › Laungue**. Cha qu'est paé co tradit s'affiche en fraunceis : pour achteu, le normaund ne couvre que les graunds écrans.
+### 🚏 Heures, temps dreit et nouvèles du trafic
+- **Touos les résiâos à la feis** : paé besoin dé quésir un résé, WestGo charge chais qui sount à l'entou dé vous et trache dauns touos.
+- **Fiches d'arrêt et dé ligne** : prochains passages, heures, arun des arrêts, tracé dé la ligne et logo du résé.
+- **Temps dreit** sus 25 résiâos : passages en dreit et positioun des veitures sus la carte, et no veit byin cha qu'est en dreit et cha qu'est dé la feuille.
+- **Nouvèles du trafic** : embarras des résiâos, lignes à embarras, **arrêts paé servis** barraés sus la fiche et sus le pllan dé la ligne.
 
-## 🚌 En Cotentin
+### 🧭 Quemins en transports
+- **Départ et arrivaée** par arrêt, positioun GPS, adresse ou llieu (boutiques, mairies, hôpitas, écoules, mounuments…).
+- **Calculaés sus le téléphone**, même ente pusieurs résiâos (ville + cars + TER), acaunt les correspoundaunches à pyid et les vrais quais.
+- **Les nouvèles du trafic sount prinses en compte** : arrêts paé servis évitaés, courses ôtaées retiraées.
+- **CO₂** dé chaque viage (facteurs ADEME), à caunt dé la veiture, et **pris à pus praès** des tickets.
 
-**Cap Cotentin** ⚡ à **Tchidbouo-en-Cotentin**, acaunt le temps dreit, et touos les résiâos dé Normaundie : **Nomad** (trans, cars), **Néva** ⚡ (Granville), **SLAM** (Saint-Lô), **Cosibus** (Coutaunches), la **Navette du Mount-Sant-Michi**, les batiâos dé **Brittany Ferries**…
+### 📍 Guide GPS pas à pas
+- **Écran « En route »** : à pyid jusqu'à l'arrêt, espérer, arrêts qui restent, pis **« Dévalaez oû prochain arrêt »** acaunt vibratioun, bip et voix.
+- **Heures d'arrivaée recalculaées en dreit**, r'tard ou avaunche moutraés, bus prins pus tôt recouneu.
+- **Dauns l'APK** : le guide continue écran éteint, acaunt eune notificatioun qui se met à jou et eune petiote fenêtre quaund no quitte l'app.
+
+### 🚗 Veiture
+- **Ma veiture** : modèle, carburaunt (essence, gazole, hybride, électrique, GPL, E85…) pour calculaer le **couot** et le CO₂ dé chaque viage.
+- **Jusqu'à 4 quemins** sus la carte (Counseilli, Le pus vite…), à quésir du deigt, **étapes** en appuyaunt loungtemps, **Évitaer** (péages, autoroutes, ferries, tunnels) et vitesses **janne permis**.
+- **Guide à la voix** acaunt l'heure d'arrivaée recalculaée tout le temps, nouvé quemin si no s'élouengne, et noums dé routes coume sus les pannéâos (N13, D650…).
+- **Statiouns d'essence** acaunt les pris officiels des carburaunts, à l'entou dé vous ou le loung du viage.
+- **Zones dé countrôle** (janmais l'endreit exact d'un radar) et **trafic Bison Futé** (avâros, bouchouns, ouvrage) sinalaés quaund no s'approche.
+
+### 🎵 Joueux dé musique
+- **Menaez voute app dé musique sauns quittaer WestGo** : Spotify, Deezer, Poweramp, Harmonoid, Napster, Nyx… ou la radio acaunt **Radio Garden**.
+- Titre, artiste, pochette, jouaer / pâose, d'avaunt / suusaunt, sus l'accueil et pendaunt le guide.
+- La voix du guide baisse le soun dé la musique le temps dé dire cha qu'i' fâot faire.
+
+### 📊 Statistiques et Rétro WestGo
+- **Mes statistiques** : viages guidaés coumptaés sus l'appareil (transports et veiture) : distaunche, temps, faichouns dé s'déplachi, lignes et arrêts préféraés, habitudes, CO₂ évitaé, par semanne, meis ou annaée.
+- **Rétro WestGo** : le récap dé voute annaée en « story », pis eune **image 9:16 paraée à partagi** sus Instagram ou à gardaer.
+
+### ⛈️ Vigilaunce du temps
+- **Vigilaunce Météo-France** dé voute départément sus l'accueil (vent, pllie, vagues…), acaunt eune notificatioun à chaque feis qu'o mounte, même l'app froumaée sus Android.
+
+### 📱 Android Auto et Discord
+- **Android Auto** : carte et guide sus l'écran dé la veiture : flèche ampraès flèche, heure d'arrivaée, zones dé countrôle et avâros, ou prochain arrêt pour un viage en transports. WestGo n'est paé sus le Play Store : i' fâot le laissi dauns Android Auto (veyiz [DEVELOPPEMENT.md](DEVELOPPEMENT.md#android-auto), en fraunceis).
+- **Statut Discord** pendaunt le guide, en 4 niveaux dauns les Réglages : *Arrêtaé*, *Discret*, *Résé* (`En bus sus Bibus`), *Tout* (ligne, côtaé, arrêt et minuteux).
+
+### 🌍 Neuf laungues
+- **Fraunceis, bertoun, normaund (cotentinais, guernésiais, jèrriais, cauchois), aungllais, allemaund et japounais** : la laungue se quésit oû **tout prémyi launchement**, pis quaund no veut dauns **Réglages › Laungue**.
+- Le **cotentinais** est tradit en entyi, acaunt l'orthografe dé Fernand Lechanteur. Les noums dé villes oûssi : **Cherbourg-en-Cotentin** devyint **Tchidbouo-en-Cotentin**.
+- Les âotes parlers normaunds ne couvrent pour achteu qué les graunds écrans ; cha qu'est paé co tradit s'affiche en fraunceis.
+
+### ⭐ Favoris et counfort
+- **Favoris** et drényires recherches gardaés sus l'appareil, acaunt **sortie / entraée** en JSON.
+- **Thème cllai ou neir** d'ampraès le téléphone.
+- **Sauns connexioun** : l'app et les heures déjà veues restent là, et les quemins se calculent eune feis les heures gardaées (rien qué la recherche d'adresses a besoin d'Internet).
+- **Mise à jou dedauns** l'APK : WestGo vo propose la nouvèle versioun dès qu'o sort.
+
+---
+
+## 🌐 Résiâos
+
+70 résiâos, mins à jou chaque nyit dépis [transport.data.gouv.fr](https://transport.data.gouv.fr) et les dounaées des régiouns (Korrigo en Bertagne, Atoumod en Normaundie, Destinéo en Pays dé la Louère). Les résiâos acaunt ⚡ ount le temps dreit.
+
+| Régioun | Résiâos |
+| :--- | :--- |
+| **Normaundie** | **Nomad** (trans, cars) · **Cap Cotentin** ⚡ (Tchidbouo) · **Néva** ⚡ (Granville) · **SLAM** (Saint-Lô) · **Cosibus** (Coutaunches) · **Twisto** ⚡ (Caen) · **Astuce** ⚡ (Rouen) · **LiA** ⚡ (Le Havre) · **Transurbain** ⚡ (Évreux) · **SN'go!** ⚡ (Vernon) · **Astrobus** ⚡ (Lisieux) · **Deep Mob** ⚡ (Dieppe) · **Vikibus** ⚡ (Yvetot) · **Altobus** (Alençon) · **Bybus** (Bayeux) · **Hobus** (Honfleur) · **Ficibus** (Fécamp) · **Rézo'Bus** (Caux Seine) · **MOCA** (Caux Austreberthe) · **Semo** (Louviers) · **Némus** (Flers) · **Tiva** (Vire) · **I'BUS** (Bernay) · **Le Bus** (Pont-Audemer) · **Terres d'Argentan Mobilités** · **Navette du Mount-Sant-Michi** · **Bacs dé Seine** · **Brittany Ferries** · **Transmanche Ferries** |
+| **Bertagne** | **BreizhGo** (cars, TER, batiâos) · **Bibus** ⚡ (Brest) · **STAR** ⚡ (Rennes) · **QUB** ⚡ (Quimper) · **Kicéo** ⚡ (Vannes) · **Izilo** ⚡ (Lorient) · **MAT** ⚡ (Saint-Malo) · et des âotes |
+| **Pays dé la Louère** | **Aléop** ⚡ (cars, TER, île d'Yeu) · **Naolib** ⚡ (Nantes) · **Irigo** ⚡ (Angers) · **Setram** ⚡ (Le Mans) · et des âotes |
+| **Natiounal** | **SNCF** (TGV, Intercités, TER), rien qué dauns le Graund Ouest |
+
+La liste coumpllète est dauns le [LISEZMOI en fraunceis](README.md#-réseaux-couverts).
+
+---
+
+## 🔭 À venin
+
+- les résiâos des **îles** (LibertyBus à Jerri, buses.gg à Guernési) et les batiâos devers les îles ;
+- les **vélos** en dreit (VéloZef, STAR le vélo, Bicloo…) ;
+- des traductiouns **relues par des gens qui prêchent** le bertoun et le normaund, le guernésiais, le jèrriais et le cauchois en entyi, et le **gallo** ;
+- le **modèle exact dé la veiture** (tram, bus…) d'ampraès sen numéro ;
+- les **heures à télétrapinaer par départément** pour s'en servi sauns connexioun.
+
+---
 
 ## 🔒 Ch'est à vous
 
-**Paé dé compte, ryin dé ramassaé** : favoris, quemins et pouents GPS restent sus voute appareil.
+- **Paé dé compte, ryin dé ramassaé** : favoris, viages, statistiques et positiouns GPS restent sus voute appareil.
+- WestGo ne va sus Internet qué pour chargi les heures, le temps dreit, la carte et pour trachi eune adresse.
+- Le statut Discord s'arrête quaund vo voulez. Veyiz oûssi la [politique dé confidentialitaé](https://spacer3154.github.io/WestGo/legal/confidentialite.html) (en fraunceis).
 
 ## 🤖 Acaunt l'assistainche dé Claude
 
-Le code dé WestGo est relu et raccoumodaé acaunt l'assistainche dé **Claude**, l'assistant d'IA d'Anthropic.
+Le code dé WestGo est relu et raccoumodaé acaunt l'assistainche dé **Claude**, l'assistant d'IA d'Anthropic (bogues, relectures dé code, traductiouns).
 
 ## ⚖️ À savei
 
-Projet bénévole, **paé liaé** ès résiâos dé transports citaés. Les heures venent des dounaées ouvertes des résiâos.
+Projet bénévole et à part, **paé liaé** ès résiâos dé transports, ès counduuseus et ès autoritaés citaés. Les heures venent des dounaées ouvertes dé ches résiâos ; si vo-z-avaez un doute, ch'est l'informatioun du résé qui compte.
