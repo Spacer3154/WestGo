@@ -47,7 +47,7 @@ import java.util.concurrent.Executors;
 
 /**
  * Lecteur de musique (docs/js/music.js) : pilote l'app musicale installée choisie par l'utilisateur
- * (Spotify, Poweramp, Harmonoid, Napster, Deezer, Nyx…) par sa MediaSession Android, comme le font
+ * (Spotify, Poweramp, Harmonoid, Napster, Deezer, Nyx, Radio Garden…) par sa MediaSession Android, comme le font
  * Android Auto, les écouteurs Bluetooth ou l'écran de verrouillage. Aucun SDK ni compte propre à chaque
  * service : il suffit que l'app soit installée. Lire la session en cours demande l'accès aux notifications
  * (MusicListenerService) ; sans lui, on peut seulement lancer la lecture dans l'app choisie.
@@ -69,6 +69,7 @@ public class MusicPlugin extends Plugin {
         "com.alexmercerind.harmonoid",    // Harmonoid
         "com.rhapsody",                   // Napster
         "com.awedea.nyx",                 // Nyx Music Player
+        "com.jonathanpuckey.radiogarden", // Radio Garden (radios du monde entier, en direct)
         "com.google.android.apps.youtube.music",
         "com.apple.android.music",
         "com.amazon.mp3",

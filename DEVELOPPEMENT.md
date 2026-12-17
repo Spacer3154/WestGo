@@ -40,7 +40,7 @@ Le Service Worker fonctionne sur `localhost`. Pour voir une modification de la c
 | `docs/js/radars.js` | Voiture : zones de contrôle radar (jamais l'emplacement d'un radar) le long d'un tracé (`zonesAlong`), bandeau et annonce vocale pendant le guidage voiture, couche de carte |
 | `docs/js/roadtraffic.js` | Voiture : trafic routier Bison Futé (accidents, bouchons, travaux, fermetures) pour le calcul et le guidage voiture, couche de carte |
 | `docs/js/roadgeo.js` | Géométrie le long d'un tracé routier (projection, distances, découpe) |
-| `docs/js/music.js` | Lecteur de musique (`#/musique`, mini-lecteur de l'accueil et du guidage) : pilote l'app musicale installée choisie (Spotify, Deezer, Poweramp, Harmonoid, Napster, Nyx…) via le plugin natif `Music` (`MusicPlugin.java`, MediaSession Android ; `MusicListenerService.java` pour l'accès aux notifications qu'Android exige) |
+| `docs/js/music.js` | Lecteur de musique (`#/musique`, mini-lecteur de l'accueil et du guidage) : pilote l'app musicale installée choisie (Spotify, Deezer, Poweramp, Harmonoid, Napster, Nyx, Radio Garden pour la radio…) via le plugin natif `Music` (`MusicPlugin.java`, MediaSession Android ; `MusicListenerService.java` pour l'accès aux notifications qu'Android exige) |
 | `docs/js/vigilance.js` | Vigilance Météo-France sur l'accueil (département de la position GPS), notifications à chaque hausse |
 | `docs/css/itinerary.css` | Styles de l'écran Itinéraire (chargés par `itinerary.js`) |
 | `docs/js/db.js` | IndexedDB : favoris, réglages, export/import JSON |

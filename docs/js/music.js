@@ -1,5 +1,5 @@
 // Lecteur de musique : pilote l'app musicale installée choisie (Spotify, Deezer, Poweramp, Harmonoid,
-// Napster, Nyx…) depuis WestGo : titre, artiste, pochette, lecture / pause, précédent / suivant, position.
+// Napster, Nyx, Radio Garden…) depuis WestGo : titre, artiste, pochette, lecture / pause, précédent / suivant, position.
 // Seulement dans l'APK Android, via le plugin natif « Music » (MediaSession Android, comme Android Auto ou
 // un casque Bluetooth) : aucun compte ni SDK propre à chaque service. Sur le web, tout est sans effet.
 import { h, icon } from './ui.js';
@@ -213,7 +213,7 @@ export async function renderMusic(view, { onCleanup, toast }) {
   if (!getPlugin()) {
     view.append(h('div.empty-state', icon('music', { size: 48 }), h('h2', 'Lecteur de musique'),
       h('p', 'Disponible dans l\'application Android : WestGo pilote alors l\'app de musique de votre choix '
-        + '(Spotify, Deezer, Poweramp, Harmonoid, Napster, Nyx…) sans quitter le guidage.')));
+        + '(Spotify, Deezer, Poweramp, Harmonoid, Napster, Nyx…) ou la radio avec Radio Garden, sans quitter le guidage.')));
     return;
   }
 
@@ -288,7 +288,7 @@ export async function renderMusic(view, { onCleanup, toast }) {
       h('div.music-meta',
         h('h1', s.title || 'Titre inconnu'),
         h('p', s.artist || ''),
-        h('p.small.muted', [s.album, app].filter(Boolean).join(' · '))),
+        h('p.small.muted', [s.album, app, s.duration ? null : 'En direct'].filter(Boolean).join(' · '))),
       s.duration ? h('div.music-progress', fill, h('div.music-times', posEl, durEl)) : null,
       h('div.music-ctrls',
         ctrlBtn('prev', 'Précédent', () => musicControl('previous'), { disabled: s.canPrevious === false }),
@@ -321,7 +321,8 @@ export async function renderMusic(view, { onCleanup, toast }) {
         players.map((p) => row(p.package, p.name, p.active ? 'En cours de lecture' : '', p.icon))),
       players.length ? null : h('p.small.muted', 'Aucune app de musique trouvée sur ce téléphone.'),
       h('p.small.muted', 'Toute app qui se pilote depuis l\'écran de verrouillage ou un casque Bluetooth fonctionne : '
-        + 'Spotify, Deezer, Poweramp, Harmonoid, Napster, Nyx, YouTube Music, VLC…'));
+        + 'Spotify, Deezer, Poweramp, Harmonoid, Napster, Nyx, YouTube Music, VLC… Pour la radio en direct, installez Radio Garden '
+        + '(radios du monde entier) : WestGo affiche la station écoutée et la met en pause ou la relance.'));
   };
 
   let lastPlayer;

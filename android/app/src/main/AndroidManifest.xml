@@ -106,6 +106,7 @@
         <package android:name="com.alexmercerind.harmonoid" />
         <package android:name="com.rhapsody" />
         <package android:name="com.awedea.nyx" />
+        <package android:name="com.jonathanpuckey.radiogarden" />
         <package android:name="com.google.android.apps.youtube.music" />
         <package android:name="com.apple.android.music" />
         <package android:name="com.amazon.mp3" />
