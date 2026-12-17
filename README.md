@@ -1,95 +1,139 @@
-<img width="1024" height="1024" alt="Logo-PNG" src="https://github.com/user-attachments/assets/1f87edbe-3e97-492b-8176-fbb94d7d94b5" />
+<p align="center">
+  <img src="Logo-PNG.png" width="220" alt="Logo WestGo">
+</p>
 
+<h1 align="center">WestGo</h1>
 
-# 🚆🚌 WestGo — Compagnon Mobilité Grand Ouest & Îles Anglo-Normandes
+<p align="center">
+  <strong>Le compagnon mobilité du Grand Ouest : bus, tram, car, train, bateau… et voiture.</strong><br>
+  Bretagne · Normandie · Pays de la Loire
+</p>
 
-**WestGo** est une application de mobilité multimodale **100 % gratuite, sans serveur (Local-first) et open source**, pensée pour la fluidité au quotidien : du **Finistère (Bibus, BreizhGo, VéloZef)** jusqu'à la **Normandie (Nomad, Twisto, Néva, MOCA et Îles Anglo-Normandes)**, aux **Pays de la Loire (Aléop, Naolib, Ogalo)** et au réseau **SNCF**.
+<p align="center">
+  <a href="README.md">🇫🇷 Français</a> · <a href="README.en.md">🇬🇧 English</a>
+</p>
 
----
-
-## 🌐 Réseaux pris en charge (Plus de 60 réseaux via agrégats Open Data)
-
-Grâce aux agrégats régionaux publiés sur `transport.data.gouv.fr` (Bretagne, Normandie / Atoumod, Pays de la Loire / Destinéo) et aux flux nationaux, **WestGo** couvre l'ensemble des réseaux suivants :
-
-| Territoire | Catégorie | Réseaux intégrables (Ville / Zone) | Formats Open Data |
-| :--- | :--- | :--- | :--- |
-| **Bretagne** *(29, 22, 35, 56)* | **Régional** | **BreizhGo** (Cars interurbains 22/29/35/56, TER BreizhGo, liaisons maritimes îles bretonnes) | GTFS, NeTEx, GTFS-RT |
-| | **Finistère (29)** | **Bibus** (Brest — Tram A, Tram B/BHNS, bus, téléphérique), **QUB** (Quimper), **Linéotim** (Morlaix), **Coralie** (Concarneau), **Ar Bus** (Landerneau), **TBK** (Quimperlé), **Penn Ar Bed** (Ouessant, Molène, Sein), **Le Brestoâ / Passeur de l'Élorn** | GTFS, GTFS-RT, SIRI |
-| | **Ille-et-Vilaine (35)** | **STAR** (Rennes — Métro A/B, bus), **MAT** (Saint-Malo), **Surf** (Fougères), **Vitré Communauté**, **Distribus** (Dinard / Côte d'Émeraude) | GTFS, GTFS-RT, SIRI |
-| | **Côtes-d'Armor (22)** | **TUB** (Saint-Brieuc), **TILT** (Lannion), **Dinamo** (Dinan), **Distribus** (Lamballe), **Guingamp-Paimpol Mobilité** | GTFS, GTFS-RT |
-| | **Morbihan (56)** | **Kicéo** (Vannes), **Izilo** (Lorient), **Glazgo** (Auray-Quiberon), **Pondibus** (Pontivy), **RIV** (Redon), **Compagnie Océane** (Groix, Belle-Île, Houat, Hoëdic) | GTFS, GTFS-RT |
-| **Normandie** *(50, 14, 61, 76, 27 & Îles)* | **Régional** | **Nomad** (Trains Nomad, cars interurbains 14/27/50/61/76) | GTFS, NeTEx |
-| | **Manche (50)** | **Néva** (Granville Terre et Mer), **Cap Cotentin** (Cherbourg-en-Cotentin), **Cosibus** (Coutances), **Slam** (Saint-Lô) | GTFS, GTFS-RT |
-| | **Calvados (14)** | **Twisto** (Caen — Tramway, bus), **Bayeux Intercom**, **Lexobus** (Lisieux), **Hobus** (Honfleur) | GTFS, GTFS-RT |
-| | **Seine-Maritime (76)** | **Réseau Astuce** (Rouen — Métro, TEOR, bus), **LiA** (Le Havre — Tramway, bus, funiculaire), **MOCA** (Barentin / Pavilly / Villers-Écalles), **Deep Mob** (Dieppe), **Ficibus** (Fécamp), **Rezo'Bus** (Caux Seine) | GTFS, GTFS-RT, SIRI |
-| | **Eure (27) & Orne (61)** | **Transurbain** (Évreux), **SN'go** (Vernon), **Semo** (Louviers), **Alto** (Alençon), **Némus** (Flers), **Terres d'Argentan Mobilités** (Argentan) | GTFS, GTFS-RT |
-| | **Îles Anglo-Normandes** | **LibertyBus** (Jersey — Saint-Hélier & toute l'île), **buses.gg** (Guernesey — Saint-Pierre-Port & toute l'île), **Manche Îles Express** (liaisons maritimes Normandie ↔ Îles) | GTFS + JSON statique |
-| **Pays de la Loire** *(44, 49, 53, 72, 85)* | **Régional** | **Aléop** (Cars régionaux 44/49/53/72/85, TER Aléop, liaison maritime île d'Yeu / Yeu Continent) | GTFS, GTFS-RT |
-| | **Loire-Atlantique (44)** | **Naolib** (Nantes — Tram, Busway, bus, Navibus), **Stran / Ycéo** (Saint-Nazaire), **Lila Presqu'île** (Guérande / La Baule) | GTFS, GTFS-RT, SIRI |
-| | **Maine-et-Loire (49)** | **Irigo** (Angers — Tram, bus), **Choletbus** (Cholet), **Ogalo** (Saumur Val de Loire) | GTFS, GTFS-RT, SIRI |
-| | **Vendée (85)** | **Impulsyon** (La Roche-sur-Yon), **Oléane** (Les Sables-d'Olonne), **Hilu** (Saint-Gilles-Croix-de-Vie) | GTFS, GTFS-RT |
-| | **Sarthe (72) & Mayenne (53)** | **Setram** (Le Mans — Tram, Tempo, bus), **Réso** (Sablé-sur-Sarthe), **TUL** (Laval), **May'Bus** (Mayenne) | GTFS, GTFS-RT |
-| **National & Transmanche** | **Ferroviaire & Maritime** | **SNCF** (TGV Inoui, Ouigo, Intercités, tous TER), **Brittany Ferries** (Saint-Malo, Roscoff, Caen, Cherbourg) | GTFS, GTFS-RT, SIRI SX |
-| **Vélos (VLS)** | **Libre-Service (GBFS)** | **VéloZef** (Brest), **VéloQub** (Quimper), **STAR le vélo** (Rennes), **VéloBaie** (St-Brieuc), **Vélocéo** (Vannes), **Twisto Vélolib** (Caen), **Lovélo** (Rouen), **LiA Vélos** (Le Havre), **Naolib Bicloo** (Nantes), **VéloCité** (Angers), **Ogalo Cyclette** (Saumur), **Vél'Nature** (Le Mans), **VélYcéo** (St-Nazaire) + **Pony / Tier / Dott** | GBFS temps réel |
+<p align="center">
+  <a href="https://spacer3154.github.io/WestGo/">Ouvrir l'app web</a> ·
+  <a href="https://github.com/spacer3154/westgo/releases/latest">Télécharger l'APK Android</a> ·
+  <a href="DEVELOPPEMENT.md">Développer</a>
+</p>
 
 ---
 
-## ✨ Fonctionnalités clés d'WestGo
+**WestGo** réunit les horaires, le temps réel, le calcul d'itinéraire et le guidage GPS de **70 réseaux de transport** du Grand Ouest dans une seule application. Elle est **gratuite, sans compte, sans publicité et sans serveur** : les horaires sont préparés chaque nuit à partir de l'Open Data, puis tout le reste (recherche, calcul, favoris, statistiques) se passe sur votre téléphone.
 
-### ✈️ Mode Hors-Ligne & Mode Avion
-- **Consultation et calcul d'itinéraire sans réseau :** Téléchargement léger par département ou réseau dans le cache local (`IndexedDB` + Service Worker) pour consulter les fiches horaires et calculer un itinéraire même en **mode avion**, en zone blanche (Monts d'Arrée, campagne) ou en mer vers les îles Anglo-Normandes.
-- **Bascule transparente :** Indication claire lorsque les horaires affichés sont théoriques en l'absence de connexion, avec reprise automatique du temps réel dès le retour du réseau.
+Elle existe en deux versions qui partagent le même code :
 
-### 🧭 GPS Turn-by-Turn & Guidage Terrain Multilingue
-- **Navigation GPS rue par rue (Piéton & Vélo) :** Guidage étape par étape propulsé par des moteurs de routage open source (OpenRouteService / Valhalla / OSRM), avec synthèse vocale (`TTS`) qui baisse automatiquement le volume de la musique pendant les instructions.
-- **Guidage dans les langues régionales :** Choix de la langue d'affichage et des instructions GPS entre le **Français**, le **Breton** (*« Troit a-zehoù »* / *« Troit a-gleiz »*), le **Gallo**, le **Normand** (*« Touornez à draite »* / *« Touornez à gauche »*), le **Jèrriais** et le **Guernésiais** (avec sous-titrage français optionnel).
-- **Carte vectorielle fluide (0 €) :** Propulsée par **MapLibre GL JS** et **OpenFreeMap** (sans clé API).
-- **Lisibilité Tram & Bus :** Terminus doublés d'un repère géographique clair, affichage des prochains arrêts clés, masquage automatique des lignes inactives le jour même et distinction stricte entre **temps réel GPS** et **horaire théorique**.
-- **Boussole hors-ligne :** Flèche radar directionnelle et distance en mètres vers le quai ou l'abribus exact, fonctionnelle sans internet via les capteurs du téléphone.
-- **Mode Pluie (Manuel & Automatique) :** Interface à gros boutons contrastés pour une utilisation à une main sous un parapluie, et calcul d'itinéraire favorisant les arrêts équipés d'abribus.
-
-### 🚲 Vélos en Libre-Service (GBFS) & Voies Douces
-- **Disponibilité garantie :** Nombre de vélos et de places libres en direct avec marge de sécurité (garantie vélo au départ + place libre à l'arrivée) et filtrage selon l'autonomie de batterie pour les villes vallonnées.
-- **Calque Voies Cyclables :** Affichage des pistes protégées, voies vertes, véloroutes et arceaux vélos.
-
-### 🧠 Calcul d'Itinéraire Intelligent
-- **Recherche par arrêt, adresse ou lieu :** Départ et arrivée par adresse postale (Base Adresse Nationale via la Géoplateforme IGN) ou par lieu : entreprises, supermarchés et commerces, institutions (mairies, hôpitaux, écoles…), monuments et sites touristiques (OpenStreetMap et BD TOPO).
-- **Correspondances garanties vs risquées :** Évaluation en temps réel du battement entre deux véhicules (badges Vert / Orange / Rouge) et protection contre les correspondances risquées sur les derniers départs.
-- **Correspondances inattendues mais efficaces :** Détection des jonctions piétonnes rapides entre arrêts proches et des « sauts de puce » en vélo en libre-service pour éviter les détours par le centre-ville.
-- **Surveillance des trajets de la veille :** Sauvegarde d'un trajet prévu pour le lendemain avec vérification automatique avant le départ et proposition d'un **Plan B** en cas de retard matinal.
-
-### 🚆 Matériel Roulant & Écologie
-- **Identification des véhicules (façon SNCF Connect) :** Croisement des numéros de parc temps réel avec une base locale (`fleet.json`) pour afficher le modèle exact (*Alstom Citadis 302*, *Mercedes Citaro G*, *Bus électrique*, *TER Regio 2N*), les équipements (clim, USB, espace poussette/PMR).
-- **Calculateur CO₂ (ADEME) :** Estimation de l'empreinte carbone par trajet ajustée selon la motorisation réelle du véhicule et bilan cumulé des économies réalisées.
-
-### ⚠️ Info Trafic, Météo & Frontières Régionales
-- **Bandeau dynamique « Attention aux retards » :** Filtré uniquement sur les lignes et favoris de l'utilisateur, avec tracé des déviations sur la carte.
-- **Alertes Vigilance Météo-France :** Croisement des vigilances départementales (Vent violent, Pluie-Inondation, Vagues-Submersion) avec les risques sur le téléphérique de Brest, les cars et les ferries.
-- **Accueil multilingue aux frontières :** Notifications automatiques (même hors-ligne) lors d'un changement de département, de région ou de pays en **Breton**, **Gallo**, **Normand**, **Jèrriais** et **Guernésiais** *(avec passage automatique à l'heure britannique -1h, devise £ et clin d'œil historique « Eh oui, la Normandie continue là-bas ! » à l'arrivée dans les îles Anglo-Normandes)*.
-
-### 📱 Écosystème Android, Vie Privée & Social
-- **Carnet d'adresses & Historique prédictif :** Stockage 100 % local (`IndexedDB`) avec raccourcis *Maison / Travail / Gare*, mise en cache hors-ligne automatique et export/import JSON.
-- **Contrôle Audio Universel (`MediaSession`) :** Mini-contrôleur intégré à la carte compatible avec **Spotify**, **BitChord**, **YouTube Music**, **Deezer**, **Tidal**, **Apple Music** et **Napster**, avec baisse automatique du volume à l'approche de l'arrêt de descente et raccourcis vers des playlists adaptées à la durée du trajet.
-- **Android Auto :** Carte et guidage sur l'écran de la voiture : consignes voiture flèche par flèche avec l'heure d'arrivée, zones de contrôle et incidents de trafic signalés à l'approche, ou prochain arrêt et descente pour un trajet en transports. WestGo n'étant pas sur le Play Store, il faut activer « Sources inconnues » dans les paramètres développeur d'Android Auto (voir `DEVELOPPEMENT.md`).
-- **Discord Rich Presence (RPC) :**
-  - *Mode Complet :* `WestGo • Est dans un Alstom Citadis 302 • Tram A → Porte de Gouesnou`
-  - *Mode Discret :* `WestGo • Navigue sur le réseau Bibus` (bascule automatique près du domicile).
+- **Application web (PWA)** : [spacer3154.github.io/WestGo](https://spacer3154.github.io/WestGo/), installable depuis le navigateur.
+- **Application Android** (Android 8.0 ou plus récent) : l'APK se télécharge sur la page [Releases](https://github.com/spacer3154/westgo/releases/latest). Elle ajoute le guidage écran éteint, Android Auto, le lecteur de musique, le statut Discord et les mises à jour intégrées.
 
 ---
 
-## 🏗️ Architecture 100 % Gratuite (0 €)
+## ✨ Fonctionnalités
 
-| Composant | Technologie utilisée | Coût |
+### 🚏 Horaires, temps réel et info trafic
+- **Tous les réseaux à la fois** : plus besoin de choisir un réseau, WestGo charge ceux qui sont autour de vous et cherche dans tous.
+- **Fiches arrêt et ligne** : prochains passages, grille horaire, ordre des arrêts, tracé de la ligne et logo du réseau.
+- **Temps réel** sur 25 réseaux : passages en direct et position des véhicules sur la carte, avec une distinction nette entre l'heure en direct et l'heure théorique.
+- **Info trafic** : perturbations des réseaux, lignes perturbées signalées, **arrêts non desservis** barrés sur la fiche et sur le plan de la ligne.
+
+### 🧭 Itinéraires en transports
+- **Départ et arrivée** par arrêt, position GPS, adresse ou lieu (commerces, mairies, hôpitaux, écoles, monuments…).
+- **Calcul sur le téléphone**, même entre plusieurs réseaux (urbain + cars régionaux + TER), avec les correspondances à pied et les quais réels.
+- **L'info trafic est prise en compte** : arrêts non desservis évités, courses supprimées retirées.
+- **Empreinte CO₂** de chaque trajet (facteurs ADEME), comparée à la voiture, et **prix estimé** des tickets.
+
+### 📍 Guidage GPS pas à pas
+- **Écran « En route »** : marche jusqu'à l'arrêt, attente, arrêts restants, puis **« Descendez au prochain arrêt »** avec vibration, bip et voix.
+- **Heures d'arrivée recalculées en direct**, retard ou avance affichés, bus pris plus tôt reconnu.
+- **Dans l'APK** : le guidage continue écran éteint, avec une notification qui se met à jour et une fenêtre flottante quand on quitte l'app.
+
+### 🚗 Voiture
+- **Ma voiture** : modèle, carburant (essence, diesel, hybride, électrique, GPL, E85…) pour estimer le **coût** et le CO₂ de chaque trajet.
+- **Jusqu'à 4 itinéraires** sur la carte (Recommandé, Le plus rapide…), choix au toucher, **étapes** par appui long, options **Éviter** (péages, autoroutes, ferries, tunnels) et vitesses **jeune permis**.
+- **Guidage vocal** avec heure d'arrivée recalculée en continu, recalcul hors tracé et noms de routes lisibles façon panneaux (N12, D650…).
+- **Stations-service** avec les prix officiels des carburants, autour de vous ou le long du trajet.
+- **Zones de contrôle radar** (jamais l'emplacement exact d'un radar) et **trafic Bison Futé** (accidents, bouchons, travaux) signalés à l'approche.
+
+### 🎵 Lecteur de musique (nouveau en 0.6.0)
+- **Pilotez votre app de musique sans quitter WestGo** : Spotify, Deezer, Poweramp, Harmonoid, Napster, Nyx… ou la radio avec **Radio Garden**.
+- Titre, artiste, pochette, lecture / pause, piste précédente / suivante, sur l'accueil et pendant le guidage (transports et voiture).
+- Les annonces vocales du guidage baissent le son de la musique le temps de la consigne.
+
+### 📊 Statistiques et Rétro WestGo (nouveau en 0.6.0)
+- **Mes statistiques** : trajets guidés comptés sur l'appareil (transports et voiture) : distance, temps, modes, lignes et arrêts favoris, habitudes, CO₂ évité, par semaine, mois ou année.
+- **Rétro WestGo** : le récap de votre année façon « story », puis une **image 9:16 prête à partager** en story Instagram ou à enregistrer.
+
+### ⛈️ Vigilance météo
+- **Vigilance Météo-France** de votre département sur l'accueil (vent, pluie-inondation, vagues-submersion…), avec une notification à chaque hausse de niveau, même app fermée sur Android.
+
+### 📱 Android Auto et Discord
+- **Android Auto** : carte et guidage sur l'écran de la voiture : manœuvres flèche par flèche et heure d'arrivée, zones de contrôle et incidents à l'approche, ou prochain arrêt et descente pour un trajet en transports. WestGo n'étant pas sur le Play Store, il faut l'autoriser dans Android Auto (voir [DEVELOPPEMENT.md](DEVELOPPEMENT.md#android-auto)).
+- **Statut Discord** pendant le guidage, en 4 niveaux au choix dans les Paramètres :
+  - *Désactivé* : rien n'apparaît ;
+  - *Discret* : `Utilise WestGo` ;
+  - *Réseau* : `En bus sur Bibus` ;
+  - *Complet* : ligne, direction, arrêt de descente et minuteur jusqu'à l'arrivée.
+
+### ⭐ Favoris et confort
+- **Favoris** et recherches récentes stockés sur l'appareil, avec **export / import** en JSON.
+- **Thème clair ou sombre** selon le réglage du téléphone.
+- **Hors connexion** : l'app et les horaires déjà consultés restent disponibles, et le calcul d'itinéraire fonctionne une fois les horaires en cache (seule la recherche d'adresses a besoin d'Internet).
+- **Mise à jour intégrée** dans l'APK : WestGo propose la nouvelle version dès sa sortie.
+
+---
+
+## 🌐 Réseaux couverts
+
+70 réseaux, mis à jour chaque nuit depuis [transport.data.gouv.fr](https://transport.data.gouv.fr) et les agrégats régionaux (Korrigo en Bretagne, Atoumod en Normandie, Destinéo en Pays de la Loire). Les réseaux marqués ⚡ ont le temps réel.
+
+| Région | Réseaux |
+| :--- | :--- |
+| **Bretagne** | **BreizhGo** (cars, TER, bateaux) · **Bibus** ⚡ (Brest) · **STAR** ⚡ (Rennes) · **QUB** ⚡ (Quimper) · **Kicéo** ⚡ (Vannes) · **Izilo** ⚡ (Lorient) · **MAT** ⚡ (Saint-Malo) · **TUB** (Saint-Brieuc) · **TILT** ⚡ (Lannion) · **SURF** ⚡ (Fougères) · **TBK** ⚡ (Quimperlé) · **Ar Bus** ⚡ (Landerneau) · **Glazgo** ⚡ (Auray-Quiberon) · **Dinamo** (Dinan) · **Linéotim** (Morlaix) · **Coralie** (Concarneau) · **Tud'Bus** (Douarnenez) · **Distribus** (Lamballe) · **Guingamp-Paimpol Mobilité** · **PondiBUS** (Pontivy) · **RIV** (Ploërmel) · **Finist'Air** (Brest – Ouessant) |
+| **Normandie** | **Nomad** (trains, cars) · **Twisto** ⚡ (Caen) · **Astuce** ⚡ (Rouen) · **LiA** ⚡ (Le Havre) · **Cap Cotentin** ⚡ (Cherbourg) · **Néva** ⚡ (Granville) · **Transurbain** ⚡ (Évreux) · **SN'go!** ⚡ (Vernon) · **Astrobus** ⚡ (Lisieux) · **Deep Mob** ⚡ (Dieppe) · **Vikibus** ⚡ (Yvetot) · **Altobus** (Alençon) · **SLAM** (Saint-Lô) · **Cosibus** (Coutances) · **Bybus** (Bayeux) · **Hobus** (Honfleur) · **Ficibus** (Fécamp) · **Rézo'Bus** (Caux Seine) · **MOCA** (Caux Austreberthe) · **Semo** (Louviers) · **Némus** (Flers) · **Tiva** (Vire) · **I'BUS** (Bernay) · **Le Bus** (Pont-Audemer) · **Terres d'Argentan Mobilités** · **Navette du Mont-Saint-Michel** · **Bacs de Seine** · **Brittany Ferries** · **Transmanche Ferries** |
+| **Pays de la Loire** | **Aléop** ⚡ (cars, TER, île d'Yeu) · **Naolib** ⚡ (Nantes) · **Irigo** ⚡ (Angers) · **Setram** ⚡ (Le Mans) · **Choletbus** ⚡ (Cholet) · **Impulsyon** ⚡ (La Roche-sur-Yon) · **Ycéo** (Saint-Nazaire) · **Brévibus** (Saint-Brevin) · **Oléane** (Les Sables-d'Olonne) · **Lila Presqu'île** (Guérande / La Baule) · **May'Bus** (Mayenne) · **Réso** (Sablé-sur-Sarthe) · **Bacs de Loire** · et d'autres réseaux de l'agrégat Destinéo |
+| **National** | **SNCF** (TGV, Intercités, TER), limité au Grand Ouest |
+
+La liste à jour est publiée chaque nuit dans [`networks.json`](https://spacer3154.github.io/WestGo/data/networks.json).
+
+---
+
+## 🏗️ Comment ça marche (0 €)
+
+| Brique | Technologie | Coût |
 | :--- | :--- | :--- |
-| **Hébergement Web / PWA** | GitHub Pages (`/docs`) | **0 €** |
-| **Traitement nocturne GTFS** | GitHub Actions + Python | **0 €** |
-| **Cartographie & Tuiles** | MapLibre GL JS + OpenFreeMap | **0 €** |
-| **Base de données & Hors-ligne** | IndexedDB + Service Worker (100 % local) | **0 €** |
-| **Application Android** | Capacitor / Kotlin + APK sur GitHub Releases | **0 €** |
+| **App web (PWA)** | HTML / JS sans build, servie par GitHub Pages (`docs/`) | **0 €** |
+| **Horaires** | Pipeline Python nocturne sur GitHub Actions (GTFS → JSON) | **0 €** |
+| **Info trafic, vigilance, radars, trafic routier** | Relais GitHub Actions toutes les ~10 min | **0 €** |
+| **Carte** | MapLibre GL JS + OpenFreeMap (sans clé API) | **0 €** |
+| **Itinéraires** | Transports : algorithme RAPTOR sur le téléphone · Voiture : Valhalla, OSRM, Géoplateforme IGN | **0 €** |
+| **Adresses et lieux** | Géoplateforme IGN, Photon / OpenStreetMap | **0 €** |
+| **Données personnelles** | IndexedDB + Service Worker, 100 % sur l'appareil | **0 €** |
+| **Application Android** | Capacitor + Java, APK publiée sur GitHub Releases | **0 €** |
+
+Les détails techniques (structure du code, pipeline, Android Auto, signature de l'APK) sont dans [DEVELOPPEMENT.md](DEVELOPPEMENT.md).
 
 ---
 
-## 🔒 Confidentialité & Cadre Légal
+## 🔭 En projet
 
-- **Zéro collecte de données :** Aucun serveur central ni compte utilisateur. Vos favoris, trajets et positions GPS restent exclusivement sur votre appareil.
-- **Indépendance :** Projet indépendant et bénévole, non affilié officiellement aux opérateurs et autorités organisatrices cités.
+Ces idées font partie de la vision de WestGo mais ne sont **pas encore** dans l'application :
+
+- les réseaux des **îles Anglo-Normandes** (LibertyBus à Jersey, buses.gg à Guernesey) et les liaisons maritimes vers les îles bretonnes et anglo-normandes ;
+- les **vélos en libre-service** en direct (VéloZef, STAR le vélo, Bicloo…), déjà recensés par le pipeline ;
+- le guidage dans les **langues régionales** (breton, gallo, normand, jèrriais, guernésiais) ;
+- le **modèle exact du véhicule** (tram, bus…) d'après son numéro de parc ;
+- le **téléchargement des horaires par département** pour un usage entièrement hors connexion.
+
+---
+
+## 🔒 Confidentialité
+
+- **Aucun compte, aucune collecte** : favoris, trajets, statistiques et positions GPS restent sur votre appareil.
+- Les seules requêtes vers l'extérieur servent à charger les horaires, le temps réel, la carte et à rechercher une adresse.
+- Le statut Discord est désactivable à tout moment. Voir aussi la [politique de confidentialité](https://spacer3154.github.io/WestGo/legal/confidentialite.html).
+
+## ⚖️ Mentions
+
+Projet indépendant et bénévole, **non affilié** aux réseaux de transport, opérateurs et autorités organisatrices cités. Les horaires viennent de l'Open Data publié par ces réseaux ; en cas de doute, l'information officielle du réseau fait foi.
