@@ -49,6 +49,7 @@ class CarGuidance {
     this.alerted = new Set();
     this.follow = true;
     this.startedAt = Date.now();
+    this.drivenM = 0;
     this.viasLeft = [...(o.vias || [])]; // étapes pas encore atteintes (gardées lors des recalculs)
     this.setRoute(o.route, { initial: true });
   }
@@ -137,6 +138,17 @@ class CarGuidance {
     } else { this.gpsError = 'GPS indisponible'; this.update(); }
   }
 
+  // Résumé pour les statistiques (stats.js) : distance roulée d'après le GPS, null sous 300 m.
+  summary() {
+    const m = this.arrived ? Math.max(this.drivenM, this.along) : this.drivenM;
+    if (m < 300) return null;
+    return {
+      kind: 'car', startedAt: this.startedAt, endedAt: Date.now(), complete: !!this.arrived,
+      from: this.from?.label || '', to: this.to?.label || '',
+      km: Math.round(m / 10) / 100, min: Math.max(1, Math.round((Date.now() - this.startedAt) / 60000)),
+    };
+  }
+
   stop() {
     if (this.stopped) return;
     this.stopped = true;
@@ -184,6 +196,11 @@ class CarGuidance {
     }
     if (!Number.isFinite(f.speed) && old && f.at > old.at) f.speed = dist([old.lon, old.lat], p) / ((f.at - old.at) / 1000);
     if (f.speed > 70) f.speed = null; // > 250 km/h : saut du GPS, pas une vitesse
+    // compteur kilométrique (statistiques) : déplacements entre deux positions précises, sans les sauts du GPS
+    if (old && (f.accuracy || 30) <= 60 && f.at > old.at) {
+      const d = dist([old.lon, old.lat], p);
+      if (d >= 3 && d / ((f.at - old.at) / 1000) < 70) this.drivenM += d;
+    }
     this.fix = f;
     this.gpsError = null;
     const loc = locate(p, this.route.coords, this.route.cum, this.segI);
@@ -530,5 +547,5 @@ const lower = (s) => (s ? s[0].toLowerCase() + s.slice(1) : '');
 export function startCarGuidance(opts) {
   const g = new CarGuidance(opts);
   g.start();
-  return { stop: () => g.stop(), guidance: g };
+  return { stop: () => g.stop(), summary: () => g.summary(), guidance: g };
 }

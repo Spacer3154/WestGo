@@ -107,6 +107,7 @@ const routes = [
   [/^ma-voiture$/, renderMyCarPage],
   [/^stations$/, renderStations],
   [/^reseaux$/, renderNetworks],
+  [/^statistiques$/, renderStats],
   [/^parametres$/, renderSettings],
   [/^a-propos$/, renderAbout],
 ];
@@ -124,6 +125,7 @@ const BROWSING = [
   [/^ma-voiture$/, 'Règle sa voiture'],
   [/^stations$/, 'Compare les prix des carburants'],
   [/^reseaux$/, 'Parcourt les réseaux'],
+  [/^statistiques$/, 'Regarde ses statistiques'],
   [/^parametres$/, 'Dans les paramètres'],
 ];
 
@@ -203,6 +205,7 @@ const MENU = [
   ['carte', 'map', 'Carte'],
   ['favoris', 'star', 'Favoris'],
   ['reseaux', 'network', 'Réseaux'],
+  ['statistiques', 'stats', 'Statistiques'],
   ['parametres', 'settings', 'Paramètres'],
   ['a-propos', 'info', 'À propos'],
 ];
@@ -377,7 +380,9 @@ async function renderHome(_query, alive) {
   const favSection = h('section.section');
   const nearSection = h('section.section', h('h2', 'À proximité'), spinner());
   const vigilanceSlot = h('div.vigil-slot');
-  view.append(h('div.hero', h('p.hello', greeting()), search), vigilanceSlot, tiles, favSection, nearSection);
+  const wrappedSlot = h('div.wrapped-slot');
+  view.append(h('div.hero', h('p.hello', greeting()), search), vigilanceSlot, tiles, wrappedSlot, favSection, nearSection);
+  homeWrappedBanner(wrappedSlot);
 
   renderHomeFavorites(favSection, alive);
 
@@ -1911,6 +1916,29 @@ function renderAbout() {
       ' · ', h('a', { href: 'https://github.com/Spacer3154/WestGo', target: '_blank', rel: 'noopener' }, 'code source sur GitHub'), '.'),
     h('p.small.muted', 'Statut Discord, guidage vocal et recherches récentes : voir ', h('a', { href: '#/parametres' }, 'Paramètres'), '.'),
   ));
+}
+
+// ---------- Statistiques ----------
+async function renderStats() {
+  header({ title: 'Mes statistiques' });
+  const { renderStatsPage } = await import('./statspage.js');
+  const off = await renderStatsPage($('view'), { h, badge, toast });
+  app.cleanup.push(off);
+}
+
+// Accueil, de décembre à mi-janvier : le Wrapped de l'année est prêt (s'il y a des trajets).
+async function homeWrappedBanner(slot) {
+  const now = new Date();
+  if (!(now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 15))) return;
+  const { listTrips, wrappedYear } = await import('./stats.js');
+  const all = await listTrips().catch(() => []);
+  const year = wrappedYear(all, now);
+  const n = all.filter((t) => new Date(t.endedAt).getFullYear() === year).length;
+  if (!n || !slot.isConnected) return;
+  slot.replaceChildren(h('a.home-wrapped', { href: '#/statistiques' },
+    h('span.home-wrapped-emoji', '🎉'),
+    h('span', h('strong', `Votre Wrapped ${year} est prêt`), h('small', `${n} trajet${n > 1 ? 's' : ''} à revivre et à partager en story`)),
+    icon('chevron', { size: 18 })));
 }
 
 // ---------- Ma voiture ----------

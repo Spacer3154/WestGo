@@ -78,6 +78,8 @@
         <package android:name="com.discord" />
         <!-- Android Auto installé ? (Paramètres > Android Auto) -->
         <package android:name="com.google.android.projection.gearhead" />
+        <!-- Wrapped : bouton « Partager sur Instagram » seulement si Instagram est installé -->
+        <package android:name="com.instagram.android" />
         <intent>
             <action android:name="com.discord.socialsdk.rpc.IDiscordRpcService" />
         </intent>
