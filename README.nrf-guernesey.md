@@ -39,6 +39,21 @@
 - 🎵 **Musique**, 📊 **statistiques** et **Rétro WestGo**.
 - 🌍 **Neuf langues** (nouvé en 0.6.5) : fraunçais, breton, normand (cotentinais, dgèrnésiais, jèrriais, cauchois), angllais, allemand et japonais. La langue s'choisit au tout premier lancement, pis dans **Réglages › Langue**. Chu qu'est pon core tradit s'affiche en fraunçais : pour achteure, l'normand n'couvre que les grands écrans.
 
+Chu qu'est tradit :
+
+| Langue | Tradit |
+| :--- | ---: |
+| 🇫🇷 Français | 100 % |
+| Brezhoneg | <!-- pct:br -->100 % |
+| Cotentinais | <!-- pct:nrf-cotentin -->100 % |
+| Dgèrnésiais | <!-- pct:nrf-guernesey -->19 % |
+| Jèrriais | <!-- pct:nrf-jersey -->19 % |
+| Cauchois | <!-- pct:nrf-caux -->19 % |
+| 🇬🇧 English | <!-- pct:en -->100 % |
+| 🇩🇪 Deutsch | <!-- pct:de -->100 % |
+| 🇯🇵 日本語 | <!-- pct:ja -->100 % |
+
+
 ## 🔒 Ch'est à tei
 
 **Pon d'compte, rian d'ramassaï** : favouris, queminns et positions GPS restent sus tan appareil.

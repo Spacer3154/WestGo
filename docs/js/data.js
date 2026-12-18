@@ -6,6 +6,7 @@
 // on tente d'abord celles publiées chaque nuit sur GitHub Pages
 // (URL du dépôt renommé WestGo, puis l'ancienne OuestGo).
 import { isFakeStop } from './raptor.js';
+import { place } from './i18n.js';
 
 export { isFakeStop };
 const PAGES_DATA = ['https://spacer3154.github.io/WestGo/data/', 'https://spacer3154.github.io/OuestGo/data/'];
@@ -44,7 +45,7 @@ export async function loadNetworks() {
 async function load(path) {
   const url = root + path;
   if (!cache.has(url)) {
-    cache.set(url, fetchJson(url).catch((e) => { cache.delete(url); throw e; }));
+    cache.set(url, fetchJson(url).then((d) => localizePlaces(path, d)).catch((e) => { cache.delete(url); throw e; }));
   }
   return cache.get(url);
 }
@@ -63,6 +64,20 @@ export function loadCalendar(network) {
 export function loadDepartures(network, stopId) {
   if (!network.files.departures) return Promise.resolve(null);
   return load(`${network.files.departures}${encodeURIComponent(stopId)}.json`);
+}
+
+// Noms de communes dans la langue choisie (Cherbourg → Tchidbouo en cotentinais) : noms d'arrêts,
+// de lignes et destinations, une fois par fichier (gardé en cache). Le nom d'origine reste dans
+// name_fr / long_name_fr pour la recherche.
+function localizePlaces(path, d) {
+  if (/(^|\/)stops\.json$/.test(path) && Array.isArray(d)) {
+    for (const s of d) { const n = place(s.name); if (n !== s.name) { s.name_fr = s.name; s.name = n; } }
+  } else if (/(^|\/)routes\.json$/.test(path) && Array.isArray(d)) {
+    for (const r of d) { const n = place(r.long_name); if (n !== r.long_name) { r.long_name_fr = r.long_name; r.long_name = n; } }
+  } else if (Array.isArray(d?.headsigns)) {
+    d.headsigns = d.headsigns.map(place);
+  }
+  return d;
 }
 
 export function stopsToGeoJSON(network) {

@@ -1,4 +1,4 @@
-import { t as _t } from './i18n.js';
+import { t as _t, place } from './i18n.js';
 // Recherche d'adresses et de lieux, gratuite et sans clé :
 //  1. Géoplateforme IGN (ex-API Adresse / Base Adresse Nationale) pour les adresses postales en France,
 //     et son index « poi » (BD TOPO : mairies, hôpitaux, écoles, gares, monuments…) ;
@@ -226,7 +226,7 @@ export async function geocode(q, near = null, signal = undefined) {
   if (q.length < 3 || !navigator.onLine) return [];
   const key = `${q.toLowerCase()}|${near && Number.isFinite(near.lat) ? `${near.lat.toFixed(2)},${near.lon.toFixed(2)}` : ''}`;
   if (memo.has(key)) return memo.get(key);
-  const out = await geocodeNow(q, near, signal);
+  const out = (await geocodeNow(q, near, signal)).map((r) => ({ ...r, label: place(r.label), detail: place(r.detail) }));
   memo.set(key, out);
   if (memo.size > 40) memo.delete(memo.keys().next().value);
   return out;

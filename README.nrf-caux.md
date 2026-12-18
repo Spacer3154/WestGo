@@ -39,6 +39,21 @@
 - 🎵 **Musique**, 📊 **statistiques** et **Rétro WestGo**.
 - 🌍 **Neuf langues** (nouvieu en 0.6.5) : français, breton, normand (cotentinais, guernésiais, jèrriais, cauchois), anglais, allemand et japonais. La langue s'choisit au tout premier lancement, pis dans **Réglages › Langue**. Ch'qui n'est point cor traduit s'affiche en français : à c't'heure, l'normand n'couvre que les grands écrans.
 
+Ch'qui est traduit :
+
+| Langue | Traduit |
+| :--- | ---: |
+| 🇫🇷 Français | 100 % |
+| Brezhoneg | <!-- pct:br -->100 % |
+| Cotentinais | <!-- pct:nrf-cotentin -->100 % |
+| Dgèrnésiais | <!-- pct:nrf-guernesey -->19 % |
+| Jèrriais | <!-- pct:nrf-jersey -->19 % |
+| Cauchois | <!-- pct:nrf-caux -->19 % |
+| 🇬🇧 English | <!-- pct:en -->100 % |
+| 🇩🇪 Deutsch | <!-- pct:de -->100 % |
+| 🇯🇵 日本語 | <!-- pct:ja -->100 % |
+
+
 ## 🔒 Ch'est à vous
 
 **Point d'compte, rien d'ramassé** : favoris, q'mins et positions GPS restent sus vot' appareil.

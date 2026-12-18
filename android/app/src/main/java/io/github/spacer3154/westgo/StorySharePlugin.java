@@ -84,7 +84,8 @@ public class StorySharePlugin extends Plugin {
                 getContext().grantUriPermission(INSTAGRAM, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 launch = send;
             } else {
-                launch = Intent.createChooser(send, "Partager mon récap WestGo");
+                I18n.init(getContext());
+                launch = Intent.createChooser(send, I18n.t("Mon récap WestGo"));
                 launch.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             }
             launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
