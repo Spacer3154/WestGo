@@ -56,7 +56,7 @@ const SHELL = [
   'i18n/nrf-caux.json',
   'i18n/en.json',
   'i18n/de.json',
-  'i18n/ja.json', 'i18n/places/nrf-cotentin.json', 'icons/flags/bretagne.svg', 'icons/flags/normandie.svg',
+  'i18n/ja.json', 'i18n/places/nrf-cotentin.json', 'icons/flags/bretagne.svg', 'icons/flags/manche.svg', 'icons/flags/seine-maritime.svg',
   'css/itinerary.css',
   'vendor/maplibre-gl/maplibre-gl.js',
   'vendor/maplibre-gl/maplibre-gl.css',
