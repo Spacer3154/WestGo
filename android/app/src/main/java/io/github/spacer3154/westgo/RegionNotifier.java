@@ -13,13 +13,16 @@ import android.util.Log;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
+import java.util.Random;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
  * Changement de région (docs/js/regions.js) : un mot de bienvenue un brin fantaisiste quand le département
  * de la position passe dans une autre région administrative. Le JavaScript transmet la table
- * département → région et les textes dans la langue de l'app ; la dernière région vue est gardée ici,
- * partagée entre l'app ouverte (plugin Vigilance) et la vérification en arrière-plan (VigilanceWorker).
+ * département → région, l'emprise de Jersey et de Guernesey (sans département) et les textes dans la
+ * langue de l'app (un titre et plusieurs messages par région, dont un tiré au sort). La dernière région vue
+ * est gardée ici, partagée entre l'app ouverte (plugin Vigilance) et l'arrière-plan (VigilanceWorker).
  */
 final class RegionNotifier {
 
@@ -39,28 +42,51 @@ final class RegionNotifier {
         return p.getBoolean("enabled", true) && p.contains("depts");
     }
 
-    static void configure(Context ctx, boolean enabled, JSONObject depts, JSONObject texts) {
+    private static final Random RANDOM = new Random();
+
+    static void configure(Context ctx, boolean enabled, JSONObject depts, JSONArray islands, JSONObject texts) {
         SharedPreferences.Editor e = prefs(ctx).edit().putBoolean("enabled", enabled);
         if (depts != null) e.putString("depts", depts.toString());
+        if (islands != null) e.putString("islands", islands.toString());
         if (texts != null) e.putString("texts", texts.toString());
         e.apply();
     }
 
-    /** Département de la position (vide = inconnu) : notifie si la région a changé depuis la dernière vue. */
-    static synchronized void check(Context ctx, String dept) {
-        if (dept == null || dept.isEmpty()) return;
+    /**
+     * Région d'une position (arrière-plan) : celle du département, sinon Jersey / Guernesey d'après l'emprise
+     * quand le département est inconnu. Vide en mer, à l'étranger ou sans position.
+     */
+    static String regionFor(Context ctx, String dept, boolean hasLoc, double lat, double lon) {
         SharedPreferences p = prefs(ctx);
         try {
-            String region = new JSONObject(p.getString("depts", "{}")).optString(dept, "");
-            if (region.isEmpty()) return; // outre-mer ou inconnu : on garde la dernière région
-            String last = p.getString("last", "");
-            if (region.equals(last)) return;
-            p.edit().putString("last", region).apply();
-            if (last.isEmpty() || !p.getBoolean("enabled", true)) return; // premier passage : on retient seulement
-            JSONObject t = new JSONObject(p.getString("texts", "{}")).optJSONObject(region);
-            if (t != null) notify(ctx, t.optString("title", ""), t.optString("body", ""));
+            if (dept != null && !dept.isEmpty()) return new JSONObject(p.getString("depts", "{}")).optString(dept, "");
+            if (!hasLoc) return "";
+            JSONArray islands = new JSONArray(p.getString("islands", "[]"));
+            for (int i = 0; i < islands.length(); i++) {
+                JSONObject b = islands.getJSONObject(i);
+                if (lat >= b.getDouble("s") && lat <= b.getDouble("n") && lon >= b.getDouble("w") && lon <= b.getDouble("e")) return b.getString("code");
+            }
         } catch (Exception e) {
             Log.w(TAG, "Région introuvable", e);
+        }
+        return "";
+    }
+
+    /** Région de la position (vide = inconnue) : notifie si elle a changé depuis la dernière vue. */
+    static synchronized void check(Context ctx, String region) {
+        if (region == null || region.isEmpty()) return; // en mer, à l'étranger : on garde la dernière région
+        SharedPreferences p = prefs(ctx);
+        String last = p.getString("last", "");
+        if (region.equals(last)) return;
+        p.edit().putString("last", region).apply();
+        if (last.isEmpty() || !p.getBoolean("enabled", true)) return; // premier passage : on retient seulement
+        try {
+            JSONObject t = new JSONObject(p.getString("texts", "{}")).optJSONObject(region);
+            JSONArray bodies = t == null ? null : t.optJSONArray("bodies");
+            if (bodies == null || bodies.length() == 0) return;
+            notify(ctx, t.optString("title", ""), bodies.optString(RANDOM.nextInt(bodies.length()), ""));
+        } catch (Exception e) {
+            Log.w(TAG, "Texte de région illisible", e);
         }
     }
 

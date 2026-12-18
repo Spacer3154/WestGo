@@ -427,7 +427,7 @@ async function renderHome(_query, alive) {
 async function checkRegion(p) {
   if (!p?.real) return;
   try {
-    trackRegion(await departmentAt(p)).catch(() => {});
+    trackRegion(p, await departmentAt(p)).catch(() => {});
   } catch (e) {
     console.warn('[WestGo] région', e);
   }

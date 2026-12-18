@@ -9,6 +9,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import java.util.concurrent.ExecutorService;
+import org.json.JSONArray;
 import java.util.concurrent.Executors;
 
 /**
@@ -42,21 +43,30 @@ public class VigilancePlugin extends Plugin {
         call.resolve();
     }
 
-    /** configureRegion({ enabled, depts: { dept: région }, texts: { région: { title, body } } }) : voir RegionNotifier. */
+    /**
+     * configureRegion({ enabled, depts: { dept: région }, islands: [{ code, s, w, n, e }],
+     * texts: { région: { title, bodies: [] } } }) : voir RegionNotifier.
+     */
     @PluginMethod
     public void configureRegion(PluginCall call) {
         boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled", true));
-        RegionNotifier.configure(getContext(), enabled, call.getObject("depts"), call.getObject("texts"));
+        JSONArray islands = null;
+        try {
+            islands = call.getArray("islands");
+        } catch (Exception ignored) {
+            // pas d'îles transmises : seule la table des départements sert
+        }
+        RegionNotifier.configure(getContext(), enabled, call.getObject("depts"), islands, call.getObject("texts"));
         schedule();
         call.resolve();
     }
 
-    /** checkRegion({ dept }) : notifie si la région de ce département n'est plus celle de la dernière position. */
+    /** checkRegion({ region }) : notifie si cette région (calculée par l'app) n'est plus celle de la dernière position. */
     @PluginMethod
     public void checkRegion(PluginCall call) {
-        String dept = call.getString("dept", "");
+        String region = call.getString("region", "");
         io.execute(() -> {
-            RegionNotifier.check(getContext(), dept);
+            RegionNotifier.check(getContext(), region);
             call.resolve();
         });
     }
