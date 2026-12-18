@@ -11,7 +11,7 @@ import androidx.work.Worker;
 import androidx.work.WorkerParameters;
 import java.util.concurrent.TimeUnit;
 
-/** Vérification périodique de la vigilance météo, app fermée (toutes les ~30 min, avec réseau). */
+/** Vérification périodique de la vigilance météo et du changement de région, app fermée (toutes les ~30 min, avec réseau). */
 public class VigilanceWorker extends Worker {
 
     private static final String WORK = "westgo-vigilance";

@@ -21,10 +21,11 @@ import {
   LEVELS, loadVigilance, departmentAt, vigilanceFor, trackVigilance, periodLabel, phenomenonEmoji,
   notifySupported, isNotifyEnabled, setNotifyEnabled,
 } from './vigilance.js';
+import { regionNotifySupported, isRegionNotifyEnabled, setRegionNotifyEnabled, trackRegion } from './regions.js';
 import { h, icon, badge, badges, waitLabel, isMajorType, isTramType, setDisruptedRoutes } from './ui.js';
 import { t as _t, DEC, LOCALE, LANG, LANGS, LANG_INFO, langChosen, setLang, place as placeName } from './i18n.js';
 
-const VERSION = '0.6.8';
+const VERSION = '0.6.10';
 
 // replaceChildren/append affichent « null » pour un enfant absent : on ignore null, undefined et false.
 for (const proto of [Element.prototype, DocumentFragment.prototype]) {
@@ -419,6 +420,17 @@ async function renderHome(_query, alive) {
   drawNear();
   posListeners.add(drawNear);
   app.cleanup.push(() => posListeners.delete(drawNear));
+}
+
+// ---------- Changement de région ----------
+// Département de la position (même cache que la vigilance), puis mot de bienvenue si la région a changé.
+async function checkRegion(p) {
+  if (!p?.real) return;
+  try {
+    trackRegion(await departmentAt(p)).catch(() => {});
+  } catch (e) {
+    console.warn('[WestGo] région', e);
+  }
 }
 
 // ---------- Vigilance météo ----------
@@ -2084,6 +2096,18 @@ async function renderSettings() {
     h('p.small.muted', _t('Vigilances Météo-France du département où vous vous trouvez, affichées sur l\'accueil. Dans l\'application Android, la vérification continue même app fermée (toutes les 30 minutes environ).')),
   );
 
+  // Changement de région : mot de bienvenue fantaisiste.
+  const regionBox = h('input', { type: 'checkbox' });
+  isRegionNotifyEnabled().then((on) => { regionBox.checked = on; });
+  regionBox.addEventListener('change', () => setRegionNotifyEnabled(regionBox.checked));
+  const region = h('div.prose',
+    h('h2', _t('Changement de région')),
+    regionNotifySupported()
+      ? h('label.setting-row', regionBox, _t(' Me souhaiter la bienvenue quand je change de région'))
+      : h('p.small.muted', _t('Les notifications ne sont pas disponibles sur cet appareil.')),
+    h('p.small.muted', _t('Un petit mot, un brin fantaisiste, à chaque passage dans une nouvelle région (Bretagne, Normandie…). Dans l\'application Android, ça marche aussi app fermée (vérification toutes les 30 minutes environ).')),
+  );
+
   // Voiture : zones de contrôle radar et trafic routier.
   const roadLayers = h('input', { type: 'checkbox' });
   getSetting('road-layers').then((v) => { roadLayers.checked = v !== false; }).catch(() => { roadLayers.checked = true; });
@@ -2145,7 +2169,7 @@ async function renderSettings() {
       ? h('p', _t('App pilotée (Spotify, Deezer, Poweramp…), accès et affichage pendant le guidage : '), h('a', { href: '#/musique' }, _t('écran Musique')), '.')
       : h('p.small.muted', _t('Disponible dans l\'application Android.')));
 
-  view.append(discord, guide, music, road, auto, weather, data);
+  view.append(discord, guide, music, road, auto, weather, region, data);
 }
 
 // ---------- Hors-ligne, retour Android ----------
@@ -2223,6 +2247,9 @@ async function main() {
   locate().then((p) => p && watchPosition());
   // Vigilance météo : vérifiée au démarrage (même hors accueil), puis toutes les 15 min app ouverte.
   checkVigilance();
+  // Changement de région : suivi à chaque déplacement (position réelle uniquement).
+  posListeners.add(checkRegion);
+  if (app.position?.real) checkRegion(app.position);
   setInterval(() => { if (!document.hidden) checkVigilance(); }, 15 * 60 * 1000);
   startCompass();
   checkForUpdate().catch(() => {});
