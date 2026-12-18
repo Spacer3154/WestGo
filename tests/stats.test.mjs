@@ -1,7 +1,7 @@
 // Tests hors-ligne des statistiques (docs/js/stats.js) : node --test tests/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aggregate, legMode, periodRange, retroYear, persona, sampleTrips, kmLabel, minLabel, kgLabel } from '../docs/js/stats.js';
+import { pathSpanM, rideProven, aggregate, legMode, periodRange, retroYear, persona, sampleTrips, kmLabel, minLabel, kgLabel } from '../docs/js/stats.js';
 
 const at = (y, m, d, hr = 8) => new Date(y, m, d, hr).getTime();
 const transit = (start, legs, extra = {}) => ({
@@ -77,4 +77,30 @@ test('libellés', () => {
   assert.equal(kmLabel(3.25), '3,3 km');
   assert.equal(minLabel(75), '1 h 15');
   assert.equal(kgLabel(0.5), '500 g');
+});
+
+// Ligne nord-sud d'environ 2,2 km (4 arrêts, ~740 m entre deux).
+const LINE = [0, 1, 2, 3].map((k) => ({ lat: 48.1 + k * 0.00666, lon: -1.68 }));
+
+test('pathSpanM : distance le long des arrêts', () => {
+  const total = pathSpanM(LINE, 0, 3);
+  assert.ok(total > 2150 && total < 2280, String(total));
+  assert.ok(Math.abs(pathSpanM(LINE, 0.5, 1.5) - total / 3) < 5);
+  assert.equal(pathSpanM(LINE, 2, 1), 0);
+});
+
+test('rideProven : rester à l\'arrêt de départ (étapes défilées à la main) ne prouve rien', () => {
+  assert.equal(rideProven(LINE, null), false);
+  assert.equal(rideProven(LINE, { lo: 0, hi: 0 }), false);
+  assert.equal(rideProven(LINE, { lo: 0, hi: 0.1 }), false); // tremblement du GPS (~75 m)
+});
+
+test('rideProven : avancer le long de la ligne prouve le trajet', () => {
+  assert.equal(rideProven(LINE, { lo: 0, hi: 3 }), true);
+  assert.equal(rideProven(LINE, { lo: 1.2, hi: 3 }), true); // guidage lancé à bord
+  assert.equal(rideProven(LINE, { lo: 0, hi: 0.6 }), true); // ~450 m, puis arrêt du guidage
+  // ligne courte (un arrêt, ~250 m) : 80 % suffisent
+  const short = [LINE[0], { lat: 48.1 + 0.00225, lon: -1.68 }];
+  assert.equal(rideProven(short, { lo: 0, hi: 0.85 }), true);
+  assert.equal(rideProven(short, { lo: 0, hi: 0.4 }), false);
 });

@@ -2,9 +2,11 @@ package io.github.spacer3154.westgo;
 
 import android.location.Location;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -27,6 +29,8 @@ final class GuidanceTracker {
     static final long JS_STALE_MS = 12000;
     private static final long GPS_FRESH_MS = 45000;
     private static final double ARRIVE_M = 35, AT_STOP_M = 30, AT_STOP_MAX_M = 45, PASS_M = 35;
+    /** Preuve de trajet (statistiques, comme stats.js) : précision minimale et distance maximale à la ligne. */
+    private static final double RIDE_ACC_M = 100, RIDE_NEAR_M = 300;
 
     /** Sortie : notification et alertes (le plugin). */
     interface Out {
@@ -67,6 +71,9 @@ final class GuidanceTracker {
 
     private double fixLat, fixLon, fixAcc, fixSpeed;
     private long fixAt = 0;
+    /** Étape « ride » -> { lo, hi } : avancement vu par le GPS le long de la ligne (preuve de trajet). */
+    private final Map<Integer, double[]> ridden = new HashMap<>();
+    private int fixes = 0;
 
     GuidanceTracker(Out out) {
         this.out = out;
@@ -75,6 +82,8 @@ final class GuidanceTracker {
     void clear() {
         steps = null;
         alerted.clear();
+        ridden.clear();
+        fixes = 0;
         fixAt = 0;
     }
 
@@ -152,6 +161,8 @@ final class GuidanceTracker {
             progress = 0;
             alightAt = 0;
             alerted.clear();
+            ridden.clear();
+            fixes = 0;
         }
         lastJsAt = System.currentTimeMillis();
     }
@@ -190,6 +201,12 @@ final class GuidanceTracker {
             o.put("progress", progress);
             o.put("alighted", alightAt != 0);
             o.put("alerted", new JSONArray(alerted));
+            o.put("fixes", fixes);
+            JSONArray rides = new JSONArray();
+            for (Map.Entry<Integer, double[]> e : ridden.entrySet()) {
+                rides.put(new JSONArray().put(e.getKey()).put(e.getValue()[0]).put(e.getValue()[1]));
+            }
+            o.put("rides", rides);
         } catch (Exception ignored) {
         }
         return o;
@@ -204,6 +221,34 @@ final class GuidanceTracker {
         fixAcc = l.hasAccuracy() ? l.getAccuracy() : 50;
         fixSpeed = l.hasSpeed() ? l.getSpeed() : 0;
         fixAt = System.currentTimeMillis();
+        trackRides();
+    }
+
+    /**
+     * Preuve de trajet pour les statistiques (même règle que trackRides de guidance.js) : avancement le plus
+     * en arrière et le plus en avant relevé près de chaque ligne. Repris par le JavaScript avec l'état natif,
+     * pour que les positions reçues pendant qu'il était gelé comptent aussi.
+     */
+    private void trackRides() {
+        if (!hasPlan()) return;
+        fixes++;
+        if (fixAcc > RIDE_ACC_M) return;
+        for (int k = 0; k < steps.size(); k++) {
+            Step s = steps.get(k);
+            if (!"ride".equals(s.kind) || s.pts.length < 2) continue;
+            double[] best = null;
+            for (int j = 0; j < s.pts.length - 1; j++) {
+                double[] r = project(fixLat, fixLon, s.pts[j], s.pts[j + 1]);
+                if (best == null || r[1] < best[1]) best = new double[] { j + r[0], r[1] };
+            }
+            if (best == null || best[1] > Math.max(RIDE_NEAR_M, fixAcc * 2)) continue;
+            double[] e = ridden.get(k);
+            if (e == null) ridden.put(k, new double[] { best[0], best[0] });
+            else {
+                e[0] = Math.min(e[0], best[0]);
+                e[1] = Math.max(e[1], best[0]);
+            }
+        }
     }
 
     private boolean gpsFresh() {

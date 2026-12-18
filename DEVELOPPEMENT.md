@@ -60,7 +60,7 @@ Le Service Worker fonctionne sur `localhost`. Pour voir une modification de la c
 node --test tests/*.test.mjs
 ```
 
-Tests hors-ligne de `carroute.js` (noms de voies IGN, tracés identiques, variantes écartées, « Recommandé »), de `roadnames.js` (numéros de route, abréviations, cartouches) et de `stats.js` (agrégation des trajets, périodes, année de la Rétro).
+Tests hors-ligne de `carroute.js` (noms de voies IGN, tracés identiques, variantes écartées, « Recommandé »), de `roadnames.js` (numéros de route, abréviations, cartouches) et de `stats.js` (agrégation des trajets, périodes, année de la Rétro, preuve GPS qu'un véhicule a bien été pris).
 
 ## Données
 

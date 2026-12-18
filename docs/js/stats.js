@@ -3,7 +3,9 @@
 // Tout reste sur l'appareil (IndexedDB, voir db.js) ; rien n'est envoyé.
 //
 // Un trajet est enregistré quand le guidage s'arrête (arrivée, « Terminer » ou « Arrêter ») :
-//  - transports : seuls les tronçons réellement parcourus comptent (au moins un véhicule pris) ;
+//  - transports : seuls les tronçons réellement parcourus comptent (au moins un véhicule pris). « Parcouru »
+//    se prouve par le GPS (on a avancé le long de la ligne, voir rideProven) et non par l'étape affichée :
+//    faire défiler les étapes sans bouger n'enregistre rien. Sans aucune position (GPS refusé), l'heure fait foi ;
 //  - voiture : la distance réellement roulée d'après le GPS (au moins 300 m).
 //
 // Forme d'un trajet :
@@ -50,6 +52,47 @@ export async function recordTrip(summary) {
 }
 
 export { listTrips };
+
+// ---------------------------------------------------------------- preuve de trajet (GPS)
+
+// Un véhicule compte comme pris si le GPS nous a vus avancer le long de sa ligne : entre la position la plus
+// en arrière et la plus en avant relevées près de la ligne, au moins RIDE_MIN_M mètres (RIDE_MAX_M suffisent
+// sur une longue ligne, la moitié de la ligne sur une courte, jamais plus de 80 % d'une très courte).
+// Le métro souterrain marche aussi : positions avant de descendre à la station et après en être sorti.
+export const RIDE_ACC_M = 100; // positions moins précises ignorées
+export const RIDE_NEAR_M = 300; // distance maximale à la ligne (les arrêts sont reliés en ligne droite)
+const RIDE_MIN_M = 200;
+const RIDE_MAX_M = 400;
+
+const distM = (a, b) => {
+  const k = Math.cos((((a.lat + b.lat) / 2) * Math.PI) / 180) * 111320;
+  return Math.hypot((b.lon - a.lon) * k, (b.lat - a.lat) * 110540);
+};
+
+/** Distance en mètres le long des arrêts pts entre les avancements lo et hi (0 = premier arrêt, n-1 = dernier). */
+export function pathSpanM(pts, lo, hi) {
+  const at = (p) => {
+    const n = pts.length;
+    p = Math.max(0, Math.min(n - 1, p));
+    let m = 0;
+    for (let k = 0; k < n - 1; k++) {
+      const seg = distM(pts[k], pts[k + 1]);
+      if (p <= k + 1) return m + (p - k) * seg;
+      m += seg;
+    }
+    return m;
+  };
+  return Math.max(0, at(hi) - at(lo));
+}
+
+/** true si l'avancement vu par le GPS ({ lo, hi }) prouve qu'on a pris le véhicule. */
+export function rideProven(pts, seen) {
+  if (!seen || !pts || pts.length < 2) return false;
+  const len = pathSpanM(pts, 0, pts.length - 1);
+  if (!(len > 0)) return false;
+  const need = Math.min(len * 0.8, Math.min(RIDE_MAX_M, Math.max(RIDE_MIN_M, len * 0.5)));
+  return pathSpanM(pts, seen.lo, seen.hi) >= need;
+}
 
 // ---------------------------------------------------------------- périodes
 
