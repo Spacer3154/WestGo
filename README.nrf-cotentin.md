@@ -60,7 +60,7 @@
 
 ### 🎵 Joueux dé musique
 - **Menaez voute app dé musique sauns quittaer WestGo** : Spotify, Deezer, Poweramp, Harmonoid, Napster, Nyx… ou la radio acaunt **Radio Garden**.
-- Titre, artiste, pochette, jouaer / pâose, d'avaunt / suusaunt, sus l'accueil et pendaunt le guide.
+- Titre, artiste, pochette, jouaer / pâose, d'avaunt / suusaunt, sus la maisoun et pendaunt le guide.
 - La voix du guide baisse le soun dé la musique le temps dé dire cha qu'i' fâot faire.
 
 ### 📊 Statistiques et Rétro WestGo
@@ -68,7 +68,7 @@
 - **Rétro WestGo** : le récap dé voute annaée en « story », pis eune **image 9:16 paraée à partagi** sus Instagram ou à gardaer.
 
 ### ⛈️ Vigilaunce du temps
-- **Vigilaunce Météo-France** dé voute départément sus l'accueil (vent, pllie, vagues…), acaunt eune notificatioun à chaque feis qu'o mounte, même l'app froumaée sus Android.
+- **Vigilaunce Météo-France** dé voute départément sus la maisoun (vent, pllie, vagues…), acaunt eune notificatioun à chaque feis qu'o mounte, même l'app froumaée sus Android.
 
 ### 📱 Android Auto et Discord
 - **Android Auto** : pllaun et guide sus l'écran dé la veiture : flèche ampraès flèche, heure d'arrivaée, zones dé countrôle et avâros, ou préchain arrêt pour un viage en transports. WestGo n'est paé sus le Play Store : i' fâot le laissi dauns Android Auto (veyiz [DEVELOPPEMENT.md](DEVELOPPEMENT.md#android-auto), en fraunceis).

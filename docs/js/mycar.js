@@ -116,7 +116,7 @@ export async function renderMyCar(view, { h, toast, position }) {
 
   const priceRows = Object.entries(FUELS).map(([k, f]) => h('label.car-price-row',
     h('span', f.label), priceInputs[k],
-    h('small.muted', `${prices?.source === 'live' ? 'pompe' : 'indicatif'} : ${priceOf(null, prices, k).toFixed(3).replace('.', DEC)} € / ${f.unit}`)));
+    h('small.muted', `${prices?.source === 'live' ? _t('pompe') : _t('indicatif')} : ${priceOf(null, prices, k).toFixed(3).replace('.', DEC)} € / ${f.unit}`)));
 
   view.append(
     h('div.prose.car-form',

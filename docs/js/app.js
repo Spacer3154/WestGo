@@ -22,7 +22,7 @@ import {
   notifySupported, isNotifyEnabled, setNotifyEnabled,
 } from './vigilance.js';
 import { h, icon, badge, badges, waitLabel, isMajorType, isTramType, setDisruptedRoutes } from './ui.js';
-import { t as _t, DEC, LOCALE, LANG, LANGS, LANG_INFO, langChosen, setLang } from './i18n.js';
+import { t as _t, DEC, LOCALE, LANG, LANGS, LANG_INFO, langChosen, setLang, place as placeName } from './i18n.js';
 
 const VERSION = '0.6.7';
 
@@ -265,11 +265,14 @@ function placeRow(place, { showDist = true } = {}) {
 }
 
 // « Brest · Bibus, BreizhGo » : commune (géocodage inverse, sinon ville du réseau urbain) puis réseaux.
+// Ville d'un réseau dans la langue choisie (traduction, puis noms de communes : Tchidbouo…).
+const cityName = (c) => placeName(_t(c));
+
 function placeSubtitle(place, tag) {
   const nets = [...new Set(place.members.map((m) => m.net.name))].join(', ');
-  const guess = areaName(place);
+  const guess = placeName(areaName(place));
   const el = h(tag, guess ? `${guess} · ${nets}` : nets);
-  communeOf(place.lat, place.lon).then((c) => { if (c) el.textContent = `${c} · ${nets}`; });
+  communeOf(place.lat, place.lon).then((c) => { if (c) el.textContent = `${placeName(c)} · ${nets}`; });
   return el;
 }
 
@@ -280,7 +283,7 @@ function lineHref(netId, routeId, extra = '') {
 function lineRow(net, route, { showNet = false } = {}) {
   return h('li', h('a.row', { href: lineHref(net.id, route.id) },
     badge(route),
-    h('div.row-main', h('div.row-title', route.long_name || route.short_name), showNet ? h('div.row-sub', net.name + (net.city ? ` · ${_t(net.city)}` : '')) : null),
+    h('div.row-main', h('div.row-title', route.long_name || route.short_name), showNet ? h('div.row-sub', net.name + (net.city ? ` · ${cityName(net.city)}` : '')) : null),
     icon('chevron', { cls: 'chev' }),
   ));
 }
@@ -448,7 +451,7 @@ function vigilanceBanner(v) {
     ? h('p.vigil-more', _t('Littoral : vigilance {0} ({1}).', LEVELS[v.coast.level].color, v.coast.phenomena.map((p) => _t(p.name)).join(', ')))
     : null;
   return h(`div.vigil.vigil-${lvl.key}`, { role: 'status' },
-    h('div.vigil-head', h('span.vigil-dot'), h('strong', _t('Vigilance {0}', lvl.color)), h('span.vigil-where', `${v.name} (${v.dept})`)),
+    h('div.vigil-head', h('span.vigil-dot'), h('strong', _t('Vigilance {0}', lvl.color)), h('span.vigil-where', `${placeName(v.name)} (${v.dept})`)),
     h('p.vigil-msg', lvl.message),
     v.phenomena.length ? h('ul.vigil-list', list(v.phenomena)) : null,
     coast, tomorrow,
@@ -586,7 +589,7 @@ async function renderLinesTab(view, _query, alive) {
       ...near.map((m) => networkSection(nets.loaded.get(m.id), true)),
       h('h2.list-title', near.length ? _t('Autres réseaux') : _t('Tous les réseaux')),
       h('ul.list', others.map((n) => h('li', h('a.row', { href: `#/reseau/${encodeURIComponent(n.id)}` },
-        h('div.row-main', h('div.row-title', n.name), h('div.row-sub', [n.city && _t(n.city), n.counts?.routes ? _t('{0} lignes', n.counts.routes) : null].filter(Boolean).join(' · '))),
+        h('div.row-main', h('div.row-title', n.name), h('div.row-sub', [n.city && cityName(n.city), n.counts?.routes ? _t('{0} lignes', n.counts.routes) : null].filter(Boolean).join(' · '))),
         icon('chevron', { cls: 'chev' }))))),
     );
   };
@@ -616,7 +619,7 @@ async function renderLinesTab(view, _query, alive) {
 function networkSection(net, open) {
   const list = h('ul.list', net.routes.map((r) => lineRow(net, r)));
   return h('details.netsec', { open },
-    h('summary', netAvatar(net, true), h('span.netsec-name', net.name), h('span.small.muted', _t('{0}{1} lignes', net.city ? `${_t(net.city)} · ` : '', net.routes.length))),
+    h('summary', netAvatar(net, true), h('span.netsec-name', net.name), h('span.small.muted', _t('{0}{1} lignes', net.city ? `${cityName(net.city)} · ` : '', net.routes.length))),
     list);
 }
 
@@ -637,7 +640,7 @@ async function renderNetwork(id, _q, alive) {
   const net = await ensure(id);
   if (!alive()) return;
   const info = [
-    net.city ? h('div', icon('pin', { size: 18 }), _t(net.city)) : null,
+    net.city ? h('div', icon('pin', { size: 18 }), cityName(net.city)) : null,
     h('div', icon('bus', { size: 18 }), _t('{0} lignes · {1} arrêts', net.routes.length, net.stops.length)),
     net.feed_end ? h('div', icon('clock', { size: 18 }), _t('Horaires valables jusqu\'au {0}', new Date(net.feed_end).toLocaleDateString(LOCALE))) : null,
     h('div', icon('info', { size: 18 }), hasRealtime(meta || net) ? _t('Positions et passages en temps réel') : _t('Horaires théoriques (pas de temps réel publié)')),
@@ -651,7 +654,7 @@ async function renderNetwork(id, _q, alive) {
     body);
   const draw = () => {
     const term = normalize(q.value.trim());
-    const routes = term ? net.routes.filter((r) => normalize(`${r.short_name || ''} ${r.long_name || ''}`).includes(term)) : net.routes;
+    const routes = term ? net.routes.filter((r) => normalize(`${r.short_name || ''} ${r.long_name || ''} ${r.long_name_fr || ''}`).includes(term)) : net.routes;
     const groups = new Map(MODE_GROUPS.map(([name]) => [name, []]));
     for (const r of routes) {
       const t = Number(r.type ?? 3);
@@ -1865,7 +1868,7 @@ function netRow(n) {
     netAvatar(n),
     h('div.row-main',
       h('div.row-title', n.name),
-      h('div.row-sub', [n.city && _t(n.city), n.counts ? _t('{0} lignes · {1} arrêts', n.counts.routes, n.counts.stops) : null].filter(Boolean).join(' · ')),
+      h('div.row-sub', [n.city && cityName(n.city), n.counts ? _t('{0} lignes · {1} arrêts', n.counts.routes, n.counts.stops) : null].filter(Boolean).join(' · ')),
       h('div.net-tags', tags)),
     icon('chevron', { cls: 'chev' })));
 }
@@ -1895,7 +1898,7 @@ function renderNetworks(_query, alive) {
   }
   const draw = () => {
     const term = normalize(q.value.trim());
-    const list = term ? all.filter((n) => normalize(`${n.name} ${n.city || ''} ${n.city ? _t(n.city) : ''} ${n.id}`).includes(term)) : all;
+    const list = term ? all.filter((n) => normalize(`${n.name} ${n.city || ''} ${n.city ? cityName(n.city) : ''} ${n.id}`).includes(term)) : all;
     near.hidden = !!term;
     const byRegion = new Map();
     for (const n of list) {
@@ -1934,7 +1937,7 @@ function languageList(onPick) {
   return h('div.lang-list', { role: 'radiogroup', 'aria-label': _t('Langue') }, LANGS.map((l) => h('button.lang-item', {
     type: 'button', role: 'radio', lang: l.locale, 'aria-checked': String(l.id === LANG), class: l.id === LANG ? 'lang-item active' : 'lang-item',
     onclick: () => onPick(l.id),
-  }, h('span.lang-flag', { 'aria-hidden': 'true' }, l.flag), h('span.lang-name', h('strong', l.name), h('span.small.muted', _t(l.hint)),
+  }, h('span.lang-flag', { 'aria-hidden': 'true' }, l.img ? h('img', { src: l.img, alt: '', width: 30, height: 20 }) : l.flag), h('span.lang-name', h('strong', l.name), h('span.small.muted', _t(l.hint)),
     h('span.lang-pct', _t('{0} % traduit', l.pct))))));
 }
 

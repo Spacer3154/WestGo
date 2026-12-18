@@ -25,7 +25,7 @@ import { startGuidance, whenStyleReady } from './guidance.js';
 import { recordTrip } from './stats.js';
 import { loadAlerts, hasAlertsSource } from './alerts.js';
 import { buildBlocked, activeBetween, legAlerts, cleanTitle } from './disruptions.js';
-import { t as _t, DEC, LOCALE } from './i18n.js';
+import { t as _t, DEC, LOCALE, place as placeName } from './i18n.js';
 
 const RECENT_KEY = 'itinerary-recent';
 const MODE = { 0: _t('Tram'), 1: _t('Métro'), 2: _t('Train'), 3: _t('Bus'), 4: _t('Bateau'), 5: _t('Tram'), 6: _t('Téléphérique'), 7: _t('Funiculaire'), 11: _t('Trolley'), 12: _t('Monorail') };
@@ -432,7 +432,7 @@ class ItineraryView {
     if (input.value.trim() !== q) return;
     for (const { net, stop } of stops.slice(0, 8)) {
       const routes = net.routesById ? (stop.routes || []).slice(0, 5).map((id) => badge(net.routesById.get(id))) : [];
-      items.push(row('🚏', stop.name, _t('Arrêt · {0}{1}', net.name, net.city && net.city !== net.name ? ` (${_t(net.city)})` : ''),
+      items.push(row('🚏', stop.name, _t('Arrêt · {0}{1}', net.name, net.city && net.city !== net.name ? ` (${placeName(_t(net.city))})` : ''),
         () => ({ kind: 'stop', label: stop.name, detail: _t('Arrêt · {0}', net.name), lat: stop.lat, lon: stop.lon, netId: net.id, stopId: stop.id }),
         h('span', { class: 'itin-sbadges' }, routes)));
     }
@@ -486,7 +486,7 @@ class ItineraryView {
         try {
           const [stops, routes] = await Promise.all([loadFile(m.files.stops), loadFile(m.files.routes)]);
           const net = { ...m, routesById: new Map(routes.map((r) => [r.id, r])) };
-          return stops.map((stop) => ({ net, stop, n: normalize(stop.name) }));
+          return stops.map((stop) => ({ net, stop, n: normalize(stop.name_fr ? `${stop.name} ${stop.name_fr}` : stop.name) }));
         } catch { return []; }
       })).then((l) => l.flat());
     }
@@ -1014,7 +1014,7 @@ class ItineraryView {
       if (!box.isConnected && !list.isConnected) return;
       const top = st.slice(0, 6);
       const render = () => list.replaceChildren(...(top.length ? top.map((s, k) => h('li', {},
-        h('strong', {}, priceLabel(s.price)), ` · ${s.name ? `${s.name}, ` : ''}${s.address || _t('Station')}, ${s.city}`,
+        h('strong', {}, priceLabel(s.price)), ` · ${s.name ? `${s.name}, ` : ''}${s.address || _t('Station')}, ${placeName(s.city)}`,
         h('small', { class: 'itin-muted' }, _t(' · au km {0}{1} · {2}', Math.round(s.alongM / 1000), s.offM > 150 ? _t(' (détour {0})', distLabel(s.offM * 2)) : '', freshness(s.updated[fuel]))),
         k === 0 && this.car ? h('small', { class: 'itin-muted' }, _t(' · plein de 40 L : {0}', euros(s.price * 40))) : null))
         : [h('li', { class: 'itin-muted' }, _t('Aucune station trouvée le long du trajet.'))]));

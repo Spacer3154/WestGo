@@ -100,7 +100,8 @@ public class GuidanceService extends Service {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
         if (nm == null || nm.getNotificationChannel(CHANNEL) != null) return;
-        NotificationChannel ch = new NotificationChannel(CHANNEL, "Guidage", NotificationManager.IMPORTANCE_LOW);
+        I18n.init(ctx);
+        NotificationChannel ch = new NotificationChannel(CHANNEL, I18n.t("Guidage"), NotificationManager.IMPORTANCE_LOW);
         ch.setDescription(I18n.t("Guidage pas à pas en cours (position GPS en arrière-plan)"));
         ch.setShowBadge(false);
         nm.createNotificationChannel(ch);
