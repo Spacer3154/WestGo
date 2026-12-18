@@ -92,9 +92,9 @@ It comes in two versions built from the same code:
 | 🇫🇷 Français | 100 % |
 | Brezhoneg | <!-- pct:br -->100 % |
 | Cotentinais | <!-- pct:nrf-cotentin -->100 % |
-| Dgèrnésiais | <!-- pct:nrf-guernesey -->19 % |
-| Jèrriais | <!-- pct:nrf-jersey -->19 % |
-| Cauchois | <!-- pct:nrf-caux -->19 % |
+| Dgèrnésiais | <!-- pct:nrf-guernesey -->18 % |
+| Jèrriais | <!-- pct:nrf-jersey -->18 % |
+| Cauchois | <!-- pct:nrf-caux -->18 % |
 | 🇬🇧 English | <!-- pct:en -->100 % |
 | 🇩🇪 Deutsch | <!-- pct:de -->100 % |
 | 🇯🇵 日本語 | <!-- pct:ja -->100 % |

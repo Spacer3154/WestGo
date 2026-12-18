@@ -32,6 +32,7 @@ const SHELL = [
   'js/co2.js',
   'js/logos.js',
   'js/vigilance.js',
+  'js/regions.js',
   'js/car.js',
   'js/carroute.js',
   'js/carguide.js',
