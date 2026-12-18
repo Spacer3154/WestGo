@@ -65,7 +65,7 @@ export function regionTexts() {
       _t('Ici, la moutarde monte au nez et le Mont d\'Or se mange à la cuillère. Prévoyez du pain.'),
       _t('Attention, la région compte plus de vaches montbéliardes que de feux rouges. Soyez patient.'),
     ] },
-    28: { title: _t('🐄 Bienvenue en Normandie !'), bodies: [
+    28: { title: _t('🐄 Seyis es Bienvnuns en Normandie !'), bodies: [
       _t('P\'têt ben qu\'oui, p\'têt ben qu\'non… mais le camembert, lui, c\'est sûr. Les vaches vous regardent passer.'),
       _t('Ici, la crème est un légume et le calva un digestif obligatoire. Le trou normand vous attend.'),
       _t('Terre des Vikings, de Guillaume le Conquérant et des pommes. Ici on a conquis l\'Angleterre, ne l\'oubliez pas.'),
