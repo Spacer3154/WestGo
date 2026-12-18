@@ -6,6 +6,7 @@
 //      toutes les ~10 min, CORS ouvert (couvre aussi les réseaux dont le flux n'a pas de CORS) ;
 //  - network.realtime.alerts : flux GTFS-RT ServiceAlerts (protobuf), lu directement si le serveur autorise le CORS.
 import { loadFile, normalize } from './data.js';
+import { withTextDates, activeDuring } from './alertdates.js';
 
 const TTL = 2 * 60 * 1000; // on relit au plus toutes les 2 minutes
 const cache = new Map(); // network id -> { at, promise }
@@ -135,9 +136,13 @@ export function isStopClosed(closed, stop, routeId) {
 
 function normalizeList(list) {
   const now = Date.now() / 1000;
+  // les dates écrites dans le texte (« le dimanche 20 décembre de 13h15 à 17h45 ») priment sur la période
+  // de publication du flux, souvent ouverte plusieurs jours avant la perturbation
   return list
-    .filter((a) => (a.title || a.text) && (!a.end || a.end > now))
-    .map((a) => ({ ...a, routes: a.routes || [], stops: a.stops || [], current: !a.start || a.start <= now }));
+    .filter((a) => a.title || a.text)
+    .map(withTextDates)
+    .filter((a) => !a.end || a.end > now)
+    .map((a) => ({ ...a, routes: a.routes || [], stops: a.stops || [], current: activeDuring(a, now) }));
 }
 
 // Alertes qui concernent une ligne (ou tout le réseau si l'alerte ne cible aucune ligne ni arrêt).
