@@ -1013,7 +1013,7 @@ class Guidance {
     this.mapBtns = h('div', { class: 'guide-mapbtns' }, this.recenterBtn, this.followBtn);
     // lecteur de musique (APK, réglage « Afficher le lecteur pendant le guidage »)
     this.musicSlot = h('div', { class: 'guide-music' });
-    this.music = mountGuideMusic(this.musicSlot);
+    this.music = mountGuideMusic(this.musicSlot, this.host);
     this.panel = h('div', { class: 'guide' },
       h('div', { class: 'guide-bar' },
         h('button', { class: 'guide-tool', type: 'button', 'aria-label': _t('Étape précédente'), onclick: () => this.prev() }, '‹'),

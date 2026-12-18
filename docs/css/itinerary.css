@@ -325,6 +325,16 @@ html.pip .guide-pip-arrived { background: #166534; }
 .guide-mapbtn[hidden] { display: none; }
 .guide-follow.on { background: #2563eb; color: #fff; }
 html.pip .guide-mapbtns { display: none; }
+/* lecteur de musique du guidage : bouton en haut à droite de la carte, lecteur ouvert dessous */
+.guide-musicbtn { position: absolute; top: 12px; right: 12px; z-index: 6; width: 46px; height: 46px; border: 0; border-radius: 50%; display: grid; place-items: center;
+  background: var(--navy-2, #12213a); color: #fff; box-shadow: 0 2px 8px rgba(5,21,47,.3); cursor: pointer; }
+.guide-musicbtn.on { background: var(--teal, #2ec4b6); color: var(--navy, #05152f); }
+.guide-musicbtn.playing::after { content: ""; position: absolute; top: 4px; right: 4px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--teal, #2ec4b6); border: 2px solid var(--navy-2, #12213a); }
+.guide-musicbtn.on.playing::after { background: #fff; border-color: var(--teal, #2ec4b6); }
+.guide-musicpop { position: absolute; top: 66px; right: 12px; left: 12px; z-index: 6; max-width: 420px; margin-left: auto; }
+.guide-musicpop[hidden], html.pip .guide-musicbtn, html.pip .guide-musicpop { display: none; }
+.guide-musicpop .mp { margin: 0; box-shadow: 0 4px 16px rgba(5,21,47,.35); }
 .guide-card p:has(> .guide-tag) { display: grid; gap: 0; }
 .guide-tag { font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--itin-accent, #16a34a); }
 .guide-tagname { font-size: 1.05rem; font-weight: 700; color: var(--fg, #0b1526); }
