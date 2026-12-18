@@ -35,7 +35,7 @@
 ## ✨ Cha qu'o fait
 
 ### 🚏 Heures, temps dreit et nouvèles du trafic
-- **Touos les résiâos à la feis** : paé besoin dé quésir un résé, WestGo charge chais qui sount à l'entou dé vous et trache dauns touos.
+- **Touos les résiâos à la feis** : paé besoin dé chouési un résé, WestGo charge chais qui sount à l'entou dé vous et trache dauns touos.
 - **Fiches d'arrêt et dé lègne** : préchains passages, heures, arun des arrêts, tracé dé la lègne et logo du résé.
 - **Temps dreit** sus 25 résiâos : passages en dreit et positioun des veitures sus le pllaun, et no veit byin cha qu'est en dreit et cha qu'est dé la feuille.
 - **Nouvèles du trafic** : embarras des résiâos, lègnes à embarras, **arrêts paé servis** barraés sus la fiche et sus le pllaun dé la lègne.
@@ -53,7 +53,7 @@
 
 ### 🚗 Veiture
 - **Ma veiture** : modèle, carburaunt (essence, gazole, hybride, électrique, GPL, E85…) pour calculaer le **couot** et le CO₂ dé chaque viage.
-- **Jusqu'à 4 quemins** sus le pllaun (Counseilli, Le pus vite…), à quésir du deigt, **étapes** en appuyaunt loungtemps, **Évitaer** (péages, autoroutes, ferries, tunnels) et vitesses **janne permis**.
+- **Jusqu'à 4 quemins** sus le pllaun (Counseilli, Le pus vite…), à chouési du deigt, **étapes** en appuyaunt loungtemps, **Évitaer** (péages, autoroutes, ferries, tunnels) et vitesses **janne permis**.
 - **Guide à la voix** acaunt l'heure d'arrivaée recalculaée tout le temps, nouvé quemin si no s'élouengne, et noums dé routes coume sus les pannéâos (N13, D650…).
 - **Statiouns d'essence** acaunt les pris officiels des carburaunts, à l'entou dé vous ou le loung du viage.
 - **Zones dé countrôle** (janmais l'endreit exact d'un radar) et **trafic Bison Futé** (avâros, bouchouns, ouvrage) sinalaés quaund no s'approche.
@@ -64,7 +64,7 @@
 - La voix du guide baisse le soun dé la musique le temps dé dire cha qu'i' fâot faire.
 
 ### 📊 Statistiques et Rétro WestGo
-- **Mes statistiques** : viages guidaés coumptaés sus l'appareil (transports et veiture) : distaunche, temps, faichouns dé s'déplachi, lègnes et arrêts préféraés, habitudes, CO₂ évitaé, par semanne, meis ou annaée.
+- **Mes coumptes** : viages guidaés coumptaés sus l'appareil (transports et veiture) : distaunche, temps, faichouns dé s'déplachi, lègnes et arrêts préféraés, habitudes, CO₂ évitaé, par semanne, meis ou annaée.
 - **Rétro WestGo** : le récap dé voute annaée en « story », pis eune **image 9:16 paraée à partagi** sus Instagram ou à gardaer.
 
 ### ⛈️ Vigilaunce du temps
@@ -72,14 +72,14 @@
 
 ### 📱 Android Auto et Discord
 - **Android Auto** : pllaun et guide sus l'écran dé la veiture : flèche ampraès flèche, heure d'arrivaée, zones dé countrôle et avâros, ou préchain arrêt pour un viage en transports. WestGo n'est paé sus le Play Store : i' fâot le laissi dauns Android Auto (veyiz [DEVELOPPEMENT.md](DEVELOPPEMENT.md#android-auto), en fraunceis).
-- **Statut Discord** pendaunt le guide, en 4 niveaux dauns les Réglages : *Arrêtaé*, *Discret*, *Résé* (`En bus sus Bibus`), *Tout* (lègne, côtaé, arrêt et minuteux).
+- **Statut Discord** pendaunt le guide, en 4 niveaux dauns l'Arun : *Arrêtaé*, *Discret*, *Résé* (`En bus sus Bibus`), *Tout* (lègne, côtaé, arrêt et minuteux).
 
 ### 🌍 Neuf laungues
-- **Fraunceis, bertoun, normaund (cotentinais, guernésiais, jèrriais, cauchois), aungllais, allemaund et japounais** : la laungue se quésit oû **tout prémyi launchement**, pis quaund no veut dauns **Réglages › Laungue**.
+- **Fraunceis, bertoun, normaund (cotentinais, guernésiais, jèrriais, cauchois), aungllais, allemaund et japounais** : la laungue se chouésit oû **tout prémyi launchement**, pis quaund no veut dauns **Arun › Laungue**.
 - Le **cotentinais** est tradit en entyi, acaunt l'orthografe dé Fernand Lechanteur. Les noums dé villes oûssi : **Cherbourg-en-Cotentin** devyint **Tchidbouo-en-Cotentin**.
 - Les âotes parlers normaunds ne couvrent pour achteu qué les graunds écrans ; cha qu'est paé co tradit s'affiche en fraunceis.
 
-**Coumbyin qu'est tradit** (part des textes dé l'app, oûssi moutraée dauns **Réglages › Laungue**) :
+**Coumbyin qu'est tradit** (part des textes dé l'app, oûssi moutraée dauns **Arun › Laungue**) :
 
 | Laungue | Tradit |
 | :--- | ---: |
@@ -128,7 +128,7 @@ La liste coumpllète est dauns le [LISEZMOI en fraunceis](README.md#-réseaux-co
 
 ## 🔒 Ch'est à vous
 
-- **Paé dé compte, ryin dé ramassaé** : tchurs, viages, statistiques et positiouns GPS restent sus voute appareil.
+- **Paé dé compte, ryin dé ramassaé** : tchurs, viages, coumptes et positiouns GPS restent sus voute appareil.
 - WestGo ne va sus Internet qué pour chargi les heures, le temps dreit, le pllaun et pour trachi eune adresse.
 - Le statut Discord s'arrête quaund vo voulez. Veyiz oûssi la [politique dé confidentialitaé](https://spacer3154.github.io/WestGo/legal/confidentialite.html) (en fraunceis).
 
