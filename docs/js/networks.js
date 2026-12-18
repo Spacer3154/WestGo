@@ -35,7 +35,7 @@ export function ensure(id) {
         net.stopsById = new Map(net.stops.map((s) => [s.id, s]));
         net.routeOrder = new Map(net.routes.map((r, i) => [r.id, i]));
         for (const s of net.stops) {
-          s.n = normalize(s.name);
+          s.n = normalize(s.name_fr ? `${s.name} ${s.name_fr}` : s.name);
           // « BREST Hôtel de Ville » (car régional) ~ « Hôtel de Ville » (réseau urbain)
           s.k = normalize(s.name.replace(/^\p{Lu}{3,}(?:[ -]\p{Lu}{2,})*\s+(?=\S*\p{Ll})/u, ''));
         }

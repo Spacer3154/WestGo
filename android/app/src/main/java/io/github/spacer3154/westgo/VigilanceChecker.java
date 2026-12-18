@@ -113,16 +113,16 @@ final class VigilanceChecker {
         if (Build.VERSION.SDK_INT >= 33
             && ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return;
         ensureChannel(ctx);
+        I18n.init(ctx);
         StringBuilder what = new StringBuilder();
         if (phenomena != null) {
             for (int i = 0; i < phenomena.length(); i++) {
                 String n = phenomena.optJSONObject(i) == null ? "" : phenomena.optJSONObject(i).optString("name", "");
                 if (n.isEmpty()) continue;
                 if (what.length() > 0) what.append(", ");
-                what.append(n);
+                what.append(I18n.t(n));
             }
         }
-        I18n.init(ctx);
         String title = I18n.t("Vigilance {0} — {1}", I18n.t(COLORS[level]), name);
         String text = I18n.t(MESSAGES[level]) + (what.length() > 0 ? " (" + what + ")" : "");
         Intent open = new Intent(ctx, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);

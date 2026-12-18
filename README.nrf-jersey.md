@@ -39,6 +39,21 @@
 - 🎵 **Musique**, 📊 **statistiques** et **Rétro WestGo**.
 - 🌍 **Neuf langues** (nouvé en 0.6.5) : français, breton, nouormand (cotentinais, guèrnésiais, jèrriais, cauchois), angliais, allemand et japonais. La langue s'choisit au tout premier lancement, pis dans **Réglliages › Langue**. Chein tchi n'est pon acouo traduit s'affiche en français : à ch't heure, l'nouormand n'couvre qué les grands êcrans.
 
+Chein tchi est traduit :
+
+| Langue | Traduit |
+| :--- | ---: |
+| 🇫🇷 Français | 100 % |
+| Brezhoneg | <!-- pct:br -->100 % |
+| Cotentinais | <!-- pct:nrf-cotentin -->100 % |
+| Dgèrnésiais | <!-- pct:nrf-guernesey -->19 % |
+| Jèrriais | <!-- pct:nrf-jersey -->19 % |
+| Cauchois | <!-- pct:nrf-caux -->19 % |
+| 🇬🇧 English | <!-- pct:en -->100 % |
+| 🇩🇪 Deutsch | <!-- pct:de -->100 % |
+| 🇯🇵 日本語 | <!-- pct:ja -->100 % |
+
+
 ## 🔒 Ch'est à vous
 
 **Pon d'compte, rein d'ramassé** : favoris, ch'mîns et positions GPS restent sus vot' appareil.

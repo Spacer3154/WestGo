@@ -8,16 +8,18 @@
 // La langue est gardée dans localStorage (lue avant le démarrage des modules) ; elle est choisie au
 // tout premier lancement (écran de bienvenue) puis modifiable dans Paramètres (rechargement de l'app).
 
+// img : drapeau en image quand il n'existe pas en emoji (Bretagne, Normandie).
+// pct : part des textes traduits (vérifiée par tests/i18n.test.mjs, à mettre à jour avec les dictionnaires).
 export const LANGS = [
-  { id: 'fr', name: 'Français', hint: 'Langue d\'origine', flag: '🇫🇷', locale: 'fr-FR', speech: 'fr-FR' },
-  { id: 'br', name: 'Brezhoneg', hint: 'Breton', flag: '🏴', locale: 'br', speech: 'fr-FR', review: true },
-  { id: 'nrf-cotentin', name: 'Cotentinais', hint: 'Normand du Cotentin', flag: '🏴', locale: 'fr-FR', speech: 'fr-FR', review: true },
-  { id: 'nrf-guernesey', name: 'Dgèrnésiais', hint: 'Normand de Guernesey', flag: '🇬🇬', locale: 'fr-FR', speech: 'fr-FR', review: true },
-  { id: 'nrf-jersey', name: 'Jèrriais', hint: 'Normand de Jersey', flag: '🇯🇪', locale: 'fr-FR', speech: 'fr-FR', review: true },
-  { id: 'nrf-caux', name: 'Cauchois', hint: 'Normand du pays de Caux', flag: '🏴', locale: 'fr-FR', speech: 'fr-FR', review: true },
-  { id: 'en', name: 'English', hint: 'Anglais', flag: '🇬🇧', locale: 'en-GB', speech: 'en-GB' },
-  { id: 'de', name: 'Deutsch', hint: 'Allemand', flag: '🇩🇪', locale: 'de-DE', speech: 'de-DE' },
-  { id: 'ja', name: '日本語', hint: 'Japonais', flag: '🇯🇵', locale: 'ja-JP', speech: 'ja-JP' },
+  { id: 'fr', name: 'Français', hint: 'Langue d\'origine', flag: '🇫🇷', locale: 'fr-FR', speech: 'fr-FR', pct: 100 },
+  { id: 'br', name: 'Brezhoneg', hint: 'Breton', flag: '🏴', img: 'icons/flags/bretagne.svg', locale: 'br', speech: 'fr-FR', review: true, pct: 100 },
+  { id: 'nrf-cotentin', name: 'Cotentinais', hint: 'Normand du Cotentin', flag: '🏴', img: 'icons/flags/normandie.svg', locale: 'fr-FR', speech: 'fr-FR', review: true, pct: 100 },
+  { id: 'nrf-guernesey', name: 'Dgèrnésiais', hint: 'Normand de Guernesey', flag: '🇬🇬', locale: 'fr-FR', speech: 'fr-FR', review: true, pct: 19 },
+  { id: 'nrf-jersey', name: 'Jèrriais', hint: 'Normand de Jersey', flag: '🇯🇪', locale: 'fr-FR', speech: 'fr-FR', review: true, pct: 19 },
+  { id: 'nrf-caux', name: 'Cauchois', hint: 'Normand du pays de Caux', flag: '🏴', img: 'icons/flags/normandie.svg', locale: 'fr-FR', speech: 'fr-FR', review: true, pct: 19 },
+  { id: 'en', name: 'English', hint: 'Anglais', flag: '🇬🇧', locale: 'en-GB', speech: 'en-GB', pct: 100 },
+  { id: 'de', name: 'Deutsch', hint: 'Allemand', flag: '🇩🇪', locale: 'de-DE', speech: 'de-DE', pct: 100 },
+  { id: 'ja', name: '日本語', hint: 'Japonais', flag: '🇯🇵', locale: 'ja-JP', speech: 'ja-JP', pct: 100 },
 ];
 
 const KEY = 'westgo-lang';
@@ -67,6 +69,42 @@ if (LANG !== 'fr') {
     if (res.ok) dict = await res.json();
   } catch (e) { console.warn('Traductions indisponibles, repli sur le français', e); }
 }
+// Noms de lieux propres à une langue (docs/i18n/places/<langue>.json, facultatif) : place('CHERBOURG - Gare')
+// donne « TCHIDBOUO - Gare » en cotentinais. Insensible aux accents, à la casse et aux tirets ; les
+// majuscules du texte d'origine sont gardées.
+
+// (France, Europe… ne sont pas traduits ici : « Météo-France » doit rester tel quel.)
+const ACCENTS = { a: 'aàâä', e: 'eéèêë', i: 'iîï', o: 'oôö', u: 'uùûü', c: 'cç', y: 'yÿ' };
+export function placeRulesFrom(map) {
+  return Object.entries(map).filter(([k]) => !k.startsWith('_'))
+    .sort((a, b) => b[0].length - a[0].length)
+    .map(([fr, to]) => {
+      const body = [...fr.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()].map((ch) => {
+        if (ACCENTS[ch]) return `[${ACCENTS[ch]}${ACCENTS[ch].toUpperCase()}]`;
+        if (ch === '-' || ch === ' ') return '[- ]';
+        if (ch === "'") return "['’ ]?";
+        return ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      }).join('');
+      return [new RegExp(`(?<![\\p{L}])${body}(?![\\p{L}])`, 'giu'), to];
+    });
+}
+export function placeWith(rules, s) {
+  if (!s || !rules.length) return s;
+  for (const [re, to] of rules) {
+    s = s.replace(re, (m) => (m === m.toUpperCase() && m !== m.toLowerCase() ? to.toUpperCase() : to));
+  }
+  return s;
+}
+let placeRules = [];
+if (LANG !== 'fr' && inBrowser) {
+  try {
+    const res = await fetch(new URL(`../i18n/places/${LANG}.json`, import.meta.url));
+    if (res.ok) placeRules = placeRulesFrom(await res.json());
+  } catch (e) { console.warn('Noms de lieux indisponibles', e); }
+}
+/** Nom de lieu dans la langue choisie (communes, départements) ; inchangé sans traduction connue. */
+export const place = (s) => placeWith(placeRules, s);
+
 if (inBrowser) document.documentElement.lang = current.locale.split('-')[0] === 'br' ? 'br' : LANG.startsWith('nrf') ? 'nrf' : current.locale;
 
 /** Traduit un texte français ; {0}, {1}… sont remplacés par les arguments suivants. */

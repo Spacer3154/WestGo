@@ -78,6 +78,20 @@ Es gibt zwei Versionen mit demselben Code:
 - Benachrichtigungen, Android Auto und Sprachansagen folgen der gewählten Sprache (französische Stimme für Bretonisch und Normannisch, da Android keine eigene Stimme dafür hat).
 - Noch nicht übersetzte Texte erscheinen auf Französisch. Die Übersetzungen ins **Bretonische** und vor allem ins **Normannische** sind erste Entwürfe, die **von Muttersprachlern geprüft werden sollten**; Normannisch deckt bisher nur die wichtigsten Bildschirme ab. Korrekturen sind willkommen (Dateien `docs/i18n/*.json`).
 
+**Stand der Übersetzungen** (Anteil der übersetzten App-Texte, auch unter **Einstellungen › Sprache** angezeigt):
+
+| Sprache | Übersetzt |
+| :--- | ---: |
+| 🇫🇷 Français | 100 % |
+| Brezhoneg | <!-- pct:br -->100 % |
+| Cotentinais | <!-- pct:nrf-cotentin -->100 % |
+| Dgèrnésiais | <!-- pct:nrf-guernesey -->19 % |
+| Jèrriais | <!-- pct:nrf-jersey -->19 % |
+| Cauchois | <!-- pct:nrf-caux -->19 % |
+| 🇬🇧 English | <!-- pct:en -->100 % |
+| 🇩🇪 Deutsch | <!-- pct:de -->100 % |
+| 🇯🇵 日本語 | <!-- pct:ja -->100 % |
+
 ### ⭐ Favoriten und Komfort
 - **Favoriten** und letzte Suchen auf dem Gerät gespeichert, mit **Export / Import** als JSON.
 - **Helles oder dunkles Design** je nach Einstellung des Telefons.

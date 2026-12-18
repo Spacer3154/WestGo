@@ -6,7 +6,7 @@
 //  - APK Android : plugin natif « Vigilance », qui vérifie aussi en arrière-plan (app fermée) ;
 //  - navigateur : notification du service worker, quand l'app est ouverte et l'autorisation donnée.
 import { getSetting, setSetting } from './db.js';
-import { t as _t, LANG, LOCALE } from './i18n.js';
+import { t as _t, LANG, LOCALE, place } from './i18n.js';
 
 export const VIGILANCE_URL = 'https://raw.githubusercontent.com/spacer3154/westgo/realtime/vigilance.json';
 const REVERSE = 'https://data.geopf.fr/geocodage/reverse';
@@ -114,9 +114,9 @@ export function periodLabel(p) {
 
 export function notificationText(v) {
   const lvl = LEVELS[v.level];
-  const what = v.phenomena.map((p) => p.name).join(', ');
+  const what = v.phenomena.map((p) => _t(p.name)).join(', ');
   return {
-    title: _t('Vigilance {0} — {1}', lvl.color, v.name),
+    title: _t('Vigilance {0} — {1}', lvl.color, place(v.name)),
     body: what ? `${lvl.message} (${what})` : lvl.message,
   };
 }
