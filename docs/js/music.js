@@ -193,17 +193,47 @@ export function miniPlayer({ href = '#/musique', hideIdle = true, cls = '' } = {
 
 /**
  * Pose le mini-lecteur dans le guidage (transports ou voiture) si le réglage le permet.
- * Renvoie { destroy } tout de suite ; le lecteur apparaît quand le module et le réglage sont lus.
+ * Avec une carte (host > .itin-map) : un bouton « musique » en haut à droite de la carte ouvre ou ferme
+ * le lecteur, posé sous le bouton ; sinon le lecteur reste dans le panneau (slot).
+ * Renvoie { destroy } tout de suite ; le bouton ou le lecteur apparaît quand le module et le réglage sont lus.
  */
-export function mountGuideMusic(slot) {
+export function mountGuideMusic(slot, host = null) {
   let p = null;
   let dead = false;
+  let off = () => {};
+  const extra = [];
   musicInGuide().then((on) => {
     if (!on || dead) return;
-    p = miniPlayer({ href: null, cls: 'mp-guide' });
-    slot.replaceChildren(p.el);
+    const holder = host?.querySelector(':scope > .itin-map');
+    if (!holder) {
+      p = miniPlayer({ href: null, cls: 'mp-guide' });
+      slot.replaceChildren(p.el);
+      return;
+    }
+    p = miniPlayer({ href: null, hideIdle: false, cls: 'mp-guide' });
+    const pop = h('div.guide-musicpop', { hidden: true }, p.el);
+    const btn = h('button.guide-musicbtn', {
+      type: 'button', 'aria-expanded': 'false', 'aria-label': _t('Lecteur de musique'), title: _t('Lecteur de musique'),
+      onclick: () => {
+        pop.hidden = !pop.hidden;
+        btn.classList.toggle('on', !pop.hidden);
+        btn.setAttribute('aria-expanded', String(!pop.hidden));
+      },
+    }, icon('music', { size: 22 }));
+    // petit point quand la musique joue, lecteur fermé ou non
+    off = onMusic((st) => btn.classList.toggle('playing', !!st?.playing));
+    holder.append(btn, pop);
+    extra.push(btn, pop);
   });
-  return { destroy() { dead = true; p?.destroy(); slot.replaceChildren(); } };
+  return {
+    destroy() {
+      dead = true;
+      off();
+      p?.destroy();
+      slot.replaceChildren();
+      extra.forEach((el) => el.remove());
+    },
+  };
 }
 
 // ---------------------------------------------------------------- écran « Musique » (#/musique)

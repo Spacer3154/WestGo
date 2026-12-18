@@ -439,14 +439,16 @@ final class GuidanceTracker {
                 int[] st = s.pts.length >= 2 ? stopState(s) : new int[] { 0, 1, 0 };
                 int n = s.pts.length;
                 boolean here = st[1] == 1 && st[0] == n - 1;
+                // « prochain arrêt » seulement une fois reparti de l'avant-dernier arrêt (pas pendant l'arrêt)
+                boolean soon = !here && st[2] <= 1 && st[1] == 0;
                 if (here) {
                     title = I18n.t("Descendez ici : {0}.", s.name).replaceAll("\\.$", "");
                     big = "Descendez";
                 } else {
-                    title = st[2] <= 1 ? I18n.t("Descendez au prochain arrêt : {0}.", s.name).replaceAll("\\.$", "") : I18n.t("Descente à {0}", s.name);
-                    big = st[2] <= 1 ? I18n.t("Prochain arrêt") : I18n.t("{0} arrêt{1}", st[2], st[2] > 1 ? "s" : "");
+                    title = soon ? I18n.t("Descendez au prochain arrêt : {0}.", s.name).replaceAll("\\.$", "") : I18n.t("Descente à {0}", s.name);
+                    big = soon ? I18n.t("Prochain arrêt") : I18n.t("{0} arrêt{1}", st[2], st[2] > 1 ? "s" : "");
                 }
-                if (here || st[2] <= 1) {
+                if (here || soon) {
                     alert("alight-" + i, here ? I18n.t("Descendez ici : {0}.", s.name) : I18n.t("Descendez au prochain arrêt : {0}.", s.name), true);
                 } else if (st[2] == 2) {
                     alert("soon-" + i, I18n.t("Préparez-vous : descente dans deux arrêts, à {0}.", s.name), false);

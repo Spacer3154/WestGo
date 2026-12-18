@@ -423,7 +423,7 @@ class CarGuidance {
     this.followBtn = h('button', { class: 'guide-tool', type: 'button', 'aria-label': _t('Recentrer'), title: _t('Recentrer'), onclick: () => { this.follow = true; this.drawMe(true); } }, '◎');
     // lecteur de musique (APK, réglage « Afficher le lecteur pendant le guidage »)
     this.musicSlot = h('div', { class: 'guide-music' });
-    this.music = mountGuideMusic(this.musicSlot);
+    this.music = mountGuideMusic(this.musicSlot, this.host);
     this.panel = h('div', { class: 'guide cg' },
       h('div', { class: 'cg-man' }, this.arrowEl, h('div', { class: 'cg-man-main' }, this.distEl, this.textEl, this.thenEl)),
       this.hookBanner,
