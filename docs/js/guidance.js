@@ -1177,7 +1177,9 @@ class Guidance {
       const { next, atStop, left, n } = this.stopState();
       const here = atStop && next === n - 1;
       m.icon = this.ui.ICON[s.leg.route.type] || '🚌';
-      const alight = here || left <= 1;
+      // « Descendez au prochain arrêt » seulement une fois reparti de l'avant-dernier arrêt :
+      // annoncé pendant l'arrêt précédent, ça faisait croire qu'il fallait descendre tout de suite
+      const alight = here || (left <= 1 && !atStop);
       if (alight) {
         // descente : la consigne en titre, le nom de l'arrêt en grand, une seule fois
         m.title = here ? _t('Descendez ici') : _t('Descendez au prochain arrêt');
@@ -1217,12 +1219,12 @@ class Guidance {
       if (here) {
         m.tone = 'alert';
         this.alert(`alight-${this.i}`, _t('Descendez ici : {0}.', s.target.name), { strong: true });
-      } else if (left <= 1) {
+      } else if (alight) {
         m.tone = 'alert';
         this.alert(`alight-${this.i}`, _t('Descendez au prochain arrêt : {0}.', s.target.name), { strong: true });
-      } else if (left === 2) {
+      } else if (left <= 2) {
         m.tone = 'warn';
-        this.alert(`soon-${this.i}`, _t('Préparez-vous : descente dans deux arrêts, à {0}.', s.target.name));
+        if (left === 2) this.alert(`soon-${this.i}`, _t('Préparez-vous : descente dans deux arrêts, à {0}.', s.target.name));
       }
     } else {
       m.icon = '🏁';
