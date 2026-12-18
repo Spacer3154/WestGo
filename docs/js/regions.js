@@ -68,7 +68,9 @@ export function regionTexts() {
     ] },
     28: { title: _t('🐄 Seyis es Bienvnuns en Normandie !'), bodies: [
       _t('P\'têt ben qu\'oui, p\'têt ben qu\'non… mais le camembert, lui, c\'est sûr. Les vaches vous regardent passer.'),
-      _t('Dans le Cotentin, on ne fait rien comme les autres : on s\'y croit sur une île, Cherbourg se dit Tchidbouo, on voit Aurigny depuis la Hague, et Paris, c\'est loin. Bien plus loin que Jersey.'),
+      _t('Si vous êtes dans le Cotentin, vous êtes sur « la presqu\'île » : ici, on « monte en France » en passant Carentan, la pluie tombe à l\'horizontale et le vent de la Hague décoiffe même les chauves. Le Cotentin ne fait rien comme les autres, et il assume.'),
+      _t('Ici, un vrai camembert se sent avant de se voir : s\'il ne pue pas, c\'est qu\'il est mort. Et attention, le Bon Mayennais et le Président sont des hérésies. Au lait cru et moulé à la louche, ou rien.'),
+      _t('En Normandie, l\'armoire à alcools est un meuble porteur : calva, pommeau, poiré et la goutte du grand-père. Le trou normand n\'est pas une pause, c\'est une religion. (Avec modération, même ici.)'),
       _t('Terre des Vikings, de Guillaume le Conquérant et des pommes. Ici on a conquis l\'Angleterre, ne l\'oubliez pas.'),
       _t('Petit rappel : Jersey et Guernesey sont normandes et quasi indépendantes depuis 800 ans. Les Bretons, eux, en parlent encore autour d\'une bolée de cidre.'),
     ] },
