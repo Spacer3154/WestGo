@@ -4,7 +4,7 @@
 //  - APK Android : plugin natif « Vigilance » (RegionNotifier.java), qui garde la dernière région vue et
 //    vérifie aussi en arrière-plan, app fermée, avec la vigilance (toutes les 30 minutes environ) ;
 //  - navigateur : notification du service worker, quand l'app est ouverte et l'autorisation donnée.
-// Jersey et Guernesey, sans département, sont reconnues à leur emprise. Un message est tiré au sort parmi
+// Jersey, Sercq et Guernesey, sans département, sont reconnues à leur emprise. Un message est tiré au sort parmi
 // plusieurs par région. Le premier passage ne fait que retenir la région ; en mer ou à l'étranger, rien ne change.
 import { getSetting, setSetting } from './db.js';
 import { t as _t } from './i18n.js';
@@ -33,13 +33,14 @@ export const DEPT_REGION = Object.fromEntries(
 export const regionOf = (dept) => (dept && DEPT_REGION[dept]) || null;
 
 // Îles Anglo-Normandes : pas de département (dépendances de la Couronne britannique), reconnues à leur
-// emprise quand la position n'a pas de département. Bailliage de Guernesey : Guernesey, Aurigny, Sercq, Herm.
+// emprise quand la position n'a pas de département. Sercq, à part ; bailliage de Guernesey : Guernesey, Aurigny, Herm.
 export const ISLANDS = [
   { code: 'JE', s: 49.15, w: -2.27, n: 49.3, e: -1.9 },
+  { code: 'SQ', s: 49.4, w: -2.4, n: 49.45, e: -2.33 }, // Sercq (et Brecqhou), avant le reste du bailliage
   { code: 'GG', s: 49.38, w: -2.72, n: 49.76, e: -2.15 },
 ];
 
-/** Région de la position : celle du département, sinon Jersey / Guernesey, sinon null (en mer, étranger…). */
+/** Région de la position : celle du département, sinon Jersey / Sercq / Guernesey, sinon null (en mer, étranger…). */
 export function regionAt(pos, dept) {
   if (dept) return regionOf(dept);
   if (!pos) return null;
@@ -67,7 +68,9 @@ export function regionTexts() {
     ] },
     28: { title: _t('🐄 Seyis es Bienvnuns en Normandie !'), bodies: [
       _t('P\'têt ben qu\'oui, p\'têt ben qu\'non… mais le camembert, lui, c\'est sûr. Les vaches vous regardent passer.'),
-      _t('Ici, la crème est un légume et le calva un digestif obligatoire. Le trou normand vous attend.'),
+      _t('Si vous êtes dans le Cotentin, vous êtes sur « la presqu\'île » : ici, on « monte en France » en passant Carentan, la pluie tombe à l\'horizontale et le vent de la Hague décoiffe même les chauves. Le Cotentin ne fait rien comme les autres, et il assume.'),
+      _t('Ici, un vrai camembert se sent avant de se voir : s\'il ne pue pas, c\'est qu\'il est mort. Et attention, le Bon Mayennais et le Président sont des hérésies. Au lait cru et moulé à la louche, ou rien.'),
+      _t('En Normandie, l\'armoire à alcools est un meuble porteur : calva, pommeau, poiré et la goutte du grand-père. Du coup, les gendarmes font souffler dans le ballon à toute heure, du jour comme de la nuit. Le trou normand, oui ; au volant, non.'),
       _t('Terre des Vikings, de Guillaume le Conquérant et des pommes. Ici on a conquis l\'Angleterre, ne l\'oubliez pas.'),
       _t('Petit rappel : Jersey et Guernesey sont normandes et quasi indépendantes depuis 800 ans. Les Bretons, eux, en parlent encore autour d\'une bolée de cidre.'),
     ] },
@@ -116,15 +119,20 @@ export function regionTexts() {
       _t('Sur l\'île de Beauté, les cochons se promènent en liberté et les panneaux sont… décorés. Ne vous vexez pas.'),
       _t('Ici, on prend le temps : le GPS dit 40 minutes, la route de montagne dit une heure et demie.'),
     ] },
-    JE: { title: _t('🇯🇪 Bienvenue à Jersey !'), bodies: [
+    JE: { title: _t('🇯🇪 Séyiz les beinv\'nus à Jèrri !'), bodies: [
       _t('Techniquement, vous n\'êtes ni au Royaume-Uni ni en France : Jersey est une dépendance de la Couronne, quasi indépendante… et normande dans l\'âme.'),
       _t('Ici, on trinque à « Le Roi, notre Duc » : le souverain britannique y est duc de Normandie. Les Normands du continent attendent toujours qu\'on leur rende l\'île.'),
       _t('Jersey imprime ses billets, vote ses lois et parle encore jèrriais. Pas tout à fait anglaise, pas tout à fait française : normande, tout simplement.'),
     ] },
-    GG: { title: _t('🇬🇬 Bienvenue à Guernesey !'), bodies: [
+    GG: { title: _t('🇬🇬 Bian v\'nus à Guernési !'), bodies: [
       _t('Ni Royaume-Uni, ni Union européenne : le bailliage de Guernesey fait ses propres lois, sous l\'œil de son duc de Normandie, qui porte aussi la couronne d\'Angleterre.'),
       _t('Victor Hugo y a passé quinze ans d\'exil. Vous êtes juste de passage, mais la clameur de haro, vieux recours normand, marche toujours ici en cas de besoin.'),
       _t('Avec Jersey, dernier morceau du duché de Normandie : ici, le duc de Normandie, c\'est le roi. C\'est donc la Normandie qui a gardé l\'Angleterre, pas l\'inverse.'),
+    ] },
+    SQ: { title: _t('🐴 Bienvenue à Sercq !'), bodies: [
+      _t('Ici, pas de voitures : on circule à vélo, en calèche ou en tracteur. Jusqu\'en 2008, Sercq était le dernier État féodal d\'Europe, avec son Seigneur. Ralentissez, vous êtes au Moyen Âge (en mieux).'),
+      _t('Sercq parle normand, elle aussi : le sercquiais, apporté de Jersey par une quarantaine de familles au XVIe siècle. Il ne reste qu\'une poignée de locuteurs, alors un linguiste tchèque l\'apprend aux enfants.'),
+      _t('Première île au monde labellisée « ciel étoilé » : pas d\'éclairage public, des étoiles à la pelle. Et longtemps, seul le Seigneur avait le droit d\'élever des pigeons. Ne posez pas de questions.'),
     ] },
   };
 }

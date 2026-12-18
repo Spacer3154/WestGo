@@ -53,7 +53,7 @@ final class RegionNotifier {
     }
 
     /**
-     * Région d'une position (arrière-plan) : celle du département, sinon Jersey / Guernesey d'après l'emprise
+     * Région d'une position (arrière-plan) : celle du département, sinon Jersey / Sercq / Guernesey d'après l'emprise
      * quand le département est inconnu. Vide en mer, à l'étranger ou sans position.
      */
     static String regionFor(Context ctx, String dept, boolean hasLoc, double lat, double lon) {

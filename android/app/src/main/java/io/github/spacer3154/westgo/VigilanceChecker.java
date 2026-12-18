@@ -61,7 +61,7 @@ final class VigilanceChecker {
         if (!vigilance && !RegionNotifier.enabled(ctx)) return 0;
         if (useLocation) {
             updateDeptFromLocation(ctx, p);
-            // changement de région, même vigilance coupée (Jersey / Guernesey : sans département, d'après la position)
+            // changement de région, même vigilance coupée (îles Anglo-Normandes : sans département, d'après la position)
             RegionNotifier.check(ctx, RegionNotifier.regionFor(ctx, p.getString("dept", ""),
                 p.contains("locLat"), p.getFloat("locLat", 0), p.getFloat("locLon", 0)));
         }
