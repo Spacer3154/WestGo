@@ -114,7 +114,7 @@ export function periodLabel(p) {
 
 export function notificationText(v) {
   const lvl = LEVELS[v.level];
-  const what = v.phenomena.map((p) => p.name).join(', ');
+  const what = v.phenomena.map((p) => _t(p.name)).join(', ');
   return {
     title: _t('Vigilance {0} — {1}', lvl.color, v.name),
     body: what ? `${lvl.message} (${what})` : lvl.message,

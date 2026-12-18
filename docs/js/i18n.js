@@ -8,16 +8,17 @@
 // La langue est gardée dans localStorage (lue avant le démarrage des modules) ; elle est choisie au
 // tout premier lancement (écran de bienvenue) puis modifiable dans Paramètres (rechargement de l'app).
 
+// pct : part des textes traduits (vérifiée par tests/i18n.test.mjs, à mettre à jour avec les dictionnaires).
 export const LANGS = [
-  { id: 'fr', name: 'Français', hint: 'Langue d\'origine', flag: '🇫🇷', locale: 'fr-FR', speech: 'fr-FR' },
-  { id: 'br', name: 'Brezhoneg', hint: 'Breton', flag: '🏴', locale: 'br', speech: 'fr-FR', review: true },
-  { id: 'nrf-cotentin', name: 'Cotentinais', hint: 'Normand du Cotentin', flag: '🏴', locale: 'fr-FR', speech: 'fr-FR', review: true },
-  { id: 'nrf-guernesey', name: 'Dgèrnésiais', hint: 'Normand de Guernesey', flag: '🇬🇬', locale: 'fr-FR', speech: 'fr-FR', review: true },
-  { id: 'nrf-jersey', name: 'Jèrriais', hint: 'Normand de Jersey', flag: '🇯🇪', locale: 'fr-FR', speech: 'fr-FR', review: true },
-  { id: 'nrf-caux', name: 'Cauchois', hint: 'Normand du pays de Caux', flag: '🏴', locale: 'fr-FR', speech: 'fr-FR', review: true },
-  { id: 'en', name: 'English', hint: 'Anglais', flag: '🇬🇧', locale: 'en-GB', speech: 'en-GB' },
-  { id: 'de', name: 'Deutsch', hint: 'Allemand', flag: '🇩🇪', locale: 'de-DE', speech: 'de-DE' },
-  { id: 'ja', name: '日本語', hint: 'Japonais', flag: '🇯🇵', locale: 'ja-JP', speech: 'ja-JP' },
+  { id: 'fr', name: 'Français', hint: 'Langue d\'origine', flag: '🇫🇷', locale: 'fr-FR', speech: 'fr-FR', pct: 100 },
+  { id: 'br', name: 'Brezhoneg', hint: 'Breton', flag: '🏴', locale: 'br', speech: 'fr-FR', review: true, pct: 100 },
+  { id: 'nrf-cotentin', name: 'Cotentinais', hint: 'Normand du Cotentin', flag: '🏴', locale: 'fr-FR', speech: 'fr-FR', review: true, pct: 100 },
+  { id: 'nrf-guernesey', name: 'Dgèrnésiais', hint: 'Normand de Guernesey', flag: '🇬🇬', locale: 'fr-FR', speech: 'fr-FR', review: true, pct: 19 },
+  { id: 'nrf-jersey', name: 'Jèrriais', hint: 'Normand de Jersey', flag: '🇯🇪', locale: 'fr-FR', speech: 'fr-FR', review: true, pct: 19 },
+  { id: 'nrf-caux', name: 'Cauchois', hint: 'Normand du pays de Caux', flag: '🏴', locale: 'fr-FR', speech: 'fr-FR', review: true, pct: 19 },
+  { id: 'en', name: 'English', hint: 'Anglais', flag: '🇬🇧', locale: 'en-GB', speech: 'en-GB', pct: 100 },
+  { id: 'de', name: 'Deutsch', hint: 'Allemand', flag: '🇩🇪', locale: 'de-DE', speech: 'de-DE', pct: 100 },
+  { id: 'ja', name: '日本語', hint: 'Japonais', flag: '🇯🇵', locale: 'ja-JP', speech: 'ja-JP', pct: 100 },
 ];
 
 const KEY = 'westgo-lang';

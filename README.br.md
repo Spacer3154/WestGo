@@ -79,6 +79,20 @@ Div stumm zo, gant an hevelep kod :
 - Ar c'hemennadennoù, Android Auto hag ar c'hemennoù dre vouezh a heuilh ar yezh dibabet (mouezh c'hallek evit ar brezhoneg hag an normanteg, rak n'eus mouezh ebet evito war Android).
 - An testennoù n'int ket troet c'hoazh a vez diskouezet e galleg. Troidigezhioù kentañ eo ar re **e brezhoneg** ha dreist-holl **e normanteg**, hag a **zle bezañ adlennet gant komzerien** ; an normanteg ne ra nemet gant ar skrammoù pennañ evit ar mare. Degemeret mat ar reizhadennoù (restroù `docs/i18n/*.json`).
 
+**Araokadur an troidigezhioù** (lodenn eus testennoù an arload troet, diskouezet ivez e **Arventennoù › Yezh**) :
+
+| Yezh | Troet |
+| :--- | ---: |
+| 🇫🇷 Français | 100 % |
+| Brezhoneg | <!-- pct:br -->100 % |
+| Cotentinais | <!-- pct:nrf-cotentin -->100 % |
+| Dgèrnésiais | <!-- pct:nrf-guernesey -->19 % |
+| Jèrriais | <!-- pct:nrf-jersey -->19 % |
+| Cauchois | <!-- pct:nrf-caux -->19 % |
+| 🇬🇧 English | <!-- pct:en -->100 % |
+| 🇩🇪 Deutsch | <!-- pct:de -->100 % |
+| 🇯🇵 日本語 | <!-- pct:ja -->100 % |
+
 ### ⭐ Muiañ-karet ha aezamant
 - **Muiañ-karet** ha klaskoù nevez miret war ar benveg, gant **ezporzhiañ / enporzhiañ** e JSON.
 - **Neuz sklaer pe teñval** hervez arventennoù ar pellgomz.

@@ -439,13 +439,13 @@ function vigilanceBanner(v) {
   const lvl = LEVELS[v.level];
   const time = (d) => d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
   const list = (items) => items.map((p) => h('li', h('span', { 'aria-hidden': 'true' }, phenomenonEmoji(p.id)), ' ',
-    h('strong', p.name), p.level !== v.level ? ` (${LEVELS[p.level].color})` : '', ` · ${periodLabel(p)}`));
+    h('strong', _t(p.name)), p.level !== v.level ? ` (${LEVELS[p.level].color})` : '', ` · ${periodLabel(p)}`));
   const tomorrow = v.tomorrow && (v.tomorrow.level > 1 || v.level > 1) && v.tomorrow.level !== v.level
     ? h('p.vigil-more', _t('Demain : vigilance {0}', LEVELS[v.tomorrow.level].color),
-      v.tomorrow.phenomena.length ? ` (${v.tomorrow.phenomena.map((p) => p.name).join(', ')})` : '', '.')
+      v.tomorrow.phenomena.length ? ` (${v.tomorrow.phenomena.map((p) => _t(p.name)).join(', ')})` : '', '.')
     : null;
   const coast = v.coast
-    ? h('p.vigil-more', _t('Littoral : vigilance {0} ({1}).', LEVELS[v.coast.level].color, v.coast.phenomena.map((p) => p.name).join(', ')))
+    ? h('p.vigil-more', _t('Littoral : vigilance {0} ({1}).', LEVELS[v.coast.level].color, v.coast.phenomena.map((p) => _t(p.name)).join(', ')))
     : null;
   return h(`div.vigil.vigil-${lvl.key}`, { role: 'status' },
     h('div.vigil-head', h('span.vigil-dot'), h('strong', _t('Vigilance {0}', lvl.color)), h('span.vigil-where', `${v.name} (${v.dept})`)),
@@ -1934,7 +1934,8 @@ function languageList(onPick) {
   return h('div.lang-list', { role: 'radiogroup', 'aria-label': _t('Langue') }, LANGS.map((l) => h('button.lang-item', {
     type: 'button', role: 'radio', lang: l.locale, 'aria-checked': String(l.id === LANG), class: l.id === LANG ? 'lang-item active' : 'lang-item',
     onclick: () => onPick(l.id),
-  }, h('span.lang-flag', { 'aria-hidden': 'true' }, l.flag), h('span.lang-name', h('strong', l.name), h('span.small.muted', l.hint)))));
+  }, h('span.lang-flag', { 'aria-hidden': 'true' }, l.flag), h('span.lang-name', h('strong', l.name), h('span.small.muted', _t(l.hint)),
+    h('span.lang-pct', _t('{0} % traduit', l.pct))))));
 }
 
 // Tout premier lancement : choix de la langue avant d'ouvrir l'app (titre affiché dans plusieurs langues).

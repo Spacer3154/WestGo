@@ -85,6 +85,20 @@ It comes in two versions built from the same code:
 - Notifications, Android Auto and voice announcements follow the chosen language (French voice for Breton and Norman, as Android has no dedicated voice).
 - Any text not yet translated is shown in French. The **Breton** and especially the **Norman** translations are first drafts that **need review by native speakers**: **Cotentinais** is now fully translated (Fernand Lechanteur's spelling, based on the Magène dictionary); the other Norman varieties cover the main screens only. Corrections are welcome (`docs/i18n/*.json` files).
 
+**Translation progress** (share of the app's texts translated, also shown in **Settings › Language**):
+
+| Language | Translated |
+| :--- | ---: |
+| 🇫🇷 Français | 100 % |
+| Brezhoneg | <!-- pct:br -->100 % |
+| Cotentinais | <!-- pct:nrf-cotentin -->100 % |
+| Dgèrnésiais | <!-- pct:nrf-guernesey -->19 % |
+| Jèrriais | <!-- pct:nrf-jersey -->19 % |
+| Cauchois | <!-- pct:nrf-caux -->19 % |
+| 🇬🇧 English | <!-- pct:en -->100 % |
+| 🇩🇪 Deutsch | <!-- pct:de -->100 % |
+| 🇯🇵 日本語 | <!-- pct:ja -->100 % |
+
 ### ⭐ Favourites and comfort
 - **Favourites** and recent searches stored on the device, with JSON **export / import**.
 - **Light or dark theme** following your phone's setting.
