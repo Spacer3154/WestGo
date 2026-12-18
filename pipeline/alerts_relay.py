@@ -28,7 +28,7 @@ import urllib.request
 import uuid
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -381,13 +381,14 @@ def _scrape_text(s: str) -> str:
     return re.sub(r"[ \t]+\n", "\n", htmllib.unescape(s)).strip()
 
 
-def _scrape_unix(d: str, t: str | None) -> int | None:
+def _scrape_unix(d: str, t: str | None, tz=None) -> int | None:
+    """Date « jj/mm/aaaa » + heure « hh:mm », en heure de Paris par défaut."""
     try:
         base = datetime.strptime(d, "%d/%m/%Y")
     except ValueError:
         return None
     hh, mm = (int(x) for x in t.split(":")) if t else (0, 0)
-    return int(base.replace(hour=hh, minute=mm, tzinfo=PARIS_TZ).timestamp())
+    return int(base.replace(hour=hh, minute=mm, tzinfo=tz or PARIS_TZ).timestamp())
 
 
 def build_route_map(routes: list[dict]) -> dict[str, str]:
@@ -435,9 +436,12 @@ def parse_scrape(html: str, route_map: dict[str, str]) -> list[dict]:
         if mp:
             md = re.search(r"du\s*(\d{2}/\d{2}/\d{4})\s*(?:à\s*(\d{2}:\d{2}))?\s*"
                            r"au\s*(\d{2}/\d{2}/\d{4})\s*(?:à\s*(\d{2}:\d{2}))?", _scrape_text(mp.group(1)))
+            # la « Période d'application » du portail Instant System est en UTC (« du 27/11 à 23:00 »
+            # pour des travaux « du samedi 28 novembre », incident de 12h15 affiché « du 18/12 à 11:15 »),
+            # alors que sa « Mise à jour » est en heure de Paris
             if md:
-                start = _scrape_unix(md.group(1), md.group(2))
-                end = _scrape_unix(md.group(3), md.group(4))
+                start = _scrape_unix(md.group(1), md.group(2), timezone.utc)
+                end = _scrape_unix(md.group(3), md.group(4), timezone.utc)
         md2 = re.search(r'<p class="is-Disruptions-Details-Problems-Item">(.*?)</p>', p, re.S)
         text = _scrape_text(md2.group(1)) if md2 else ""
         codes = [c.strip() for c in re.findall(

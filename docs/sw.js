@@ -20,6 +20,7 @@ const SHELL = [
   'js/ui.js',
   'js/update.js',
   'js/alerts.js',
+  'js/alertdates.js',
   'js/realtime.js',
   'js/itinerary.js',
   'js/guidance.js',

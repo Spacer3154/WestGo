@@ -182,7 +182,9 @@ class ScrapeTest(unittest.TestCase):
         self.assertEqual(cap["routes"], ["ATOUMOD029:Line:2:LOC", "ATOUMOD029:Line:3:LOC"])
         self.assertEqual((cap["cause"], cap["effect"]), ("CONSTRUCTION", "DETOUR"))
         self.assertEqual(cap["text"], "La ligne 2 sera déviée.")  # <p>, pas le <li> « Travaux »
-        self.assertTrue(cap["start"] and cap["end"] and cap["start"] < cap["end"])
+        # période du portail en UTC : 27/11/2026 23:00 UTC = samedi 28 novembre 00:00 à Paris
+        self.assertEqual(cap["start"], 1795820400)
+        self.assertTrue(cap["start"] < cap["end"])
         self.assertEqual(cap["entities"],
                          [{"route": "ATOUMOD029:Line:2:LOC", "stop": None},
                           {"route": "ATOUMOD029:Line:3:LOC", "stop": None}])
