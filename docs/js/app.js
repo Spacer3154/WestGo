@@ -24,7 +24,7 @@ import {
 import { h, icon, badge, badges, waitLabel, isMajorType, isTramType, setDisruptedRoutes } from './ui.js';
 import { t as _t, DEC, LOCALE, LANG, LANGS, LANG_INFO, langChosen, setLang, place as placeName } from './i18n.js';
 
-const VERSION = '0.6.8';
+const VERSION = '0.6.9';
 
 // replaceChildren/append affichent « null » pour un enfant absent : on ignore null, undefined et false.
 for (const proto of [Element.prototype, DocumentFragment.prototype]) {

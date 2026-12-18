@@ -113,6 +113,10 @@
 .itin-host.guiding > .itin-map { flex: 1; min-height: 35vh; }
 .guide { position: relative; flex: none; max-height: 58vh; overflow-y: auto; background: var(--itin-bg, var(--bg, #fff)); color: var(--fg, #0b1526);
   border-radius: 18px 18px 0 0; box-shadow: 0 -4px 16px rgba(5,21,47,.18); padding: 10px 14px calc(14px + env(safe-area-inset-bottom)); display: grid; gap: 10px; }
+/* une seule colonne à la largeur de l'écran : un contenu large (titre du morceau dans le lecteur de musique,
+   noms d'arrêts sans espace…) ne doit pas élargir le panneau ni le faire défiler de côté */
+.guide { grid-template-columns: minmax(0, 1fr); overflow-x: hidden; }
+.guide > * { min-width: 0; }
 .guide button { font: inherit; cursor: pointer; }
 .guide-bar { display: flex; align-items: center; gap: 6px; }
 .guide-count { flex: 1; text-align: center; font-size: .85rem; color: var(--muted, #5b6b80); }
