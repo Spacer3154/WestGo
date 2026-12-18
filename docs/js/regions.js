@@ -69,6 +69,7 @@ export function regionTexts() {
       _t('P\'têt ben qu\'oui, p\'têt ben qu\'non… mais le camembert, lui, c\'est sûr. Les vaches vous regardent passer.'),
       _t('Ici, la crème est un légume et le calva un digestif obligatoire. Le trou normand vous attend.'),
       _t('Terre des Vikings, de Guillaume le Conquérant et des pommes. Ici on a conquis l\'Angleterre, ne l\'oubliez pas.'),
+      _t('Petit rappel : Jersey et Guernesey sont normandes et quasi indépendantes depuis 800 ans. Les Bretons, eux, en parlent encore autour d\'une bolée de cidre.'),
     ] },
     32: { title: _t('🍟 Bienvenue dans les Hauts-de-France !'), bodies: [
       _t('Des frites, des beffrois et des carillons : ici, le soleil, il est dans les cœurs.'),
