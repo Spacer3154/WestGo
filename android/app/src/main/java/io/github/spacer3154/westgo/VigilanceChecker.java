@@ -57,10 +57,17 @@ final class VigilanceChecker {
     /** Vérifie et notifie si besoin. useLocation : tenter la dernière position connue du téléphone. Renvoie le niveau, ou 0. */
     static synchronized int run(Context ctx, boolean useLocation) {
         SharedPreferences p = prefs(ctx);
-        if (!p.getBoolean("enabled", true)) return 0;
+        boolean vigilance = p.getBoolean("enabled", true);
+        if (!vigilance && !RegionNotifier.enabled(ctx)) return 0;
+        if (useLocation) {
+            updateDeptFromLocation(ctx, p);
+            // changement de région, même vigilance coupée (Jersey / Guernesey : sans département, d'après la position)
+            RegionNotifier.check(ctx, RegionNotifier.regionFor(ctx, p.getString("dept", ""),
+                p.contains("locLat"), p.getFloat("locLat", 0), p.getFloat("locLon", 0)));
+        }
+        if (!vigilance) return 0;
         String url = p.getString("url", null);
         if (url == null) return 0;
-        if (useLocation) updateDeptFromLocation(ctx, p);
         String dept = p.getString("dept", "");
         if (dept.isEmpty()) return 0;
         try {

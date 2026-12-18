@@ -8,6 +8,7 @@
 // Et pour l'affichage, les alertes qui concernent vraiment un tronçon emprunté (legAlerts).
 
 import { closedStops, isStopClosed } from './alerts.js';
+import { activeDuring } from './alertdates.js';
 import { normalize } from './data.js';
 
 const NOISE = new Set(['ADDITIONAL_SERVICE', 'NO_EFFECT']);
@@ -50,7 +51,7 @@ export function serviceEndsAt(a) {
 
 /** Alertes actives sur [fromSec, toSec] (secondes Unix), marquées « en cours » pour closedStops. */
 export function activeBetween(alerts, fromSec, toSec) {
-  return (alerts || []).filter((a) => (!a.start || a.start <= toSec) && (!a.end || a.end > fromSec)).map((a) => ({ ...a, current: true }));
+  return (alerts || []).filter((a) => activeDuring(a, fromSec, toSec)).map((a) => ({ ...a, current: true }));
 }
 
 const routesOf = (a) => new Set([...(a.routes || []), ...(a.entities || []).map((e) => e.route).filter(Boolean)]);
@@ -142,7 +143,7 @@ export function legAlerts(graph, leg, alerts, day) {
   return alerts.filter((a) => {
     if (NOISE.has(a.effect)) return false;
     if (!routesOf(a).has(leg.route.id)) return false;
-    if ((a.start && a.start > toSec) || (a.end && a.end <= fromSec)) return false;
+    if (!activeDuring(a, fromSec, toSec)) return false;
     const deps = departuresInText(a);
     if (deps.length) {
       const p = leg.pattern;

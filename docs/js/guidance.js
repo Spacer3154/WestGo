@@ -19,7 +19,7 @@ import { setPresence, clearPresence } from './presence.js';
 import { backgroundSupported, startBackground, updateBackground, setNativePlan, nativeAlert, nativeSilence, stopBackground, setPip } from './background.js';
 import { liveDepartures, hasLiveDepartures } from './realtime.js';
 import { legKm, legFactor, FACTORS } from './co2.js';
-import { legMode } from './stats.js';
+import { legMode, rideProven, RIDE_ACC_M, RIDE_NEAR_M } from './stats.js';
 import { mountGuideMusic } from './music.js';
 import { t as _t, DEC, SPEECH_LANG, LANG } from './i18n.js';
 
@@ -76,6 +76,16 @@ function progressOnPath(p, pts, from = 0) {
   }
   if (!near) return all;
   return near.d <= 120 || !all || all.d >= near.d ? near : all;
+}
+
+// Point de la ligne le plus proche, sur toute la ligne : { progress, d }.
+function nearestOnPath(p, pts) {
+  let best = null;
+  for (let k = 0; k < pts.length - 1; k++) {
+    const r = project(p, pts[k], pts[k + 1]);
+    if (!best || r.d < best.d) best = { progress: k + r.t, d: r.d };
+  }
+  return best;
 }
 
 // Avancement théorique d'après les horaires (minutes depuis minuit du jour du trajet).
@@ -205,6 +215,8 @@ class Guidance {
     this.voice = canSpeak();
     this.lastKey = '';
     this.startedAt = Date.now();
+    this.ridden = new Map(); // tronçon -> { lo, hi } : avancement vu par le GPS le long de la ligne (statistiques)
+    this.fixes = 0; // positions reçues (ici ou par le suivi natif)
     this.startAtCurrentTime();
   }
 
@@ -351,6 +363,12 @@ class Guidance {
   syncFromNative(st) {
     if (this.stopped || !st) return;
     for (const k of st.alerted || []) this.alerted.add(k);
+    // positions vues par le suivi natif pendant que la WebView était gelée (preuve de trajet)
+    if (st.fixes > 0) this.fixes = Math.max(this.fixes, 1);
+    for (const [k, lo, hi] of Array.isArray(st.rides) ? st.rides : []) {
+      const s = this.steps[k];
+      if (s?.kind === 'ride' && Number.isFinite(lo) && Number.isFinite(hi)) this.seeRide(s.leg, lo, hi);
+    }
     const i = Math.min(Number(st.i) || 0, this.steps.length - 1);
     if (i > this.i) {
       this.i = i;
@@ -424,24 +442,32 @@ class Guidance {
       h('div', { class: 'guide-pip-txt' }, h('strong', {}, n.title), h('span', {}, n.text)));
   }
 
-  // Résumé du trajet pour les statistiques (stats.js) : seuls les tronçons parcourus comptent.
-  // null si aucun véhicule n'a été pris.
+  // Résumé du trajet pour les statistiques (stats.js) : seuls les tronçons réellement parcourus comptent.
+  // Un véhicule est pris si le GPS nous a vus avancer le long de sa ligne (rideProven) ; l'étape affichée ne
+  // suffit pas (on peut faire défiler les étapes sans bouger de chez soi). Sans aucune position pendant tout le
+  // guidage (GPS refusé ou absent), on se fie à l'heure : étape atteinte et heure d'arrivée passée.
+  // La marche compte quand un véhicule voisin a été pris. null si aucun véhicule n'a été pris.
   summary() {
-    const arrived = this.step?.kind === 'arrived';
     const now = this.nowMin();
-    const doneIdx = (kind, leg) => this.steps.findIndex((st) => st.kind === kind && st.leg === leg);
-    const done = (leg) => {
-      if (arrived) return true;
-      const k = doneIdx(leg.mode === 'walk' ? 'walk' : 'ride', leg);
+    const startMin = (this.startedAt - this.day.getTime()) / 60000;
+    const rideIdx = (leg) => this.steps.findIndex((st) => st.kind === 'ride' && st.leg === leg);
+    const rode = (leg) => {
+      const k = rideIdx(leg);
       if (k < 0) return false;
-      return k < this.i || (k === this.i && leg.mode !== 'walk' && now >= this.arr(leg) - 1);
+      if (this.fixes) return rideProven(this.steps[k].pts, this.ridden.get(leg));
+      const arr = this.arr(leg);
+      return k <= this.i && now >= arr - 1 && arr >= startMin;
     };
+    const all = this.journey.legs;
+    const taken = new Set(all.filter((l) => l.mode !== 'walk' && rode(l)));
+    const done = (l, k) => (l.mode === 'walk' ? taken.has(all[k - 1]) || taken.has(all[k + 1]) : taken.has(l));
+    const arrived = this.step?.kind === 'arrived' && all.every((l) => l.mode === 'walk' || taken.has(l));
     const g = this.graph;
     const legs = [];
     let walkM = 0;
     let kg = 0;
-    for (const l of this.journey.legs) {
-      if (!done(l)) continue;
+    for (const [k, l] of all.entries()) {
+      if (!done(l, k)) continue;
       if (l.mode === 'walk') { walkM += l.dist || 0; continue; }
       const km = legKm(g, l);
       const f = legFactor(l, km);
@@ -527,9 +553,29 @@ class Guidance {
     }
     this.fix = f;
     this.gpsError = null;
+    this.trackRides(f);
     this.advance();
     this.drawMe();
     this.update();
+  }
+
+  // Preuve de trajet pour les statistiques : avancement le plus en arrière et le plus en avant relevé près
+  // de chaque ligne du trajet, quelle que soit l'étape affichée (faire défiler les étapes ne prouve rien).
+  trackRides(f) {
+    this.fixes++;
+    if (!(f.accuracy <= RIDE_ACC_M)) return;
+    for (const s of this.steps) {
+      if (s.kind !== 'ride' || s.pts.length < 2) continue;
+      const r = nearestOnPath(f, s.pts);
+      if (!r || r.d > Math.max(RIDE_NEAR_M, f.accuracy * 2)) continue;
+      this.seeRide(s.leg, r.progress, r.progress);
+    }
+  }
+
+  seeRide(leg, lo, hi) {
+    const e = this.ridden.get(leg);
+    if (!e) this.ridden.set(leg, { lo, hi });
+    else { e.lo = Math.min(e.lo, lo); e.hi = Math.max(e.hi, hi); }
   }
 
   tick() {
@@ -1013,7 +1059,7 @@ class Guidance {
     this.mapBtns = h('div', { class: 'guide-mapbtns' }, this.recenterBtn, this.followBtn);
     // lecteur de musique (APK, réglage « Afficher le lecteur pendant le guidage »)
     this.musicSlot = h('div', { class: 'guide-music' });
-    this.music = mountGuideMusic(this.musicSlot);
+    this.music = mountGuideMusic(this.musicSlot, this.host);
     this.panel = h('div', { class: 'guide' },
       h('div', { class: 'guide-bar' },
         h('button', { class: 'guide-tool', type: 'button', 'aria-label': _t('Étape précédente'), onclick: () => this.prev() }, '‹'),
@@ -1177,7 +1223,9 @@ class Guidance {
       const { next, atStop, left, n } = this.stopState();
       const here = atStop && next === n - 1;
       m.icon = this.ui.ICON[s.leg.route.type] || '🚌';
-      const alight = here || left <= 1;
+      // « Descendez au prochain arrêt » seulement une fois reparti de l'avant-dernier arrêt :
+      // annoncé pendant l'arrêt précédent, ça faisait croire qu'il fallait descendre tout de suite
+      const alight = here || (left <= 1 && !atStop);
       if (alight) {
         // descente : la consigne en titre, le nom de l'arrêt en grand, une seule fois
         m.title = here ? _t('Descendez ici') : _t('Descendez au prochain arrêt');
@@ -1217,12 +1265,12 @@ class Guidance {
       if (here) {
         m.tone = 'alert';
         this.alert(`alight-${this.i}`, _t('Descendez ici : {0}.', s.target.name), { strong: true });
-      } else if (left <= 1) {
+      } else if (alight) {
         m.tone = 'alert';
         this.alert(`alight-${this.i}`, _t('Descendez au prochain arrêt : {0}.', s.target.name), { strong: true });
-      } else if (left === 2) {
+      } else if (left <= 2) {
         m.tone = 'warn';
-        this.alert(`soon-${this.i}`, _t('Préparez-vous : descente dans deux arrêts, à {0}.', s.target.name));
+        if (left === 2) this.alert(`soon-${this.i}`, _t('Préparez-vous : descente dans deux arrêts, à {0}.', s.target.name));
       }
     } else {
       m.icon = '🏁';

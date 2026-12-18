@@ -69,6 +69,7 @@ Elle existe en deux versions qui partagent le même code :
 
 ### ⛈️ Vigilance météo
 - **Vigilance Météo-France** de votre département sur l'accueil (vent, pluie-inondation, vagues-submersion…), avec une notification à chaque hausse de niveau, même app fermée sur Android.
+- **Changement de région** : un mot de bienvenue un brin fantaisiste (notification) quand vous passez d'une région à une autre, de la Bretagne à la Normandie par exemple, avec plusieurs messages tirés au sort par région, Jersey et Guernesey comprises (normandes, mais quasi indépendantes), même app fermée sur Android.
 
 ### 📱 Android Auto et Discord
 - **Android Auto** : carte et guidage sur l'écran de la voiture : manœuvres flèche par flèche et heure d'arrivée, zones de contrôle et incidents à l'approche, ou prochain arrêt et descente pour un trajet en transports. WestGo n'étant pas sur le Play Store, il faut l'autoriser dans Android Auto (voir [DEVELOPPEMENT.md](DEVELOPPEMENT.md#android-auto)).
@@ -90,9 +91,9 @@ Elle existe en deux versions qui partagent le même code :
 | 🇫🇷 Français | 100 % |
 | Brezhoneg | <!-- pct:br -->100 % |
 | Cotentinais | <!-- pct:nrf-cotentin -->100 % |
-| Dgèrnésiais | <!-- pct:nrf-guernesey -->19 % |
-| Jèrriais | <!-- pct:nrf-jersey -->19 % |
-| Cauchois | <!-- pct:nrf-caux -->19 % |
+| Dgèrnésiais | <!-- pct:nrf-guernesey -->18 % |
+| Jèrriais | <!-- pct:nrf-jersey -->18 % |
+| Cauchois | <!-- pct:nrf-caux -->18 % |
 | 🇬🇧 English | <!-- pct:en -->100 % |
 | 🇩🇪 Deutsch | <!-- pct:de -->100 % |
 | 🇯🇵 日本語 | <!-- pct:ja -->100 % |
